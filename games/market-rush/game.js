@@ -138,11 +138,22 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
 
+  function cameraAngleForStage(st) {
+    if (st % 2 === 1) return 0; // Odd stages: Straight-on alley
+    return st % 4 === 2 ? 1 : -1; // Even stages: Alternate diagonal 3/4 street views!
+  }
+
   function project(x, z, y) {
     var dz = Math.max(2.6, z + 14.0);
     var scale = 24.0 / dz;
-    var sx = W * 0.5 + x * (W * 0.365) * scale;
-    var sy = H * 0.265 + (2.55 - (y || 0)) * (H * 0.222) * scale;
+    var ang = cameraAngle;
+    var absA = Math.abs(ang);
+    var depthT = Math.max(-0.25, Math.min(1.25, (z - PLAYER_Z) / 86.0));
+    var centerShift = ang * W * (-0.11 + depthT * 0.42);
+    var roadSpan = W * (0.365 - absA * 0.045);
+    var sx = W * 0.5 + centerShift + x * roadSpan * scale;
+    var crossTiltY = x * ang * (H * 0.056) * scale;
+    var sy = H * 0.265 + (2.55 - (y || 0)) * (H * 0.222) * scale + crossTiltY;
     return { x: sx, y: sy, s: scale };
   }
 
@@ -154,6 +165,8 @@
   var scrollZ = 0;
   var shakeTimer = 0;
   var hurtFlash = 0;
+  var cameraAngle = 0;
+  var targetCameraAngle = 0;
 
   var playerX = 0;
   var targetX = 0;
@@ -171,7 +184,7 @@
   var invulnTimer = 0;
 
   var fireCooldown = 0;
-  var nextGateDist = 52;
+  var nextGateDist = 82;
   var nextWaveDist = 26;
   var nextCanDist = 95;
 
@@ -247,6 +260,8 @@
      ------------------------------------------------------------------------ */
   function setupTitleDemo() {
     state = 'title';
+    cameraAngle = 0;
+    targetCameraAngle = 0;
     playerX = 0;
     targetX = 0;
     hearts = 3;
@@ -284,6 +299,8 @@
   function startGame() {
     ensureAudio();
     state = 'playing';
+    cameraAngle = 0;
+    targetCameraAngle = 0;
     playerX = 0;
     targetX = 0;
     hearts = 3;
@@ -298,7 +315,7 @@
     bossActive = false;
     invulnTimer = 0;
     fireCooldown = 0.15;
-    nextGateDist = 44;
+    nextGateDist = 82;
     nextWaveDist = 20;
     nextCanDist = 90;
 
@@ -309,13 +326,7 @@
     particles = [];
     floaters = [];
 
-    // Spawn an immediate exciting first gate pair right ahead (just like screenshot!)
-    gates.push({
-      z: 74,
-      used: false,
-      left: { op: 'add', val: 3, theme: 'pink', hits: 0, flash: 0 },
-      right: { op: 'mul', val: 2, theme: 'blue', hits: 0, flash: 0 },
-    });
+    // Start with an opening rat skirmish; first multiplier gate appears smoothly at nextGateDist!
     spawnRatWave(54, 3);
 
     startOverlay.classList.remove('is-open');
@@ -346,7 +357,7 @@
      ------------------------------------------------------------------------ */
   function createGateOption(kind) {
     if (kind === 'goodAdd') {
-      var v = 2 + Math.floor(Math.random() * (4 + stage));
+      var v = 1 + Math.floor(Math.random() * (3 + Math.min(3, stage)));
       return { op: 'add', val: v, theme: 'pink', hits: 0, flash: 0 };
     }
     if (kind === 'goodMul') {
@@ -356,32 +367,30 @@
       return { op: 'weapon', val: 1, theme: 'gold', hits: 0, flash: 0 };
     }
     if (kind === 'shootableBad') {
-      var neg = -(2 + Math.floor(Math.random() * (3 + stage)));
+      var neg = -(2 + Math.floor(Math.random() * (3 + Math.min(3, stage))));
       return { op: 'add', val: neg, theme: 'red', hits: 0, flash: 0 };
     }
-    // fallback add
-    return { op: 'add', val: 4, theme: 'pink', hits: 0, flash: 0 };
+    return { op: 'add', val: 3, theme: 'pink', hits: 0, flash: 0 };
   }
 
   function spawnGatePair(zPos) {
     var roll = Math.random();
     var leftOpt, rightOpt;
-    if (roll < 0.34) {
-      // Classic screenshot pair: Pink +N vs Blue ×2
+    if (roll < 0.24) {
+      // Classic screenshot pair: Pink +N vs Blue ×2 (when squad isn't already huge)
       leftOpt = createGateOption('goodAdd');
-      rightOpt = createGateOption(squadCount < 18 ? 'goodMul' : 'goodAdd');
+      rightOpt = createGateOption(squadCount < 14 ? 'goodMul' : 'goodAdd');
     } else if (roll < 0.62) {
       // Shootable red hazard gate vs solid good gate
       leftOpt = createGateOption('shootableBad');
       rightOpt = createGateOption('goodAdd');
-    } else if (roll < 0.82 && weaponLevel < 4) {
-      // Weapon upgrade gate vs squad boost!
+    } else if (roll < 0.84 && weaponLevel < 4) {
+      // Weapon upgrade gate vs shootable red gate
       leftOpt = createGateOption('weapon');
-      rightOpt = createGateOption('goodAdd');
+      rightOpt = createGateOption('shootableBad');
     } else {
       leftOpt = createGateOption('shootableBad');
       rightOpt = createGateOption('shootableBad');
-      // Make at least one close to flipping positive!
       rightOpt.val = -2;
     }
 
@@ -529,6 +538,9 @@
     if (hurtFlash > 0) hurtFlash = Math.max(0, hurtFlash - dt * 1.8);
     if (invulnTimer > 0) invulnTimer = Math.max(0, invulnTimer - dt);
 
+    // Smooth cinematic 3D camera angle sweep between straight & diagonal street perspectives
+    cameraAngle += (targetCameraAngle - cameraAngle) * Math.min(1, dt * 2.4);
+
     // Gentle scrolling street even on title screen so the voxel HK market looks alive!
     var runSpeed = state === 'playing' ? (24 + Math.min(12, (stage - 1) * 2.2)) : 12;
     scrollZ += runSpeed * dt;
@@ -559,9 +571,10 @@
     if (!bossActive && stageDist >= stageTargetDist) {
       spawnBoss();
     } else if (!bossActive) {
-      if (stageDist >= nextGateDist && stageTargetDist - stageDist > 35) {
+      if (stageDist >= nextGateDist && stageTargetDist - stageDist > 42) {
         spawnGatePair(106);
-        nextGateDist = stageDist + 62 + Math.random() * 18;
+        // Halved gate frequency (~2-3 pairs per street instead of 5-6)
+        nextGateDist = stageDist + 136 + Math.random() * 28;
       }
       if (stageDist >= nextWaveDist && stageTargetDist - stageDist > 22) {
         spawnRatWave(102);
@@ -717,13 +730,18 @@
               stage++;
               stageDist = 0;
               stageTargetDist = 390 + (stage - 1) * 75;
-              nextGateDist = 42;
-              nextWaveDist = 20;
-              nextCanDist = 90;
+              nextGateDist = 96;
+              nextWaveDist = 24;
+              nextCanDist = 110;
+              targetCameraAngle = cameraAngleForStage(stage);
               if (hearts < 3) hearts++;
               sfxBossWin();
               shakeTimer = 0.28;
               spawnFloater(en.x, en.z, 2.6, '👑 擊退大老鼠王 +' + bonus + '!', '#ffd400', true);
+              var viewMsg = targetCameraAngle === 0
+                ? '🎥 視角切換：直衝第 ' + stage + ' 街！'
+                : (targetCameraAngle > 0 ? '🎥 視角切換：斜角轉入第 ' + stage + ' 街！' : '🎥 視角切換：反斜角殺入第 ' + stage + ' 街！');
+              spawnFloater(0, 42, 3.1, viewMsg, '#38bdf8', true);
               spawnVoxelBurst(en.x, en.z, 1.8, 30, ['#ffd400', '#f472b6', '#38bdf8', '#fb923c']);
             } else {
               score += 25;
@@ -841,31 +859,40 @@
       ctx.fillRect(cl.x, cl.y + u * 1.1, u * 5, u * 0.45);
     });
 
-    // 3. Distant Green Hong Kong Mountain & Pastel Voxel High-Rise Skyline
+    // 3. Distant Green Hong Kong Mountain & Pastel Voxel High-Rise Skyline (pans smoothly with cameraAngle!)
     var hy = H * 0.36;
+    var panX = cameraAngle * W * 0.16;
+
+    // Warm sunlit lower-ground base so oblique diagonal angles never show sky gaps at edges
+    ctx.fillStyle = '#6c5c4e';
+    ctx.fillRect(0, hy - 4, W, H - hy + 8);
+
     ctx.fillStyle = '#3b8272';
     ctx.beginPath();
-    ctx.moveTo(W * 0.25, hy);
-    ctx.lineTo(W * 0.42, hy - 54);
-    ctx.lineTo(W * 0.56, hy - 40);
-    ctx.lineTo(W * 0.72, hy - 68);
-    ctx.lineTo(W * 0.85, hy);
+    ctx.moveTo(W * 0.10 + panX, hy);
+    ctx.lineTo(W * 0.36 + panX, hy - 54);
+    ctx.lineTo(W * 0.54 + panX, hy - 40);
+    ctx.lineTo(W * 0.74 + panX, hy - 68);
+    ctx.lineTo(W * 0.96 + panX, hy);
     ctx.closePath();
     ctx.fill();
 
     // Pastel distant HK towers
     var towers = [
-      { x: 0.34, w: 0.08, h: 95, c: '#7ea2c9' },
-      { x: 0.44, w: 0.09, h: 72, c: '#9db8d6' },
-      { x: 0.56, w: 0.08, h: 86, c: '#7b9ec4' },
-      { x: 0.66, w: 0.10, h: 112, c: '#6588b3' },
+      { x: 0.24, w: 0.08, h: 82, c: '#7ea2c9' },
+      { x: 0.36, w: 0.08, h: 96, c: '#7ea2c9' },
+      { x: 0.46, w: 0.09, h: 72, c: '#9db8d6' },
+      { x: 0.58, w: 0.08, h: 86, c: '#7b9ec4' },
+      { x: 0.68, w: 0.10, h: 112, c: '#6588b3' },
+      { x: 0.80, w: 0.08, h: 88, c: '#7496bd' },
     ];
     towers.forEach(function (tw) {
+      var tx = W * tw.x + panX;
       ctx.fillStyle = tw.c;
-      ctx.fillRect(W * tw.x, hy - tw.h, W * tw.w, tw.h + 10);
+      ctx.fillRect(tx, hy - tw.h, W * tw.w, tw.h + 10);
       ctx.fillStyle = 'rgba(255, 255, 255, 0.32)';
       for (var wy = hy - tw.h + 6; wy < hy - 8; wy += 9) {
-        ctx.fillRect(W * tw.x + 3, wy, W * tw.w - 6, 3);
+        ctx.fillRect(tx + 3, wy, W * tw.w - 6, 3);
       }
     });
   }
@@ -932,7 +959,7 @@
       // Raised Market Curbs (Left & Right)
       for (var side = -1; side <= 1; side += 2) {
         var innerX = side * 1.0;
-        var outerX = side * 2.15;
+        var outerX = side * 2.85;
         var wallX = side * 1.56;
 
         // Sidewalk platform
@@ -1139,68 +1166,81 @@
       red:  { front: '#dc2626', top: '#fca5a5', side: '#7f1d1d', inner: 'rgba(239, 68, 68, 0.34)',   glow: '#ef4444' },
     }[opt.theme] || { front: '#ec4899', top: '#fbcfe8', side: '#9d174d', inner: 'rgba(236, 72, 153, 0.35)', glow: '#f472b6' };
 
-    var depthX = (side < 0 ? 1 : -1) * Math.max(2, gw * 0.085);
+    var depthDir = Math.abs(cameraAngle) > 0.2 ? (cameraAngle > 0 ? 1 : -1) : (side < 0 ? 1 : -1);
+    var depthX = depthDir * Math.max(2, gw * 0.09);
     var depthY = -Math.max(2, gh * 0.055);
+    var slantSlope = (pTR.y - pTL.y) / Math.max(1, gw);
 
     ctx.save();
 
     // Floor neon light reflection pool under portal
-    var floorGlow = ctx.createRadialGradient((pBL.x + pBR.x) * 0.5, pBL.y, 2, (pBL.x + pBR.x) * 0.5, pBL.y, gw * 0.72);
+    var baseCx = (pBL.x + pBR.x) * 0.5;
+    var baseCy = (pBL.y + pBR.y) * 0.5;
+    var floorGlow = ctx.createRadialGradient(baseCx, baseCy, 2, baseCx, baseCy, gw * 0.72);
     floorGlow.addColorStop(0, palette.inner);
     floorGlow.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = floorGlow;
     ctx.beginPath();
-    ctx.ellipse((pBL.x + pBR.x) * 0.5, pBL.y + 2, gw * 0.65, Math.max(4, gh * 0.14), 0, 0, Math.PI * 2);
+    ctx.ellipse(baseCx, baseCy + 2, gw * 0.65, Math.max(4, gh * 0.14), Math.atan(slantSlope), 0, Math.PI * 2);
     ctx.fill();
 
-    // Glowing holographic portal energy interior
+    // Slanted glowing holographic portal energy interior (follows angled road!)
     ctx.shadowColor = palette.glow;
     ctx.shadowBlur = Math.max(6, 16 * pTL.s);
-    ctx.fillStyle = opt.flash > 0.1 ? 'rgba(255, 240, 200, 0.62)' : palette.inner;
-    ctx.fillRect(pTL.x + gw * 0.1, pTL.y + gh * 0.08, gw * 0.8, gh * 0.86);
+    drawQuad(pTL, pTR, pBR, pBL, opt.flash > 0.1 ? 'rgba(255, 240, 200, 0.62)' : palette.inner, null);
 
-    // 3D Extruded Stacked Neon Voxel Cubes along Top & Pillars!
+    // 3D Extruded Stacked Neon Voxel Cubes along Pillars & Slanted Top Bar!
     var block = Math.max(3.5, gw * 0.135);
-    // Left & right pillar 3D cubes (bottom to top)
-    for (var by = pBL.y - block; by >= pTL.y + block * 0.5; by -= block) {
-      drawVoxelBox(pTL.x, by, block * 0.92, block * 0.92, depthX, depthY, palette.front, palette.top, palette.side, 'rgba(255,255,255,0.45)');
-      drawVoxelBox(pTR.x - block * 0.92, by, block * 0.92, block * 0.92, depthX, depthY, palette.front, palette.top, palette.side, 'rgba(255,255,255,0.45)');
+    var vSteps = Math.max(3, Math.round(gh / block));
+    for (var vi = vSteps - 1; vi >= 1; vi--) {
+      var vt = vi / vSteps;
+      var ly = pTL.y + (pBL.y - pTL.y) * vt;
+      var ry = pTR.y + (pBR.y - pTR.y) * vt;
+      drawVoxelBox(pTL.x, ly - block * 0.45, block * 0.92, block * 0.92, depthX, depthY, palette.front, palette.top, palette.side, 'rgba(255,255,255,0.45)');
+      drawVoxelBox(pTR.x - block * 0.92, ry - block * 0.45, block * 0.92, block * 0.92, depthX, depthY, palette.front, palette.top, palette.side, 'rgba(255,255,255,0.45)');
     }
-    // Top bar 3D cubes
-    for (var bx = pTL.x; bx < pTR.x - block * 0.4; bx += block) {
-      drawVoxelBox(bx, pTL.y, block * 0.92, block * 0.92, depthX, depthY, palette.front, palette.top, palette.side, 'rgba(255,255,255,0.55)');
+    var hSteps = Math.max(4, Math.round(gw / block));
+    for (var hi = 0; hi < hSteps; hi++) {
+      var ht = hi / Math.max(1, hSteps - 1);
+      var bx = pTL.x + (pTR.x - pTL.x - block * 0.92) * ht;
+      var by = pTL.y + (pTR.y - pTL.y) * ht;
+      drawVoxelBox(bx, by, block * 0.92, block * 0.92, depthX, depthY, palette.front, palette.top, palette.side, 'rgba(255,255,255,0.55)');
     }
 
     ctx.shadowBlur = 0;
 
-    // 3D Floating Center Badge Label (+6, ×2, 🦴↑, -3)
+    // 3D Slanted Center Badge Label (+6, ×2, 🦴↑, -3) tilted right across the diagonal street!
     var label = '';
     if (opt.op === 'add') label = (opt.val >= 0 ? '+' : '') + opt.val;
     else if (opt.op === 'mul') label = '×' + opt.val;
     else if (opt.op === 'weapon') label = '🦴↑';
 
-    var cx = (pTL.x + pTR.x) * 0.5;
-    var cy = (pTL.y + pBL.y) * 0.5;
+    var cx = (pTL.x + pTR.x + pBL.x + pBR.x) * 0.25;
+    var cy = (pTL.y + pTR.y + pBL.y + pBR.y) * 0.25;
     var badgeW = gw * 0.58;
     var badgeH = gh * 0.34;
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.transform(1, slantSlope, 0, 1, 0, 0);
     drawVoxelBox(
-      cx - badgeW * 0.5, cy - badgeH * 0.5, badgeW, badgeH,
+      -badgeW * 0.5, -badgeH * 0.5, badgeW, badgeH,
       depthX * 0.55, depthY * 0.55,
       palette.front, palette.top, palette.side, '#ffffff'
     );
-
     ctx.fillStyle = '#ffffff';
     ctx.font = '900 ' + Math.max(11, Math.round(badgeH * 0.72)) + 'px "Noto Sans TC", sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(label, cx, cy + 1);
+    ctx.fillText(label, 0, 1);
 
     // Subtle shoot-to-upgrade indicator on negative red gates
     if (opt.op === 'add' && opt.val < 0 && gh > 38) {
       ctx.fillStyle = '#fef08a';
       ctx.font = '800 ' + Math.max(8, Math.round(gh * 0.13)) + 'px "Noto Sans TC", sans-serif';
-      ctx.fillText('射擊轉正 ▲', cx, pBL.y - gh * 0.13);
+      ctx.fillText('射擊轉正 ▲', 0, gh * 0.34);
     }
+    ctx.restore();
 
     ctx.restore();
   }
@@ -1212,11 +1252,11 @@
     var legSwing = Math.sin(stridePhase) * u * 0.48;
     var tailWag = Math.sin(stridePhase * 0.85) * u * 0.28;
 
-    // 1-point perspective side depth direction (faces slightly inward toward alley center!)
-    var sideDir = wx <= 0.12 ? 1 : -1;
-    var dxBody = sideDir * u * 0.75;
+    // Unified 3D side depth direction (matches oblique cameraAngle when angled!)
+    var sideDir = Math.abs(cameraAngle) > 0.2 ? (cameraAngle > 0 ? 1 : -1) : (wx <= 0.12 ? 1 : -1);
+    var dxBody = sideDir * u * (0.75 + Math.abs(cameraAngle) * 0.28);
     var dyBody = -u * 0.55;
-    var dxHead = sideDir * u * 0.62;
+    var dxHead = sideDir * u * (0.62 + Math.abs(cameraAngle) * 0.22);
     var dyHead = -u * 0.45;
 
     ctx.save();
@@ -1300,8 +1340,8 @@
     var cx = pt.x + hitShake;
     var cy = pt.y - bob;
 
-    var sideDir = en.x <= 0 ? 1 : -1;
-    var dx = sideDir * u * 0.52;
+    var sideDir = Math.abs(cameraAngle) > 0.2 ? (cameraAngle > 0 ? 1 : -1) : (en.x <= 0 ? 1 : -1);
+    var dx = sideDir * u * (0.52 + Math.abs(cameraAngle) * 0.22);
     var dy = -u * 0.38;
 
     ctx.save();
@@ -1605,8 +1645,11 @@
 
   function xNormFromClient(clientX) {
     var rect = canvas.getBoundingClientRect();
-    var norm = ((clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1;
-    return Math.max(-ROAD_HALF + 0.14, Math.min(ROAD_HALF - 0.14, norm * 1.05));
+    var localX = ((clientX - rect.left) / Math.max(1, rect.width)) * W;
+    var leftEdge = project(-ROAD_HALF, PLAYER_Z, 0).x;
+    var rightEdge = project(ROAD_HALF, PLAYER_Z, 0).x;
+    var norm = ((localX - leftEdge) / Math.max(20, rightEdge - leftEdge)) * 2 - 1;
+    return Math.max(-ROAD_HALF + 0.14, Math.min(ROAD_HALF - 0.14, norm * ROAD_HALF));
   }
 
   canvas.addEventListener('pointerdown', function (e) {
