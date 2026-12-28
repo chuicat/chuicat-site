@@ -479,15 +479,15 @@ button {
 
 .arcade-scorebox {
   flex: none;
-  width: 128px;
+  width: 136px;
   background: #0f5620;
   border: 2.5px solid #ffffff;
   border-radius: 8px;
-  padding: 6px 7px;
+  padding: 6px 8px;
   box-shadow:
     0 0 0 2px #091c0e,
     3px 3px 0 rgba(0, 0, 0, 0.58);
-  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-family: "Noto Sans TC", "PingFang HK", sans-serif;
 }
 
 .sb-line {
@@ -495,18 +495,19 @@ button {
   align-items: baseline;
   justify-content: space-between;
   gap: 4px;
-  font-size: 0.72rem;
+  font-size: 0.74rem;
   font-weight: 900;
-  line-height: 1.35;
+  line-height: 1.42;
   text-shadow: 1.5px 1.5px 0 #051c0a;
 }
 
 .sb-key {
   color: #eefbf0;
-  white-space: pre;
+  white-space: nowrap;
 }
 
 .sb-num {
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   font-variant-numeric: tabular-nums;
 }
 

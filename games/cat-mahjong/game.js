@@ -1445,7 +1445,7 @@
       roundTitle.textContent = cfg.name + ' 食出 ' + res.totalFan + ' 番！';
       roundPtsEl.textContent = penalty > 0 ? '-' + penalty.toLocaleString() + ' 分' : '0 分（安全保護）';
       roundPtsEl.style.color = '#b91c1c';
-      roundSubEl.textContent = '本關進度：' + stagePlayerScore.toLocaleString() + ' / ' + cfg.target.toLocaleString() + ' 分（POWER 必殺氣已大幅提升！）';
+      roundSubEl.textContent = '本關進度：' + stagePlayerScore.toLocaleString() + ' / ' + cfg.target.toLocaleString() + ' 分（必殺氣已大幅提升！）';
       roundNextBtn.textContent = '唔服氣，再打下一局 →';
     }
 
@@ -1515,10 +1515,10 @@
     goalFillEl.style.width = pct + '%';
     goalValEl.textContent = stagePlayerScore.toLocaleString() + ' / ' + cfg.target.toLocaleString();
 
-    // Retro Arcade Scorebox (TARGET / PLAYER / CAT / POWER)
+    // Retro Arcade Scorebox (目標 / 我方 / 必殺)
     sbTargetEl.textContent = String(cfg.target);
     sbPlayerEl.textContent = String(stagePlayerScore);
-    sbCatEl.textContent = String(stageCatScore);
+    if (sbCatEl) sbCatEl.textContent = String(stageCatScore);
     sbPowerEl.textContent = Math.round(powerMeter) + '%';
     powerBtn.disabled = !(powerMeter >= 100 && turn === 'player' && wall.length > 0);
 
