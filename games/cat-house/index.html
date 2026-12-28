@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="zh-Hant-HK">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="description" content="ChuiCat 隨貓隨影專屬互動貓屋：佈置家具、照顧奶黃包同隨貓隨影、分享門牌連結俾朋友探屋餵罐罐留言！">
+  <meta name="theme-color" content="#f5eadb">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="ChuiCat 貓屋">
+  <title>🏠 ChuiCat 貓屋 · 佈置與探訪好友貓咪 · 隨貓隨影</title>
+  <link rel="icon" type="image/png" href="../../assets/favicon.png">
+  <link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <main class="house-frame" id="houseFrame">
+      <!-- Top Warm Wooden Header Strip -->
+      <header class="top-bar">
+        <div class="house-identity">
+          <div class="house-title-row">
+            <h1 class="house-title" id="houseTitle">我嘅 ChuiCat 貓屋</h1>
+            <span class="room-code-chip" id="roomCodeChip" title="貓屋門牌號碼">未同步</span>
+          </div>
+          <div class="house-meta" id="houseMeta">點擊貓咪可以摸頭 · 每日簽到送魚仔幣</div>
+        </div>
+        <div class="top-controls">
+          <div class="coin-pill" id="coinPill" aria-label="魚仔幣餘額">
+            <span class="coin-icon" aria-hidden="true">🐟</span>
+            <strong id="coinCount">80</strong>
+          </div>
+          <button type="button" class="icon-btn" id="timeBtn" aria-label="切換日落與夜景" title="切換光線（日／昏／夜）">☀️</button>
+          <button type="button" class="icon-btn" id="soundBtn" aria-label="開關音效" title="開關音效">🔊</button>
+        </div>
+      </header>
+
+      <!-- Main Interactive Retina HD-2D Living Room Stage -->
+      <section class="stage-wrap" aria-label="互動貓屋畫面">
+        <canvas id="houseCanvas" width="720" height="760" aria-label="ChuiCat 互動貓屋客廳"></canvas>
+
+        <!-- Visitor Banner Overlay (Visible only when visiting another house) -->
+        <div class="visit-banner" id="visitBanner" hidden>
+          <span class="visit-banner-text" id="visitBannerText">👀 正在探訪好友貓屋</span>
+          <button type="button" class="visit-home-btn" id="returnHomeBtn">🏠 返我嘅貓屋</button>
+        </div>
+
+        <!-- Floating Treat Button inside Stage Corner (Owner quick action) -->
+        <button type="button" class="stage-fab" id="dropCanBtn" title="放吞拿魚罐罐">
+          <span aria-hidden="true">🥫</span>
+          <span class="fab-label">開罐罐</span>
+        </button>
+
+        <!-- Warm Toast Notification -->
+        <div class="toast-bar" id="toastBar" role="status" aria-live="polite" hidden></div>
+      </section>
+
+      <!-- Bottom Interactive Panel (Owner Mode vs Visitor Mode) -->
+      <section class="bottom-panel" id="ownerPanel" aria-label="貓屋管理面板">
+        <nav class="tab-bar" role="tablist" aria-label="功能分頁">
+          <button type="button" class="tab-btn is-active" role="tab" aria-selected="true" data-tab="cats" id="tabCats">
+            <span class="tab-ico">🐱</span><span>貓咪</span>
+          </button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="decor" id="tabDecor">
+            <span class="tab-ico">🛋️</span><span>佈置</span>
+          </button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="visit" id="tabVisit">
+            <span class="tab-ico">🚪</span><span>探朋友</span>
+          </button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="share" id="tabShare">
+            <span class="tab-ico">📮</span><span>門牌</span>
+            <span class="tab-badge" id="guestBadge" hidden>0</span>
+          </button>
+        </nav>
+
+        <div class="panel-body" id="panelBody">
+          <!-- Tab 1: Cats Roster -->
+          <div class="tab-pane is-active" id="paneCats" data-pane="cats">
+            <div class="pane-head">
+              <span class="pane-title">屋內貓咪（最多同時 4 隻）</span>
+              <span class="pane-sub" id="activeCatsCount">2 / 4 隻在屋內</span>
+            </div>
+            <div class="card-grid" id="catsGrid"></div>
+          </div>
+
+          <!-- Tab 2: Room Theme & Furniture Decor -->
+          <div class="tab-pane" id="paneDecor" data-pane="decor" hidden>
+            <div class="slot-pills" id="decorSlots" role="tablist" aria-label="傢俬區域"></div>
+            <div class="card-grid" id="decorGrid"></div>
+          </div>
+
+          <!-- Tab 3: Visit Friends & Showcase Houses -->
+          <div class="tab-pane" id="paneVisit" data-pane="visit" hidden>
+            <div class="code-search-row">
+              <input type="text" id="visitCodeInput" class="text-input" maxlength="8" placeholder="輸入朋友門牌號碼（例：AB12CD）" autocomplete="off" autocapitalize="characters">
+              <button type="button" class="primary-btn" id="visitCodeBtn">敲門</button>
+            </div>
+            <div class="visit-quick-row">
+              <button type="button" class="soft-btn" id="randomVisitBtn">🎲 隨機探貓友</button>
+              <button type="button" class="soft-btn" id="refreshDirBtn">🔄 重新整理名單</button>
+            </div>
+            <div class="section-label">⭐ 官方示範貓屋 &amp; 近期公開貓友</div>
+            <div class="house-list" id="directoryList"></div>
+          </div>
+
+          <!-- Tab 4: Share Link, Settings, Guestbook & Backup Key -->
+          <div class="tab-pane" id="paneShare" data-pane="share" hidden>
+            <div class="share-hero">
+              <div class="share-code-line">
+                <div>
+                  <div class="share-caption">你嘅專屬貓屋門牌</div>
+                  <div class="share-code-big" id="shareCodeDisplay">尚未上雲</div>
+                </div>
+                <div class="share-btn-group">
+                  <button type="button" class="primary-btn" id="syncShareBtn">☁️ 同步並複製連結</button>
+                </div>
+              </div>
+              <div class="share-stats" id="shareStats">🥫 收到 0 個罐罐 · ✋ 0 次摸頭 · 👀 0 次探訪</div>
+            </div>
+
+            <div class="settings-grid">
+              <label class="field-label">
+                <span>貓屋名稱</span>
+                <input type="text" id="houseTitleInput" class="text-input" maxlength="18" placeholder="我嘅 ChuiCat 貓屋">
+              </label>
+              <label class="field-label">
+                <span>屋主暱稱</span>
+                <input type="text" id="ownerNameInput" class="text-input" maxlength="12" placeholder="貓奴">
+              </label>
+            </div>
+            <div class="settings-actions">
+              <label class="toggle-row">
+                <input type="checkbox" id="isPublicToggle" checked>
+                <span>公開俾其他貓友隨機探訪</span>
+              </label>
+              <button type="button" class="soft-btn" id="saveProfileBtn">💾 儲存資料</button>
+            </div>
+
+            <div class="section-label">💌 好友探屋留言板</div>
+            <div class="guestbook-list" id="ownerGuestbook"></div>
+
+            <details class="backup-box">
+              <summary>🔑 換機引繼碼（備份／還原屋主身份）</summary>
+              <p class="backup-note">本網站免登入即玩。如果想換新手機保留同一間貓屋，請抄低以下「門牌＋密鑰」並喺新手機貼上還原。</p>
+              <div class="backup-code-row">
+                <input type="text" id="backupCodeOut" class="text-input mono" readonly>
+                <button type="button" class="soft-btn" id="copyBackupBtn">複製</button>
+              </div>
+              <div class="backup-code-row">
+                <input type="text" id="restoreCodeIn" class="text-input mono" placeholder="貼上引繼碼（門牌:密鑰）">
+                <button type="button" class="soft-btn" id="restoreBackupBtn">還原</button>
+              </div>
+            </details>
+          </div>
+        </div>
+      </section>
+
+      <!-- Visitor Mode Panel (Replaces Owner Panel when visiting a friend's room) -->
+      <section class="bottom-panel visitor-panel" id="visitorPanel" aria-label="好友探訪互動區" hidden>
+        <div class="visitor-head">
+          <div>
+            <div class="visitor-room-name" id="visitorRoomName">好友嘅貓屋</div>
+            <div class="visitor-room-stats" id="visitorRoomStats">🥫 0 罐罐 · ✋ 0 摸頭</div>
+          </div>
+          <button type="button" class="soft-btn" id="visitorNextRandomBtn">🎲 探下一間</button>
+        </div>
+
+        <div class="visitor-actions">
+          <button type="button" class="primary-btn visitor-act-btn" id="visitorTreatBtn">
+            🥫 餵罐罐 <small>自己+10🐟</small>
+          </button>
+          <button type="button" class="soft-btn visitor-act-btn" id="visitorPetBtn">
+            ✋ 摸貓咪 <small>留愛心</small>
+          </button>
+        </div>
+
+        <form class="note-form" id="visitorNoteForm">
+          <input type="text" id="visitorNameInput" class="text-input note-name" maxlength="12" placeholder="你嘅暱稱">
+          <input type="text" id="visitorMsgInput" class="text-input note-msg" maxlength="36" placeholder="寫句話留喺朋友貓屋（例：奶黃包好乖！）">
+          <button type="submit" class="primary-btn note-send">留言</button>
+        </form>
+
+        <div class="section-label">💌 呢間貓屋嘅訪客紀錄</div>
+        <div class="guestbook-list" id="visitorGuestbook"></div>
+      </section>
+    </main>
+  </div>
+
+  <script src="game.js" defer></script>
+</body>
+</html>

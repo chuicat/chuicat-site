@@ -52,9 +52,310 @@ async function writeTop3(env, game, list) {
   return false;
 }
 
+/* ==========================================================================
+   ChuiCat 貓屋 (/api/cat-house) — KV Room Storage & Friend Visits
+   Uses the existing LEADERBOARD_KV binding so no extra Cloudflare setup is
+   required. All inputs are strictly validated and sanitized.
+   ========================================================================== */
+const HOUSE_THEMES = new Set(['cream', 'mint', 'tatami', 'starry']);
+const HOUSE_TIME_MODES = new Set(['day', 'sunset', 'night']);
+const HOUSE_CAT_IDS = new Set(['naihuangbao', 'chuicat', 'momo', 'huahua', 'dousha', 'zhima']);
+const HOUSE_SLOTS = ['left', 'center', 'right', 'front', 'toy', 'wall'];
+const HOUSE_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const HOUSE_DIR_LIMIT = 16;
+const HOUSE_GUESTBOOK_LIMIT = 20;
+
+function sanitizeText(raw, maxLen) {
+  if (typeof raw !== 'string') return '';
+  return raw
+    .replace(/[\u0000-\u001F\u007F<>]/g, '')
+    .trim()
+    .slice(0, maxLen);
+}
+
+function normalizeRoomCode(raw) {
+  if (typeof raw !== 'string') return '';
+  const clean = raw.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+  return clean.length >= 4 ? clean : '';
+}
+
+function generateRoomCode() {
+  const bytes = new Uint8Array(6);
+  crypto.getRandomValues(bytes);
+  let out = '';
+  for (let i = 0; i < 6; i++) {
+    out += HOUSE_CODE_ALPHABET[bytes[i] % HOUSE_CODE_ALPHABET.length];
+  }
+  return out;
+}
+
+async function hashOwnerKey(key) {
+  const clean = sanitizeText(key, 64);
+  if (!clean) return '';
+  const buf = new TextEncoder().encode(`chuicat-house-v1:${clean}`);
+  const digest = await crypto.subtle.digest('SHA-256', buf);
+  return Array.from(new Uint8Array(digest))
+    .slice(0, 16)
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+}
+
+async function kvGetJson(env, key) {
+  if (env && env.LEADERBOARD_KV) {
+    try {
+      return await env.LEADERBOARD_KV.get(key, { type: 'json' });
+    } catch (_) {
+      return null;
+    }
+  }
+  return memoryStore.get(key) || null;
+}
+
+async function kvPutJson(env, key, value) {
+  if (env && env.LEADERBOARD_KV) {
+    await env.LEADERBOARD_KV.put(key, JSON.stringify(value));
+    return true;
+  }
+  memoryStore.set(key, value);
+  return false;
+}
+
+function sanitizeSlots(rawSlots) {
+  const out = {};
+  const src = rawSlots && typeof rawSlots === 'object' ? rawSlots : {};
+  for (const slot of HOUSE_SLOTS) {
+    const v = typeof src[slot] === 'string' ? src[slot].replace(/[^a-z0-9_]/g, '').slice(0, 28) : '';
+    out[slot] = v || 'none';
+  }
+  return out;
+}
+
+function sanitizeCats(rawCats) {
+  if (!Array.isArray(rawCats)) return ['naihuangbao', 'chuicat'];
+  const uniq = [];
+  for (const c of rawCats) {
+    if (typeof c === 'string' && HOUSE_CAT_IDS.has(c) && !uniq.includes(c)) {
+      uniq.push(c);
+      if (uniq.length >= 4) break;
+    }
+  }
+  return uniq.length ? uniq : ['naihuangbao'];
+}
+
+function toPublicRoom(room, isOwner) {
+  return {
+    code: room.code,
+    title: room.title,
+    ownerName: room.ownerName,
+    theme: room.theme,
+    timeMode: room.timeMode,
+    isPublic: Boolean(room.isPublic),
+    cats: room.cats,
+    slots: room.slots,
+    treats: room.treats || 0,
+    pets: room.pets || 0,
+    visits: room.visits || 0,
+    guestbook: Array.isArray(room.guestbook) ? room.guestbook.slice(0, HOUSE_GUESTBOOK_LIMIT) : [],
+    updatedAt: room.updatedAt || Date.now(),
+    isOwner: Boolean(isOwner),
+    pendingReward: isOwner ? (room.pendingReward || 0) : 0,
+  };
+}
+
+async function updateDirectory(env, room) {
+  const dirKey = 'cathouse:directory';
+  const current = await kvGetJson(env, dirKey);
+  const list = Array.isArray(current) ? current.filter((item) => item && item.code !== room.code) : [];
+  if (room.isPublic) {
+    list.unshift({
+      code: room.code,
+      title: room.title,
+      ownerName: room.ownerName,
+      theme: room.theme,
+      catCount: room.cats.length,
+      cats: room.cats.slice(0, 4),
+      treats: room.treats || 0,
+      updatedAt: room.updatedAt,
+    });
+  }
+  await kvPutJson(env, dirKey, list.slice(0, HOUSE_DIR_LIMIT));
+}
+
+async function handleCatHouse(request, env, url) {
+  const persistent = Boolean(env && env.LEADERBOARD_KV);
+
+  if (request.method === 'GET') {
+    if (url.searchParams.get('list') === '1') {
+      const dir = await kvGetJson(env, 'cathouse:directory');
+      const rooms = Array.isArray(dir) ? dir.slice(0, HOUSE_DIR_LIMIT) : [];
+      return jsonResponse({ ok: true, rooms, persistent }, 200, 15);
+    }
+
+    const code = normalizeRoomCode(url.searchParams.get('room') || '');
+    if (!code) {
+      return jsonResponse({ ok: false, error: 'invalid_room_code' }, 400);
+    }
+
+    const room = await kvGetJson(env, `cathouse:room:${code}`);
+    if (!room) {
+      return jsonResponse({ ok: false, error: 'room_not_found' }, 404);
+    }
+
+    const ownerKey = url.searchParams.get('ownerKey') || request.headers.get('X-Owner-Key') || '';
+    const ownerHash = ownerKey ? await hashOwnerKey(ownerKey) : '';
+    const isOwner = Boolean(ownerHash && room.ownerKeyHash && ownerHash === room.ownerKeyHash);
+
+    return jsonResponse({ ok: true, room: toPublicRoom(room, isOwner), persistent }, 200, isOwner ? 0 : 10);
+  }
+
+  if (request.method === 'POST') {
+    let body;
+    try {
+      body = await request.json();
+    } catch (_) {
+      return jsonResponse({ ok: false, error: 'invalid_json' }, 400);
+    }
+
+    const action = typeof body.action === 'string' ? body.action : '';
+
+    if (action === 'save') {
+      const ownerKey = sanitizeText(body.ownerKey, 64);
+      if (ownerKey.length < 6) {
+        return jsonResponse({ ok: false, error: 'owner_key_required' }, 400);
+      }
+      const ownerHash = await hashOwnerKey(ownerKey);
+
+      let code = normalizeRoomCode(body.code || '');
+      let existing = code ? await kvGetJson(env, `cathouse:room:${code}`) : null;
+
+      if (existing) {
+        if (existing.ownerKeyHash !== ownerHash) {
+          return jsonResponse({ ok: false, error: 'forbidden_owner' }, 403);
+        }
+      } else {
+        if (!code) {
+          for (let tries = 0; tries < 5; tries++) {
+            const candidate = generateRoomCode();
+            const taken = await kvGetJson(env, `cathouse:room:${candidate}`);
+            if (!taken) {
+              code = candidate;
+              break;
+            }
+          }
+          if (!code) code = generateRoomCode();
+        }
+      }
+
+      const title = sanitizeText(body.title, 18) || '我嘅 ChuiCat 貓屋';
+      const ownerName = sanitizeText(body.ownerName, 12) || '貓奴';
+      const theme = HOUSE_THEMES.has(body.theme) ? body.theme : 'cream';
+      const timeMode = HOUSE_TIME_MODES.has(body.timeMode) ? body.timeMode : 'day';
+      const isPublic = body.isPublic !== false;
+      const cats = sanitizeCats(body.cats);
+      const slots = sanitizeSlots(body.slots);
+
+      const claimedReward = body.claimReward && existing ? (existing.pendingReward || 0) : 0;
+      const nextPending = body.claimReward ? 0 : (existing ? (existing.pendingReward || 0) : 0);
+
+      const nextRoom = {
+        code,
+        ownerKeyHash: ownerHash,
+        title,
+        ownerName,
+        theme,
+        timeMode,
+        isPublic,
+        cats,
+        slots,
+        treats: existing ? (existing.treats || 0) : 0,
+        pets: existing ? (existing.pets || 0) : 0,
+        visits: existing ? (existing.visits || 0) : 0,
+        pendingReward: nextPending,
+        guestbook: existing && Array.isArray(existing.guestbook) ? existing.guestbook.slice(0, HOUSE_GUESTBOOK_LIMIT) : [],
+        updatedAt: Date.now(),
+      };
+
+      await kvPutJson(env, `cathouse:room:${code}`, nextRoom);
+      await updateDirectory(env, nextRoom);
+
+      return jsonResponse({
+        ok: true,
+        room: toPublicRoom(nextRoom, true),
+        claimedReward,
+        persistent,
+      });
+    }
+
+    if (action === 'visit') {
+      const code = normalizeRoomCode(body.code || '');
+      if (!code) {
+        return jsonResponse({ ok: false, error: 'invalid_room_code' }, 400);
+      }
+
+      const room = await kvGetJson(env, `cathouse:room:${code}`);
+      if (!room) {
+        return jsonResponse({ ok: false, error: 'room_not_found' }, 404);
+      }
+
+      const kind = typeof body.kind === 'string' ? body.kind : 'treat';
+      const visitorName = sanitizeText(body.visitorName, 12) || '路過貓友';
+      const message = sanitizeText(body.message, 36);
+
+      if (kind === 'treat') {
+        room.treats = (room.treats || 0) + 1;
+        room.visits = (room.visits || 0) + 1;
+        room.pendingReward = Math.min(999, (room.pendingReward || 0) + 15);
+      } else if (kind === 'pet') {
+        room.pets = (room.pets || 0) + 1;
+        room.visits = (room.visits || 0) + 1;
+        room.pendingReward = Math.min(999, (room.pendingReward || 0) + 5);
+      } else if (kind === 'note') {
+        if (!message) {
+          return jsonResponse({ ok: false, error: 'message_required' }, 400);
+        }
+        room.visits = (room.visits || 0) + 1;
+      } else {
+        return jsonResponse({ ok: false, error: 'invalid_kind' }, 400);
+      }
+
+      const defaultMsg = kind === 'treat' ? '送咗一個吞拿魚罐罐！' : '摸咗貓咪一下，好軟熟！';
+      const entry = {
+        id: `${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
+        name: visitorName,
+        msg: message || defaultMsg,
+        kind,
+        ts: Date.now(),
+      };
+      const prevBook = Array.isArray(room.guestbook) ? room.guestbook : [];
+      room.guestbook = [entry].concat(prevBook).slice(0, HOUSE_GUESTBOOK_LIMIT);
+      room.updatedAt = Date.now();
+
+      await kvPutJson(env, `cathouse:room:${code}`, room);
+      if (room.isPublic && kind === 'treat') {
+        await updateDirectory(env, room);
+      }
+
+      return jsonResponse({
+        ok: true,
+        room: toPublicRoom(room, false),
+        entry,
+        persistent,
+      });
+    }
+
+    return jsonResponse({ ok: false, error: 'invalid_action' }, 400);
+  }
+
+  return jsonResponse({ ok: false, error: 'method_not_allowed' }, 405);
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+
+    if (url.pathname === '/api/cat-house') {
+      return handleCatHouse(request, env, url);
+    }
 
     if (url.pathname === '/api/leaderboard') {
       const persistent = Boolean(env && env.LEADERBOARD_KV);
