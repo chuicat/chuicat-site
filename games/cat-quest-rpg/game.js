@@ -11,17 +11,27 @@
   'use strict';
 
   var SAVE_KEY = 'chuicat_dq_rpg_save_v1';
-  var TILE = 16;
-  var VIEW_W = 240; // 15 tiles
-  var VIEW_H = 176; // 11 tiles
+  var TILE = 48;
+  var VIEW_W = 720; // 15 HD tiles
+  var VIEW_H = 528; // 11 HD tiles
   var MAX_PARTY = 3;
 
   /* ------------------------------------------------------------------------
-     DOM Elements
+     DOM Elements & Retina HD Canvas Scaling
      ------------------------------------------------------------------------ */
   var canvas = document.getElementById('gameCanvas');
   var ctx = canvas.getContext('2d');
-  ctx.imageSmoothingEnabled = false;
+  var canvasDpr = 1;
+
+  function setupRetinaCanvas() {
+    canvasDpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    canvas.width = Math.round(VIEW_W * canvasDpr);
+    canvas.height = Math.round(VIEW_H * canvasDpr);
+    ctx.setTransform(canvasDpr, 0, 0, canvasDpr, 0, 0);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+  }
+  setupRetinaCanvas();
 
   var locTagEl = document.getElementById('locTag');
   var statGoldEl = document.getElementById('statGold');
@@ -338,617 +348,636 @@
   }
 
   /* ------------------------------------------------------------------------
-     16x16 & Monster Pixel Sprite Builder (Cached Offscreen Canvases)
+     Retina HD-2D Illustrated Character, NPC & Monster Renderers
+     Faithful to both 6-view turnaround sheets (奶黃包 + 隨貓隨影)
      ------------------------------------------------------------------------ */
-  function makeSprite(rows, palette, scale) {
-    var s = scale || 1;
-    var h = rows.length;
-    var w = rows[0].length;
-    var off = document.createElement('canvas');
-    off.width = w * s;
-    off.height = h * s;
-    var c = off.getContext('2d');
-    for (var y = 0; y < h; y++) {
-      var row = rows[y];
-      for (var x = 0; x < w; x++) {
-        var ch = row[x];
-        var col = palette[ch];
-        if (col) {
-          c.fillStyle = col;
-          c.fillRect(x * s, y * s, s, s);
-        }
-      }
-    }
-    return off;
+  function buildSprites() {
+    // All characters, NPCs, tiles & monsters are rendered natively at Retina HD!
   }
 
-  var PAL = {
-    '.': null,
-    'k': '#111318',
-    'w': '#fffdf7',
-    's': '#d6dce6',
-    'g': '#2c9e4b',
-    'G': '#1a6e32',
-    'l': '#5fd16e',
-    'd': '#144d24',
-    'p': '#d7c39a',
-    'P': '#b39a6e',
-    'b': '#8b5a2b',
-    'B': '#5e3a1a',
-    'r': '#d92b3a',
-    'R': '#8f1824',
-    'y': '#ffd84d',
-    'o': '#f97316',
-    'c': '#38bdf8',
-    'C': '#0284c7',
-    'u': '#1d4ed8',
-    'U': '#1e3a8a',
-    'm': '#9333ea',
-    'M': '#581c87',
-    'n': '#f472b6',
-    'a': '#64748b',
-    'A': '#334155',
-    'z': '#1e2433',
-    'Y': '#f5c137',
-    'e': '#d99a16',
-    'E': '#65a30d'
-  };
+  function drawRoundedRect(c, x, y, w, h, r) {
+    var rad = Math.min(r, w / 2, h / 2);
+    c.beginPath();
+    c.moveTo(x + rad, y);
+    c.lineTo(x + w - rad, y);
+    c.quadraticCurveTo(x + w, y, x + w, y + rad);
+    c.lineTo(x + w, y + h - rad);
+    c.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+    c.lineTo(x + rad, y + h);
+    c.quadraticCurveTo(x, y + h, x, y + h - rad);
+    c.lineTo(x, y + rad);
+    c.quadraticCurveTo(x, y, x + rad, y);
+    c.closePath();
+  }
 
-  var SPRITES = {};
+  function drawHdHero(c, classId, facing, frame, cx, cy, size) {
+    var s = size / 48;
+    var bob = frame ? -2.2 : 0;
+    var legOff = frame ? 2.6 : -1.5;
 
-  function buildSprites() {
-    // 1. Hero 1: 勇者奶黃包（純白貓劍士 - 粉紅內耳、綠金眼、藍勇者裝＋紅披風＋寶劍）
-    SPRITES.hero_swordsman_down_0 = makeSprite([
-      '....kk....kk....',
-      '...kwwk..kwwk...',
-      '...kwnk..knwk...',
-      '..kwwwwwwwwwwk..',
-      '..kwEkwwwwkEwk..',
-      '..kwwwwnnwwwwk.s',
-      '..kwwwwwwwwwwk.s',
-      '...kwwwwwwwwk.ks',
-      '..krrruuuurrrkys',
-      '.krrruwwwwurrk..',
-      '.kr..kuuuuk.....',
-      '.....kwwwwk.....',
-      '.....kwwkkwk....',
-      '.....kwwk.kwk...',
-      '.....kkk..kkk...',
-      '................'
-    ], PAL);
+    c.save();
+    c.translate(cx, cy + bob * s);
+    c.scale(s, s);
+    if (facing === 'right') c.scale(-1, 1);
 
-    SPRITES.hero_swordsman_down_1 = makeSprite([
-      '....kk....kk....',
-      '...kwwk..kwwk...',
-      '...kwnk..knwk...',
-      '..kwwwwwwwwwwk..',
-      '..kwEkwwwwkEwk.s',
-      '..kwwwwnnwwwwk.s',
-      '..kwwwwwwwwwwkks',
-      '...kwwwwwwwwk.y.',
-      '..krrruuuurrrkk.',
-      '.krrruwwwwurrrk.',
-      '.....kuuuuk.....',
-      '....kwwwwwwk....',
-      '....kwwkkwwk....',
-      '....kkk..kkk....',
-      '................',
-      '................'
-    ], PAL);
+    // Soft ground shadow
+    c.fillStyle = 'rgba(0, 0, 0, 0.34)';
+    c.beginPath();
+    c.ellipse(0, 19 - bob, 14, 4.5, 0, 0, Math.PI * 2);
+    c.fill();
 
-    SPRITES.hero_swordsman_up_0 = makeSprite([
-      '....kk....kk....',
-      '...kwwk..kwwk...',
-      '...kwwk..kwwk...',
-      '..kwwwwwwwwwwk..',
-      '..kwwwwwwwwwwk..',
-      '..kwwwwwwwwwwk..',
-      '...kwwwwwwwwk...',
-      '..krrrrrrrrrrk..',
-      '.krrrrrrrrrrrrk.',
-      '.krrrrrrrrrrrrk.',
-      '.krrrrrrrrrrrrk.',
-      '..krrkwwwwkrrk..',
-      '...kk.kwwk.kwwk.',
-      '......kwwk.kwk..',
-      '......kkk..kkk..',
-      '................'
-    ], PAL);
+    var isBack = (facing === 'up');
+    var isSide = (facing === 'left' || facing === 'right');
 
-    SPRITES.hero_swordsman_up_1 = makeSprite([
-      '....kk....kk....',
-      '...kwwk..kwwk...',
-      '...kwwk..kwwk...',
-      '..kwwwwwwwwwwk..',
-      '..kwwwwwwwwwwk..',
-      '..kwwwwwwwwwwk..',
-      '...kwwwwwwwwk...',
-      '..krrrrrrrrrrk..',
-      '.krrrrrrrrrrrrk.',
-      '.krrrrrrrrrrrrk.',
-      '..krrrrrrrrrrk..',
-      '..kwwkrrrrkwwk..',
-      '..kwwk.kk..kkk..',
-      '..kkk...........',
-      '................',
-      '................'
-    ], PAL);
+    if (classId === 'fighter') {
+      // ====== 隨貓隨影：招牌鮮黃色毛氈格鬥貓（跟足6視角設定圖：純黑耳背、粗直黑眉、ω嘴、黑鬍鬚） ======
+      // Curly yellow felt tail
+      c.strokeStyle = '#19140e';
+      c.lineWidth = 6.2;
+      c.lineCap = 'round';
+      c.beginPath();
+      if (isSide) {
+        c.moveTo(8, 10); c.quadraticCurveTo(18, 9, 17, 1);
+      } else if (isBack) {
+        c.moveTo(0, 11); c.quadraticCurveTo(6, 10, 5, 3);
+      } else {
+        c.moveTo(9, 11); c.quadraticCurveTo(17, 8, 15, 2);
+      }
+      c.stroke();
+      c.strokeStyle = '#f2b824';
+      c.lineWidth = 3.6;
+      c.stroke();
 
-    SPRITES.hero_swordsman_side_0 = makeSprite([
-      '.....kk..kk.....',
-      '....kwwkkwwk....',
-      '....kwnkkwwk....',
-      '...kwwwwwwwwk...',
-      '...kEwkwwwwwwk..',
-      '..knwwwwwwwwwk..',
-      '...kwwwwwwwwk...',
-      '....krrruuuk....',
-      '...krrrruuuuk.ss',
-      '..krrrrruuwwkys.',
-      '..krr..kuuuuk...',
-      '..kw...kwwwwk...',
-      '.kwwk..kwwkwk...',
-      '..kk...kkk.kk...',
-      '................',
-      '................'
-    ], PAL);
+      // Stubby felt feet
+      c.fillStyle = '#e5a71a';
+      c.strokeStyle = '#19140e';
+      c.lineWidth = 1.9;
+      c.beginPath(); c.ellipse(-5.5, 16.5 + legOff * 0.4, 4.2, 3.2, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+      c.beginPath(); c.ellipse(5.5, 16.5 - legOff * 0.4, 4.2, 3.2, 0, 0, Math.PI * 2); c.fill(); c.stroke();
 
-    SPRITES.hero_swordsman_side_1 = makeSprite([
-      '.....kk..kk.....',
-      '....kwwkkwwk....',
-      '....kwnkkwwk....',
-      '...kwwwwwwwwk...',
-      '...kEwkwwwwwwk..',
-      '..knwwwwwwwwwk..',
-      '...kwwwwwwwwk...',
-      '....krrruuuk.ss.',
-      '...krrrruuuukys.',
-      '..krrrrruuwwkk..',
-      '..krr..kuuuuk...',
-      '.kwwk.kwwkkwwk..',
-      '..kk..kkk..kkk..',
-      '................',
-      '................',
-      '................'
-    ], PAL);
+      // Plush yellow felt body
+      var bodyG = c.createRadialGradient(-3, 4, 2, 0, 9, 14);
+      bodyG.addColorStop(0, '#ffe066');
+      bodyG.addColorStop(0.65, '#f5bc2c');
+      bodyG.addColorStop(1, '#cf8f12');
+      c.fillStyle = bodyG;
+      drawRoundedRect(c, -9.5, 1, 19, 15.5, 7);
+      c.fill();
+      c.stroke();
 
-    // 2. Hero 2: 隨貓隨影（招牌鮮黃色毛氈貓格鬥家 - 黑耳背、粗直黑眉、點點眼、ω嘴、黑鬍鬚、紅格鬥帶）
-    SPRITES.hero_fighter_down_0 = makeSprite([
-      '...kk......kk...',
-      '..kYk......kYk..',
-      '..kYYkkkkkkYYk..',
-      '.kYYYYYYYYYYYYk.',
-      '.kYkkkYYYYkkkYk.',
-      'kkYYkYYYYYYkYYkk',
-      '.kYYYYkYYkYYYYk.',
-      'kkYYYYYkkYYYYYkk',
-      '..kYYYYYYYYYYk..',
-      '..krrYYYYYYrrk..',
-      '.kYYkrrYYrrkYYk.',
-      '.kYYkYYYYYYkYYk.',
-      '..kk.kYYYYk.kk..',
-      '.....kYkkYk.....',
-      '....kYYkkYYk....',
-      '....kkk..kkk....'
-    ], PAL);
+      // Red martial-arts sash & fluttering tie
+      c.fillStyle = '#dc2626';
+      drawRoundedRect(c, -9.8, 7.5, 19.6, 4.2, 2);
+      c.fill();
+      c.stroke();
+      c.fillStyle = '#ffd84d';
+      c.beginPath(); c.arc(0, 9.6, 2, 0, Math.PI * 2); c.fill();
 
-    SPRITES.hero_fighter_down_1 = makeSprite([
-      '...kk......kk...',
-      '..kYk......kYk..',
-      '..kYYkkkkkkYYk..',
-      '.kYYYYYYYYYYYYk.',
-      '.kYkkkYYYYkkkYk.',
-      'kkYYkYYYYYYkYYkk',
-      '.kYYYYkYYkYYYYk.',
-      'kkYYYYYkkYYYYYkk',
-      '..kYYYYYYYYYYk..',
-      '.kYYkrrYYrrkYYk.',
-      '.kYY.krrrrk.YYk.',
-      '.....kYYYYk.....',
-      '....kYYkkYYk....',
-      '....kYk..kYk....',
-      '....kkk..kkk....',
-      '................'
-    ], PAL);
+      // Arms with red fighter wraps
+      c.fillStyle = '#f5bc2c';
+      c.beginPath(); c.ellipse(-11, 7.5 - legOff * 0.4, 3.6, 5.2, 0.25, 0, Math.PI * 2); c.fill(); c.stroke();
+      c.beginPath(); c.ellipse(11, 7.5 + legOff * 0.4, 3.6, 5.2, -0.25, 0, Math.PI * 2); c.fill(); c.stroke();
+      c.fillStyle = '#ef4444';
+      c.beginPath(); c.arc(-11.5, 10.5 - legOff * 0.4, 2.7, 0, Math.PI * 2); c.fill(); c.stroke();
+      c.beginPath(); c.arc(11.5, 10.5 + legOff * 0.4, 2.7, 0, Math.PI * 2); c.fill(); c.stroke();
 
-    SPRITES.hero_fighter_up_0 = makeSprite([
-      '...kk......kk...',
-      '..kkk......kkk..',
-      '..kkkkYYYYkkkk..',
-      '.kYYYYYYYYYYYYk.',
-      '.kYYYYYYYYYYYYk.',
-      'kkYYYYYYYYYYYYkk',
-      '.kYYYYYYYYYYYYk.',
-      'kkYYYYYYYYYYYYkk',
-      '..kYYYYYYYYYYk..',
-      '..krrrrrrrrrrk..',
-      '.kYYkYYYYYYkYYk.',
-      '.kYYkYYeeYYkYYk.',
-      '..kk.kYYYYk.kk..',
-      '.....kYeYk......',
-      '....kYYkkYYk....',
-      '....kkk..kkk....'
-    ], PAL);
+      // Ears (Signature SOLID JET-BLACK ear backs & rims!)
+      c.fillStyle = '#19140e';
+      c.beginPath(); c.moveTo(-12, -9); c.quadraticCurveTo(-13, -21, -4, -14); c.closePath(); c.fill();
+      c.beginPath(); c.moveTo(12, -9); c.quadraticCurveTo(13, -21, 4, -14); c.closePath(); c.fill();
+      if (!isBack) {
+        c.fillStyle = '#f7c844';
+        c.beginPath(); c.moveTo(-10.2, -10.5); c.quadraticCurveTo(-10.5, -17.5, -5.8, -13.5); c.closePath(); c.fill();
+        c.beginPath(); c.moveTo(10.2, -10.5); c.quadraticCurveTo(10.5, -17.5, 5.8, -13.5); c.closePath(); c.fill();
+      }
 
-    SPRITES.hero_fighter_up_1 = makeSprite([
-      '...kk......kk...',
-      '..kkk......kkk..',
-      '..kkkkYYYYkkkk..',
-      '.kYYYYYYYYYYYYk.',
-      '.kYYYYYYYYYYYYk.',
-      'kkYYYYYYYYYYYYkk',
-      '.kYYYYYYYYYYYYk.',
-      'kkYYYYYYYYYYYYkk',
-      '..kYYYYYYYYYYk..',
-      '..krrrrrrrrrrk..',
-      '.kYYkYYYYYYkYYk.',
-      '.....kYYYYk.....',
-      '....kYYeeYYk....',
-      '....kYk..kYk....',
-      '....kkk..kkk....',
-      '................'
-    ], PAL);
+      // Big round yellow felt head
+      var headG = c.createRadialGradient(-4, -11, 2, 0, -7, 16);
+      headG.addColorStop(0, '#ffe478');
+      headG.addColorStop(0.7, '#f5bc2c');
+      headG.addColorStop(1, '#d19114');
+      c.fillStyle = headG;
+      c.strokeStyle = '#19140e';
+      c.lineWidth = 2;
+      c.beginPath();
+      c.ellipse(0, -7.5, 14, 11.2, 0, 0, Math.PI * 2);
+      c.fill();
+      c.stroke();
 
-    SPRITES.hero_fighter_side_0 = makeSprite([
-      '....kk...kk.....',
-      '...kYkk.kYkk....',
-      '...kYYkkkYYk....',
-      '..kYYYYYYYYYk...',
-      '..kkkYYYYYYYYk..',
-      '.kkYkYYYYYYYYk..',
-      '..kYYYYYYYYYYk..',
-      '.kkYYYYYYYYYk...',
-      '...kYYYYYYYYk...',
-      '...krrYYYYrk....',
-      '..kYYkYYYYk.kk..',
-      '..kYYkYYYYkkYYk.',
-      '...kk.kYYk..kk..',
-      '......kYYk......',
-      '.....kYkkYk.....',
-      '.....kk..kk.....'
-    ], PAL);
+      // Signature 3 straight black whiskers per cheek!
+      c.strokeStyle = '#14110c';
+      c.lineWidth = 1.5;
+      if (isSide) {
+        [-1, 0, 1].forEach(function (w) {
+          c.beginPath(); c.moveTo(-6, -4.5 + w * 2.2); c.lineTo(-15.5, -5.2 + w * 3.1); c.stroke();
+        });
+      } else {
+        [-1, 0, 1].forEach(function (w) {
+          c.beginPath(); c.moveTo(-10.5, -5 + w * 2.2); c.lineTo(-18.5, -5.8 + w * 3); c.stroke();
+          c.beginPath(); c.moveTo(10.5, -5 + w * 2.2); c.lineTo(18.5, -5.8 + w * 3); c.stroke();
+        });
+      }
 
-    SPRITES.hero_fighter_side_1 = makeSprite([
-      '....kk...kk.....',
-      '...kYkk.kYkk....',
-      '...kYYkkkYYk....',
-      '..kYYYYYYYYYk...',
-      '..kkkYYYYYYYYk..',
-      '.kkYkYYYYYYYYk..',
-      '..kYYYYYYYYYYk..',
-      '.kkYYYYYYYYYk...',
-      '...kYYYYYYYYk...',
-      '..kYYkrrYYrk....',
-      '..kYY.kYYYk.kk..',
-      '......kYYYkkYYk.',
-      '.....kYkkYk.kk..',
-      '....kYk..kYk....',
-      '....kk....kk....',
-      '................'
-    ], PAL);
+      if (!isBack) {
+        var fx = isSide ? -4.5 : 0;
+        // Signature BOLD STRAIGHT BLACK EYEBROWS!
+        c.strokeStyle = '#14110c';
+        c.lineWidth = 2.6;
+        c.lineCap = 'round';
+        if (isSide) {
+          c.beginPath(); c.moveTo(-10.5, -11.5); c.lineTo(-4.5, -11.2); c.stroke();
+          c.fillStyle = '#14110c';
+          c.beginPath(); c.arc(-7.5, -8, 1.8, 0, Math.PI * 2); c.fill();
+          c.lineWidth = 1.8;
+          c.beginPath(); c.arc(-11, -3.5, 2.2, 0.2, Math.PI - 0.1); c.stroke();
+        } else {
+          c.beginPath(); c.moveTo(-9.5, -11.2); c.lineTo(-3.2, -10.8); c.stroke();
+          c.beginPath(); c.moveTo(3.2, -10.8); c.lineTo(9.5, -11.2); c.stroke();
+          // Glossy dot eyes
+          c.fillStyle = '#14110c';
+          c.beginPath(); c.arc(-5.6 + fx, -7.8, 1.7, 0, Math.PI * 2); c.fill();
+          c.beginPath(); c.arc(5.6 + fx, -7.8, 1.7, 0, Math.PI * 2); c.fill();
+          // Signature cheeky ω (:3) mouth!
+          c.lineWidth = 2.0;
+          c.beginPath();
+          c.arc(-2.5, -3.8, 2.5, 0.15, Math.PI - 0.1);
+          c.arc(2.5, -3.8, 2.5, 0.1, Math.PI - 0.15);
+          c.stroke();
+        }
+      }
+    } else if (classId === 'swordsman') {
+      // ====== 勇者奶黃包：純白短毛貓劍士（跟足6視角設定圖：雪白毛、粉紅耳、綠金大眼、紅披風、藍勇者裝＋銀寶劍） ======
+      // Flowing crimson hero cape behind
+      c.fillStyle = '#dc2626';
+      c.strokeStyle = '#19140e';
+      c.lineWidth = 1.9;
+      c.beginPath();
+      c.moveTo(-10, 0);
+      c.lineTo(10, 0);
+      c.lineTo(14.5, 16.5);
+      c.quadraticCurveTo(0, 19, -14.5, 16.5);
+      c.closePath();
+      c.fill();
+      c.stroke();
 
-    // 3. Hero 3: 賓士法師墨墨（黑白賓士貓 + 紫法師帽 + 魔杖）
-    SPRITES.hero_mage_down_0 = makeSprite([
-      '......kkkk......',
-      '.....kmmmmk.....',
-      '....kmmymmmk....',
-      '..kkmmmmmmmmkk..',
-      '..kzzzzzzzzzzk.c',
-      '..kzyzzzzzzyzk.b',
-      '..kzzzwwwwzzzk.b',
-      '...kzzwwwwzzk.kb',
-      '..kmmmwwwwmmmkb.',
-      '.kmmmmmmmmmmmmk.',
-      '.km.kmmmmmmk.mk.',
-      '....kmmymmmk....',
-      '....kmmmmmmk....',
-      '....kwwkkwwk....',
-      '....kkk..kkk....',
-      '................'
-    ], PAL);
+      // White tail peeking
+      c.strokeStyle = '#19140e';
+      c.lineWidth = 5.4;
+      c.lineCap = 'round';
+      c.beginPath();
+      c.moveTo(8, 12); c.quadraticCurveTo(17, 10, 16, 3);
+      c.stroke();
+      c.strokeStyle = '#fffdf7';
+      c.lineWidth = 3.2;
+      c.stroke();
 
-    SPRITES.hero_mage_down_1 = makeSprite([
-      '......kkkk......',
-      '.....kmmmmk.....',
-      '....kmmymmmk....',
-      '..kkmmmmmmmmkk.c',
-      '..kzzzzzzzzzzk.b',
-      '..kzyzzzzzzyzk.b',
-      '..kzzzwwwwzzzkb.',
-      '...kzzwwwwzzk.b.',
-      '..kmmmwwwwmmmk..',
-      '.kmmmmmmmmmmmmk.',
-      '....kmmmmmmk....',
-      '....kmmymmmk....',
-      '...kwwk..kwwk...',
-      '...kkk....kkk...',
-      '................',
-      '................'
-    ], PAL);
+      // Boots / paws
+      c.fillStyle = '#fffdf7';
+      c.strokeStyle = '#19140e';
+      c.lineWidth = 1.8;
+      c.beginPath(); c.ellipse(-5, 16.8 + legOff * 0.4, 3.8, 2.8, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+      c.beginPath(); c.ellipse(5, 16.8 - legOff * 0.4, 3.8, 2.8, 0, 0, Math.PI * 2); c.fill(); c.stroke();
 
-    SPRITES.hero_mage_up_0 = makeSprite([
-      '......kkkk......',
-      '.....kmmmmk.....',
-      '....kmmmmmmk....',
-      '..kkmmmmmmmmkk..',
-      '..kzzzzzzzzzzk..',
-      '..kzzzzzzzzzzk..',
-      '...kzzzzzzzzk...',
-      '..kmmmmmmmmmmk..',
-      '.kmmmmmmmmmmmmk.',
-      '.kmmmmmmmmmmmmk.',
-      '..kmmmmmmmmmmk..',
-      '...kmmkzzkmmk...',
-      '....kk.kwwk.....',
-      '.......kwwk.....',
-      '.......kkk......',
-      '................'
-    ], PAL);
+      // Royal blue hero tunic
+      if (!isBack) {
+        var tunG = c.createLinearGradient(0, 1, 0, 16);
+        tunG.addColorStop(0, '#3b82f6');
+        tunG.addColorStop(1, '#1d4ed8');
+        c.fillStyle = tunG;
+        drawRoundedRect(c, -8.8, 1.5, 17.6, 14, 5.5);
+        c.fill();
+        c.stroke();
+        // Gold belt + buckle
+        c.fillStyle = '#ffd84d';
+        c.fillRect(-8.5, 9, 17, 3);
+        c.strokeRect(-8.5, 9, 17, 3);
+      }
 
-    SPRITES.hero_mage_up_1 = SPRITES.hero_mage_up_0;
-    SPRITES.hero_mage_side_0 = SPRITES.hero_mage_down_0;
-    SPRITES.hero_mage_side_1 = SPRITES.hero_mage_down_1;
+      // Gleaming Hero Sword held at right side!
+      c.save();
+      c.translate(isBack ? 11 : 13.5, 5 - legOff * 0.35);
+      c.rotate(frame ? 0.14 : -0.08);
+      var bladeG = c.createLinearGradient(-2, -16, 2, -16);
+      bladeG.addColorStop(0, '#ffffff');
+      bladeG.addColorStop(0.5, '#cbd5e1');
+      bladeG.addColorStop(1, '#64748b');
+      c.fillStyle = bladeG;
+      c.strokeStyle = '#19140e';
+      c.lineWidth = 1.5;
+      c.beginPath();
+      c.moveTo(0, -18); c.lineTo(2.8, -13); c.lineTo(2.4, 1); c.lineTo(-2.4, 1); c.lineTo(-2.8, -13);
+      c.closePath();
+      c.fill(); c.stroke();
+      // Gold crossguard & pommel
+      c.fillStyle = '#ffd84d';
+      drawRoundedRect(c, -5, 0, 10, 3, 1.2); c.fill(); c.stroke();
+      c.fillStyle = '#92400e';
+      c.fillRect(-1.5, 3, 3, 4.5); c.strokeRect(-1.5, 3, 3, 4.5);
+      c.restore();
 
-    // 4. Hero 4: 三花僧侶花花（三花貓 + 金光環 + 白金聖職袍）
-    SPRITES.hero_cleric_down_0 = makeSprite([
-      '....kyyyyyyk....',
-      '...kk......kk...',
-      '..kookk..kkzzk..',
-      '..koowwwwwzzzk..',
-      '..kwwkwwwwkwwk.y',
-      '..kwwwnwwnwwwk.b',
-      '...kwwwwwwwwk.kb',
-      '..kwwyyyyyywwkb.',
-      '.kwwyywwwwyywwk.',
-      '.kw.kwwwwwwk.wk.',
-      '....kwwyywwk....',
-      '....kwwwwwwk....',
-      '....kookkzzk....',
-      '....kkk..kkk....',
-      '................',
-      '................'
-    ], PAL);
+      // Pointed white cat ears + soft pink inner ears
+      c.fillStyle = '#fffdf7';
+      c.strokeStyle = '#19140e';
+      c.lineWidth = 1.9;
+      c.beginPath(); c.moveTo(-11, -10); c.lineTo(-13, -22); c.lineTo(-3, -15); c.closePath(); c.fill(); c.stroke();
+      c.beginPath(); c.moveTo(11, -10); c.lineTo(13, -22); c.lineTo(3, -15); c.closePath(); c.fill(); c.stroke();
+      if (!isBack) {
+        c.fillStyle = '#f9a8d4';
+        c.beginPath(); c.moveTo(-9.5, -11.5); c.lineTo(-11, -18.5); c.lineTo(-5, -14.2); c.closePath(); c.fill();
+        c.beginPath(); c.moveTo(9.5, -11.5); c.lineTo(11, -18.5); c.lineTo(5, -14.2); c.closePath(); c.fill();
+      }
 
-    SPRITES.hero_cleric_down_1 = makeSprite([
-      '....kyyyyyyk....',
-      '...kk......kk...',
-      '..kookk..kkzzk..',
-      '..koowwwwwzzzk.y',
-      '..kwwkwwwwkwwk.b',
-      '..kwwwnwwnwwwkb.',
-      '...kwwwwwwwwk.b.',
-      '..kwwyyyyyywwk..',
-      '.kwwyywwwwyywwk.',
-      '....kwwwwwwk....',
-      '....kwwyywwk....',
-      '...kook..kzzk...',
-      '...kkk....kkk...',
-      '................',
-      '................',
-      '................'
-    ], PAL);
+      // Silky snow-white head
+      var wHead = c.createRadialGradient(-3, -11, 2, 0, -7, 15);
+      wHead.addColorStop(0, '#ffffff');
+      wHead.addColorStop(0.75, '#fbf9f3');
+      wHead.addColorStop(1, '#e2dfd5');
+      c.fillStyle = wHead;
+      c.beginPath();
+      c.ellipse(0, -7.5, 13.2, 10.6, 0, 0, Math.PI * 2);
+      c.fill();
+      c.stroke();
 
-    SPRITES.hero_cleric_up_0 = makeSprite([
-      '....kyyyyyyk....',
-      '...kk......kk...',
-      '..kookk..kkzzk..',
-      '..koowwwwwzzzk..',
-      '..koowwwwwzzzk..',
-      '...kwwwwwwwwk...',
-      '..kwwyyyyyywwk..',
-      '.kwwwwwwwwwwwwk.',
-      '.kwwwwwwwwwwwwk.',
-      '..kwwwwyywwwwk..',
-      '...kwwwwwwwwk...',
-      '....kookkzzk....',
-      '....kkk..kkk....',
-      '................',
-      '................',
-      '................'
-    ], PAL);
+      if (!isBack) {
+        // Luminous yellow-green domestic cat eyes with crisp specular catchlights!
+        if (isSide) {
+          c.fillStyle = '#a3b820';
+          c.beginPath(); c.ellipse(-6.5, -8.2, 2.8, 3.1, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+          c.fillStyle = '#111';
+          c.beginPath(); c.ellipse(-7, -8.2, 1.3, 2, 0, 0, Math.PI * 2); c.fill();
+          c.fillStyle = '#fff';
+          c.beginPath(); c.arc(-7.6, -9.3, 1.0, 0, Math.PI * 2); c.fill();
+          // Pink nose
+          c.fillStyle = '#fb7185';
+          c.beginPath(); c.arc(-11.5, -5.2, 1.7, 0, Math.PI * 2); c.fill();
+        } else {
+          [-5.2, 5.2].forEach(function (ex) {
+            c.fillStyle = '#b4c425';
+            c.beginPath(); c.ellipse(ex, -8.2, 2.9, 3.1, 0, 0, Math.PI * 2); c.fill();
+            c.lineWidth = 1.4; c.stroke();
+            c.fillStyle = '#14120d';
+            c.beginPath(); c.ellipse(ex, -8.1, 1.4, 2.0, 0, 0, Math.PI * 2); c.fill();
+            c.fillStyle = '#ffffff';
+            c.beginPath(); c.arc(ex - 0.9, -9.3, 1.0, 0, Math.PI * 2); c.fill();
+          });
+          // Delicate rosy cheeks & pink nose + smile
+          c.fillStyle = 'rgba(249, 168, 212, 0.45)';
+          c.beginPath(); c.ellipse(-9.2, -5.2, 2.5, 1.4, 0, 0, Math.PI * 2); c.fill();
+          c.beginPath(); c.ellipse(9.2, -5.2, 2.5, 1.4, 0, 0, Math.PI * 2); c.fill();
+          c.fillStyle = '#fb7185';
+          c.beginPath(); c.moveTo(-2, -5.6); c.lineTo(2, -5.6); c.lineTo(0, -3.6); c.closePath(); c.fill();
+          c.strokeStyle = '#19140e'; c.lineWidth = 1.4;
+          c.beginPath(); c.moveTo(-3.2, -2.5); c.quadraticCurveTo(0, -0.8, 3.2, -2.5); c.stroke();
+        }
+      }
+    } else if (classId === 'mage') {
+      // ====== 賓士法師「墨墨」：黑白賓士貓 + 星空紫尖帽 + 發光水晶魔杖 ======
+      c.fillStyle = '#581c87';
+      c.strokeStyle = '#141118';
+      c.lineWidth = 1.9;
+      c.beginPath();
+      c.moveTo(-9, 1); c.lineTo(9, 1); c.lineTo(13, 17); c.lineTo(-13, 17); c.closePath();
+      c.fill(); c.stroke();
+      // Gold robe trim
+      c.fillStyle = '#ffd84d';
+      c.fillRect(-2, 2, 4, 14);
 
-    SPRITES.hero_cleric_up_1 = SPRITES.hero_cleric_up_0;
-    SPRITES.hero_cleric_side_0 = SPRITES.hero_cleric_down_0;
-    SPRITES.hero_cleric_side_1 = SPRITES.hero_cleric_down_1;
+      // Glowing Cyan Crystal Staff
+      c.strokeStyle = '#78350f'; c.lineWidth = 3;
+      c.beginPath(); c.moveTo(13, 16); c.lineTo(13, -12); c.stroke();
+      c.fillStyle = '#38bdf8'; c.strokeStyle = '#ffffff'; c.lineWidth = 1.4;
+      c.beginPath(); c.arc(13, -14, 4.5, 0, Math.PI * 2); c.fill(); c.stroke();
 
-    // Convenience front aliases
-    ['swordsman', 'fighter', 'mage', 'cleric'].forEach(function (cid) {
-      SPRITES['hero_' + cid + '_0'] = SPRITES['hero_' + cid + '_down_0'];
-      SPRITES['hero_' + cid + '_1'] = SPRITES['hero_' + cid + '_down_1'];
-    });
+      // Tuxedo Black & White Head
+      c.fillStyle = '#1e2433'; c.strokeStyle = '#090b10'; c.lineWidth = 1.9;
+      c.beginPath(); c.ellipse(0, -6.5, 12.2, 9.8, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+      if (!isBack) {
+        c.fillStyle = '#ffffff';
+        c.beginPath(); c.ellipse(0, -2.5, 7.5, 5.2, 0, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#ffd84d';
+        c.beginPath(); c.arc(-4.6, -7.2, 2.3, 0, Math.PI * 2); c.fill();
+        c.beginPath(); c.arc(4.6, -7.2, 2.3, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#111';
+        c.beginPath(); c.arc(-4.6, -7.2, 1.1, 0, Math.PI * 2); c.fill();
+        c.beginPath(); c.arc(4.6, -7.2, 1.1, 0, Math.PI * 2); c.fill();
+      }
 
-    // NPCs (Innkeeper, Blacksmith, Priest, Village Elder, Tavern Keeper 啤啤)
-    SPRITES.npc_inn = makeSprite([
-      '....kk....kk....',
-      '...kwwk..kwwk...',
-      '...knnk..knnk...',
-      '..kwwwwwwwwwwk..',
-      '..kwkwwwwwwkwk..',
-      '..kwwnwwwwnwwk..',
-      '...kwwwwwwwwk...',
-      '..knnnnnnnnnnk..',
-      '.knnnwwwwwwnnnk.',
-      '.kn.knnnnnnk.nk.',
-      '....knnnnnnk....',
-      '....knnnnnnk....',
-      '....kwwkkwwk....',
-      '....kkk..kkk....',
-      '................',
-      '................'
-    ], PAL);
+      // Starry Purple Wizard Hat!
+      c.fillStyle = '#7e22ce'; c.strokeStyle = '#141118'; c.lineWidth = 1.8;
+      c.beginPath(); c.ellipse(0, -13.5, 16, 4.2, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+      c.beginPath(); c.moveTo(-10, -14); c.lineTo(2, -28); c.lineTo(10, -14); c.closePath(); c.fill(); c.stroke();
+      c.fillStyle = '#ffd84d';
+      c.beginPath(); c.arc(0, -19, 2.2, 0, Math.PI * 2); c.fill();
+    } else {
+      // ====== 三花僧侶「花花」：三花貓 + 金色天使光環 + 白金聖職袍 + 聖光杖 ======
+      c.fillStyle = '#fff9eb'; c.strokeStyle = '#19140e'; c.lineWidth = 1.9;
+      c.beginPath(); c.moveTo(-9, 1); c.lineTo(9, 1); c.lineTo(13, 17); c.lineTo(-13, 17); c.closePath(); c.fill(); c.stroke();
+      c.fillStyle = '#f59e0b';
+      c.fillRect(-9, 13, 18, 3);
+      c.fillStyle = '#fbbf24';
+      c.fillRect(-2, 2, 4, 11);
 
-    SPRITES.npc_shop = makeSprite([
-      '....kk....kk....',
-      '...kaak..kaak...',
-      '...kank..knak...',
-      '..kaaaaaaaaaak..',
-      '..kakaaaaaakak..',
-      '..kaanaaaanaak..',
-      '...kaaaaaaaak...',
-      '..kbbbbbbbbbbk..',
-      '.kbbbaaaaaabbbk.',
-      '.kb.kbbbbbbk.bk.',
-      '....kbbbybbk....',
-      '....kbbbbbbk....',
-      '....kAAkkAAk....',
-      '....kkk..kkk....',
-      '................',
-      '................'
-    ], PAL);
+      // Golden Cleric Staff
+      c.strokeStyle = '#b45309'; c.lineWidth = 2.8;
+      c.beginPath(); c.moveTo(13, 16); c.lineTo(13, -11); c.stroke();
+      c.strokeStyle = '#ffd84d'; c.lineWidth = 2.4;
+      c.beginPath(); c.arc(13, -14, 4.2, 0, Math.PI * 2); c.stroke();
 
-    SPRITES.npc_priest = makeSprite([
-      '......kyyk......',
-      '....kkkyykkk....',
-      '...kwwk..kwwk...',
-      '..kwwwwwwwwwwk..',
-      '..kwkwwwwwwkwk..',
-      '..kwwnwwwwnwwk..',
-      '...kwwwwwwwwk...',
-      '..kuuuyyyuuuuk..',
-      '.kuuukuyukkuuuk.',
-      '.ku.kuuyuuuk.uk.',
-      '....kuuuuuuk....',
-      '....kuuuuuuk....',
-      '....kwwkkwwk....',
-      '....kkk..kkk....',
-      '................',
-      '................'
-    ], PAL);
+      // Calico Ears & Head
+      c.fillStyle = '#f97316'; c.strokeStyle = '#19140e'; c.lineWidth = 1.8;
+      c.beginPath(); c.moveTo(-11, -10); c.lineTo(-13, -21); c.lineTo(-3, -14); c.closePath(); c.fill(); c.stroke();
+      c.fillStyle = '#1e2433';
+      c.beginPath(); c.moveTo(11, -10); c.lineTo(13, -21); c.lineTo(3, -14); c.closePath(); c.fill(); c.stroke();
 
-    SPRITES.npc_elder = makeSprite([
-      '....kk....kk....',
-      '...kssk..kssk...',
-      '...ksnk..knsk...',
-      '..kssssssssssk..',
-      '..kskssssssksk..',
-      '..ksswwsswwssk..',
-      '...kwwwwwwwwk...',
-      '..kggggggggggk..',
-      '.kgggyyyyyygggk.',
-      '.kg.kggggggk.gk.',
-      '....kggggggk....',
-      '....kggggggk....',
-      '....kbbkkbbk....',
-      '....kkk..kkk....',
-      '................',
-      '................'
-    ], PAL);
+      c.fillStyle = '#fffdf7';
+      c.beginPath(); c.ellipse(0, -7, 12.6, 10, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+      // Calico forehead patches
+      c.fillStyle = '#f97316';
+      c.beginPath(); c.arc(-7.5, -12, 4.5, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#1e2433';
+      c.beginPath(); c.arc(7.5, -12, 4.2, 0, Math.PI * 2); c.fill();
 
-    SPRITES.npc_guild = makeSprite([
-      '....kk....kk....',
-      '...kook..kook...',
-      '...koyk..kyok...',
-      '..koooooooooook.',
-      '..kokooooookok..',
-      '..koowwwwwwoook.',
-      '...koorrrroook..',
-      '..kggyyyyyyggk..',
-      '.kgggywwwwygggk.',
-      '.kg.kggggggk.gk.',
-      '....kggyyggk....',
-      '....kggggggk....',
-      '....kookkook....',
-      '....kkk..kkk....',
-      '................',
-      '................'
-    ], PAL);
+      if (!isBack) {
+        c.fillStyle = '#14120d';
+        c.beginPath(); c.arc(-4.8, -7, 2.2, 0, Math.PI * 2); c.fill();
+        c.beginPath(); c.arc(4.8, -7, 2.2, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#fff';
+        c.beginPath(); c.arc(-5.5, -7.8, 0.9, 0, Math.PI * 2); c.fill();
+        c.beginPath(); c.arc(4.1, -7.8, 0.9, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#fb7185';
+        c.beginPath(); c.arc(0, -4.4, 1.5, 0, Math.PI * 2); c.fill();
+      }
+      // Floating Golden Halo!
+      c.strokeStyle = '#ffd84d';
+      c.lineWidth = 2.4;
+      c.beginPath(); c.ellipse(0, -22, 9.5, 2.8, 0, 0, Math.PI * 2); c.stroke();
+    }
 
-    // Map Boss Sprite
-    SPRITES.npc_boss = makeSprite([
-      '..ky..kyyk..ky..',
-      '..kyyyyyyyyyyk..',
-      '.kAAkAAkkAAkAAk.',
-      '.kAAAAAAAAAAAAk.',
-      '..kArAAkkAArAk..',
-      '..kAAAAwwAAAAk..',
-      '...kAAkwwkAAk...',
-      '.kRRkkkkkkkkRRk.',
-      'kRRRkmymymykRRRk',
-      'kRR.kmmmmmmk.RRk',
-      'kR..kmmmmmmk..Rk',
-      '....kmmkkmmk....',
-      '....kAAkkAAk....',
-      '....kkk..kkk....',
-      '................',
-      '................'
-    ], PAL);
+    c.restore();
+  }
 
-    // Battle First-Person Pixel Monsters
-    SPRITES.mon_slime = makeSprite([
-      '.......kk.......',
-      '......kcck......',
-      '.....kcccck.....',
-      '....kccwwcck....',
-      '...kccwccccck...',
-      '..kccccccccCCk..',
-      '.kccccccccCCCck.',
-      '.kcckwwcckwwCCk.',
-      '.kcckckcckckCCk.',
-      '.kccccccccccCCk.',
-      '.kccckrrrrkCCCk.',
-      '.kcccckkkkCCCCk.',
-      '..kccCCCCCCCCk..',
-      '...kCCCCCCCCk...',
-      '....kkkkkkkk....',
-      '................'
-    ], PAL, 4);
+  function drawHdNpc(c, spriteKey, cx, cy, size) {
+    if (spriteKey === 'npc_boss') {
+      drawHdMonster(c, 'boss', cx, cy - 4, (size / 48) * 0.34);
+      return;
+    }
+    var s = size / 48;
+    var cfgMap = {
+      npc_inn:    { fur: '#fffdf7', robe: '#f472b6', trim: '#ffffff', prop: '🛏' },
+      npc_shop:   { fur: '#94a3b8', robe: '#92400e', trim: '#ffd84d', prop: '⚒' },
+      npc_priest: { fur: '#fffdf7', robe: '#1d4ed8', trim: '#ffd84d', prop: '✝' },
+      npc_elder:  { fur: '#e2e8f0', robe: '#15803d', trim: '#fde047', prop: '🌿' },
+      npc_guild:  { fur: '#fb923c', robe: '#16a34a', trim: '#ffd84d', prop: '🍺' }
+    };
+    var cfg = cfgMap[spriteKey] || cfgMap.npc_elder;
 
-    SPRITES.mon_ratKnight = makeSprite([
-      '..kk........kk..',
-      '.kssk..kk..kssk.',
-      '.ksnkkaaaakknsk.',
-      '..kkkaaaaaakkk..',
-      '...kaaawwaaaak..',
-      '..kAAkaAAakAAk..',
-      '..kAAarAArAAAk.s',
-      '...kAAAnnnAAAk.s',
-      '..kAAAAkkAAAAk.s',
-      '.krrrAAAAAArrkys',
-      'krrkAAAAAAAAkks.',
-      'krrkAAyAAyAAk...',
-      '.kk.kAAAAAAk....',
-      '....kAAkkAAk....',
-      '...kAAk..kAAk...',
-      '...kkk....kkk...'
-    ], PAL, 4);
+    c.save();
+    c.translate(cx, cy);
+    c.scale(s, s);
 
-    SPRITES.mon_fireBat = makeSprite([
-      '....k......k....',
-      '...kmk....kmk...',
-      'k..kmmkkkkmmk..k',
-      'kk.kmmmmmmmmk.kk',
-      'kmkkmmrmmrmmkkkm',
-      'kmmkmmwmmwmmkmmk',
-      'kmmmkmmmmmmkmmmk',
-      '.kmmkmwkkwmkmk..',
-      '..kk.kmmmmk.k...',
-      '.....kMMMMk..ko.',
-      '....kMMkkMMkkyo.',
-      '...kMMk..kMkyok.',
-      '...kkk....krok..',
-      '...........kk...',
-      '................',
-      '................'
-    ], PAL, 4);
+    c.fillStyle = 'rgba(0,0,0,0.3)';
+    c.beginPath(); c.ellipse(0, 18, 13, 4, 0, 0, Math.PI * 2); c.fill();
 
-    SPRITES.mon_boss = makeSprite([
-      '..ky..kyyk..ky..',
-      '.kkyyyyyyyyyykk.',
-      'kAAkAAkAAkAAkAAk',
-      'kAAAkAAAAAAkAAAk',
-      '.kAAArAAAAArAAk.',
-      '.kAAArwAAwrAAAk.',
-      '..kAAAAkkAAAAk..',
-      '..kAAwkkkkwAAk..',
-      '.kRRkkkkkkkkRRk.',
-      'kRRRkmyyymykRRRk',
-      'kRRkmmmyymmmkRRk',
-      'kRRkmmmmmmmmkRRk',
-      'kR.kmmkmmkmmk.Rk',
-      '...kAAk..kAAk...',
-      '..kAAk....kAAk..',
-      '..kkk......kkk..'
-    ], PAL, 5);
+    // Robe body
+    c.fillStyle = cfg.robe;
+    c.strokeStyle = '#181410';
+    c.lineWidth = 1.9;
+    drawRoundedRect(c, -10, 1, 20, 16, 6); c.fill(); c.stroke();
+    c.fillStyle = cfg.trim;
+    c.fillRect(-3, 2, 6, 14);
+
+    // Ears + Head
+    c.fillStyle = cfg.fur;
+    c.beginPath(); c.moveTo(-10, -10); c.lineTo(-12, -20); c.lineTo(-3, -14); c.closePath(); c.fill(); c.stroke();
+    c.beginPath(); c.moveTo(10, -10); c.lineTo(12, -20); c.lineTo(3, -14); c.closePath(); c.fill(); c.stroke();
+    c.beginPath(); c.ellipse(0, -7, 12, 9.5, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+
+    // Cute Eyes & Smile
+    c.fillStyle = '#181410';
+    c.beginPath(); c.arc(-4.5, -7.5, 2.1, 0, Math.PI * 2); c.fill();
+    c.beginPath(); c.arc(4.5, -7.5, 2.1, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#fff';
+    c.beginPath(); c.arc(-5.1, -8.2, 0.8, 0, Math.PI * 2); c.fill();
+    c.beginPath(); c.arc(3.9, -8.2, 0.8, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#fb7185';
+    c.beginPath(); c.arc(0, -4.6, 1.6, 0, Math.PI * 2); c.fill();
+
+    // Priest golden mitre / Guild ribbon
+    if (spriteKey === 'npc_priest') {
+      c.fillStyle = '#ffd84d';
+      c.beginPath(); c.moveTo(-6, -15); c.lineTo(0, -25); c.lineTo(6, -15); c.closePath(); c.fill(); c.stroke();
+    } else if (spriteKey === 'npc_guild') {
+      c.fillStyle = '#ffd84d';
+      c.beginPath(); c.arc(13, 5, 5, 0, Math.PI * 2); c.fill(); c.stroke();
+      c.fillStyle = '#ffffff';
+      c.fillRect(10, 0, 6, 3);
+    }
+    c.restore();
+  }
+
+  function drawHdMonster(c, monId, cx, cy, scale) {
+    var sc = scale || 1;
+    c.save();
+    c.translate(cx, cy);
+    c.scale(sc, sc);
+
+    if (monId === 'slime') {
+      // ====== 果凍水滴怪（高清晶瑩果凍漸層＋高光反光） ======
+      c.fillStyle = 'rgba(0, 0, 0, 0.42)';
+      c.beginPath(); c.ellipse(0, 64, 62, 16, 0, 0, Math.PI * 2); c.fill();
+
+      var sg = c.createRadialGradient(-22, -16, 8, 0, 14, 78);
+      sg.addColorStop(0, '#bae6fd');
+      sg.addColorStop(0.45, '#38bdf8');
+      sg.addColorStop(0.85, '#0284c7');
+      sg.addColorStop(1, '#075985');
+      c.fillStyle = sg;
+      c.strokeStyle = '#0c1f36';
+      c.lineWidth = 4.5;
+      c.beginPath();
+      c.moveTo(0, -78);
+      c.bezierCurveTo(22, -40, 74, -8, 66, 36);
+      c.bezierCurveTo(60, 68, -60, 68, -66, 36);
+      c.bezierCurveTo(-74, -8, -22, -40, 0, -78);
+      c.closePath();
+      c.fill(); c.stroke();
+
+      // Glossy gel specular shine
+      c.fillStyle = 'rgba(255, 255, 255, 0.55)';
+      c.beginPath(); c.ellipse(-26, -12, 12, 22, 0.35, 0, Math.PI * 2); c.fill();
+      c.beginPath(); c.arc(-16, -42, 6, 0, Math.PI * 2); c.fill();
+
+      // Big expressive DQ-inspired eyes & cheeky grin
+      [-21, 21].forEach(function (ex) {
+        c.fillStyle = '#ffffff'; c.strokeStyle = '#0c1f36'; c.lineWidth = 3.2;
+        c.beginPath(); c.ellipse(ex, 8, 12, 14, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+        c.fillStyle = '#0c1f36';
+        c.beginPath(); c.arc(ex, 10, 6.5, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#ffffff';
+        c.beginPath(); c.arc(ex - 3, 6, 3, 0, Math.PI * 2); c.fill();
+      });
+      c.strokeStyle = '#e11d48'; c.lineWidth = 5; c.lineCap = 'round';
+      c.beginPath(); c.arc(0, 24, 20, 0.18 * Math.PI, 0.82 * Math.PI); c.stroke();
+    } else if (monId === 'ratKnight') {
+      // ====== 鐵盔老鼠兵（反光鋼盔＋紅翎＋長矛圓盾） ======
+      c.fillStyle = 'rgba(0, 0, 0, 0.45)';
+      c.beginPath(); c.ellipse(0, 68, 60, 15, 0, 0, Math.PI * 2); c.fill();
+
+      // Gleaming Spear
+      c.strokeStyle = '#78350f'; c.lineWidth = 7;
+      c.beginPath(); c.moveTo(58, 64); c.lineTo(58, -74); c.stroke();
+      c.fillStyle = '#e2e8f0'; c.strokeStyle = '#1e293b'; c.lineWidth = 3;
+      c.beginPath(); c.moveTo(58, -98); c.lineTo(72, -68); c.lineTo(44, -68); c.closePath(); c.fill(); c.stroke();
+
+      // Armored torso
+      var armG = c.createLinearGradient(-40, 0, 40, 0);
+      armG.addColorStop(0, '#475569'); armG.addColorStop(0.5, '#cbd5e1'); armG.addColorStop(1, '#334155');
+      c.fillStyle = armG; c.strokeStyle = '#0f172a'; c.lineWidth = 4;
+      drawRoundedRect(c, -40, 0, 80, 62, 18); c.fill(); c.stroke();
+      c.fillStyle = '#b91c1c';
+      c.fillRect(-10, 6, 20, 50);
+
+      // Round Rat Ears
+      c.fillStyle = '#94a3b8';
+      c.beginPath(); c.arc(-44, -44, 20, 0, Math.PI * 2); c.fill(); c.stroke();
+      c.beginPath(); c.arc(44, -44, 20, 0, Math.PI * 2); c.fill(); c.stroke();
+      c.fillStyle = '#fda4af';
+      c.beginPath(); c.arc(-44, -44, 11, 0, Math.PI * 2); c.fill();
+      c.beginPath(); c.arc(44, -44, 11, 0, Math.PI * 2); c.fill();
+
+      // Head + Steel Helmet + Red Plume
+      c.fillStyle = '#94a3b8';
+      c.beginPath(); c.ellipse(0, -24, 38, 32, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+      c.fillStyle = '#dc2626';
+      c.beginPath(); c.moveTo(0, -86); c.quadraticCurveTo(22, -72, 10, -52); c.lineTo(-10, -52); c.quadraticCurveTo(-22, -72, 0, -86); c.fill(); c.stroke();
+      c.fillStyle = armG;
+      c.beginPath(); c.arc(0, -30, 39, Math.PI, 0); c.closePath(); c.fill(); c.stroke();
+
+      // Fierce red eyes & snout
+      c.fillStyle = '#ef4444';
+      c.beginPath(); c.arc(-15, -20, 5.5, 0, Math.PI * 2); c.fill();
+      c.beginPath(); c.arc(15, -20, 5.5, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#fda4af';
+      c.beginPath(); c.ellipse(0, -7, 9, 6, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+
+      // Wooden Round Shield
+      c.fillStyle = '#92400e'; c.strokeStyle = '#cbd5e1'; c.lineWidth = 5;
+      c.beginPath(); c.arc(-46, 30, 28, 0, Math.PI * 2); c.fill(); c.stroke();
+      c.fillStyle = '#ffd84d';
+      c.beginPath(); c.arc(-46, 30, 9, 0, Math.PI * 2); c.fill();
+    } else if (monId === 'fireBat') {
+      // ====== 炎尾暗影蝠（紫翼＋紅眼尖牙＋燃火火焰尾） ======
+      var flap = Math.sin(animTick * 10) * 14;
+      c.fillStyle = 'rgba(0,0,0,0.35)';
+      c.beginPath(); c.ellipse(0, 66, 52, 12, 0, 0, Math.PI * 2); c.fill();
+
+      // Animated Flame Tail
+      var flameG = c.createRadialGradient(54, 30, 4, 54, 24, 28);
+      flameG.addColorStop(0, '#fffbeb');
+      flameG.addColorStop(0.45, '#facc15');
+      flameG.addColorStop(0.8, '#f97316');
+      flameG.addColorStop(1, 'rgba(239, 68, 68, 0)');
+      c.fillStyle = flameG;
+      c.beginPath(); c.arc(56, 22 + flap * 0.25, 28, 0, Math.PI * 2); c.fill();
+
+      // Spread Leathery Wings
+      var wingG = c.createLinearGradient(0, -45, 0, 35);
+      wingG.addColorStop(0, '#7e22ce'); wingG.addColorStop(1, '#2e1065');
+      c.fillStyle = wingG; c.strokeStyle = '#0f051d'; c.lineWidth = 4;
+      // Left wing
+      c.beginPath();
+      c.moveTo(-22, -6); c.quadraticCurveTo(-76, -56 + flap, -102, -14 + flap);
+      c.quadraticCurveTo(-78, 12 + flap, -64, 26 + flap * 0.5);
+      c.quadraticCurveTo(-44, 12, -24, 18); c.closePath(); c.fill(); c.stroke();
+      // Right wing
+      c.beginPath();
+      c.moveTo(22, -6); c.quadraticCurveTo(76, -56 + flap, 102, -14 + flap);
+      c.quadraticCurveTo(78, 12 + flap, 64, 26 + flap * 0.5);
+      c.quadraticCurveTo(44, 12, 24, 18); c.closePath(); c.fill(); c.stroke();
+
+      // Bat body & pointed ears
+      c.fillStyle = '#4c1d95';
+      c.beginPath(); c.moveTo(-24, -26); c.lineTo(-34, -64); c.lineTo(-8, -36); c.closePath(); c.fill(); c.stroke();
+      c.beginPath(); c.moveTo(24, -26); c.lineTo(34, -64); c.lineTo(8, -36); c.closePath(); c.fill(); c.stroke();
+      c.beginPath(); c.ellipse(0, -4, 34, 38, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+
+      // Glowing ruby eyes + white fangs
+      c.fillStyle = '#ff2a55';
+      c.beginPath(); c.ellipse(-13, -12, 7, 8, -0.2, 0, Math.PI * 2); c.fill();
+      c.beginPath(); c.ellipse(13, -12, 7, 8, 0.2, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#ffffff';
+      c.beginPath(); c.moveTo(-12, 8); c.lineTo(-7, 22); c.lineTo(-2, 8); c.closePath(); c.fill();
+      c.beginPath(); c.moveTo(12, 8); c.lineTo(7, 22); c.lineTo(2, 8); c.closePath(); c.fill();
+    } else {
+      // ====== 最終魔王：暗黑大鼠王「巴爾莫斯」（暗紫氣場＋寶石金冠＋紅披風＋符文大劍） ======
+      var auraR = 92 + Math.sin(animTick * 5) * 6;
+      var auraG = c.createRadialGradient(0, 0, 24, 0, 0, auraR);
+      auraG.addColorStop(0, 'rgba(220, 38, 38, 0.42)');
+      auraG.addColorStop(0.6, 'rgba(147, 51, 234, 0.28)');
+      auraG.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      c.fillStyle = auraG;
+      c.beginPath(); c.arc(0, 0, auraR, 0, Math.PI * 2); c.fill();
+
+      c.fillStyle = 'rgba(0,0,0,0.55)';
+      c.beginPath(); c.ellipse(0, 74, 78, 18, 0, 0, Math.PI * 2); c.fill();
+
+      // Tattered Royal Crimson Cape
+      c.fillStyle = '#991b1b'; c.strokeStyle = '#18050a'; c.lineWidth = 4.5;
+      c.beginPath();
+      c.moveTo(-54, -8); c.lineTo(54, -8); c.lineTo(84, 72); c.lineTo(42, 62); c.lineTo(0, 76); c.lineTo(-42, 62); c.lineTo(-84, 72);
+      c.closePath(); c.fill(); c.stroke();
+
+      // Runic Obsidian Greatsword
+      c.save();
+      c.translate(72, 16); c.rotate(0.18);
+      c.fillStyle = '#1e293b'; c.strokeStyle = '#c084fc'; c.lineWidth = 3.2;
+      c.beginPath(); c.moveTo(0, -96); c.lineTo(13, -72); c.lineTo(10, 12); c.lineTo(-10, 12); c.lineTo(-13, -72); c.closePath(); c.fill(); c.stroke();
+      c.fillStyle = '#ffd84d'; c.strokeStyle = '#18050a';
+      drawRoundedRect(c, -22, 8, 44, 10, 4); c.fill(); c.stroke();
+      c.restore();
+
+      // Obsidian Spiked Armor Body
+      var bArm = c.createLinearGradient(-48, 0, 48, 0);
+      bArm.addColorStop(0, '#1e1b4b'); bArm.addColorStop(0.5, '#581c87'); bArm.addColorStop(1, '#0f172a');
+      c.fillStyle = bArm; c.strokeStyle = '#09070f'; c.lineWidth = 4.2;
+      drawRoundedRect(c, -48, -6, 96, 72, 20); c.fill(); c.stroke();
+      // Gold chest crest
+      c.fillStyle = '#ffd84d';
+      c.beginPath(); c.moveTo(0, 4); c.lineTo(18, 24); c.lineTo(0, 44); c.lineTo(-18, 24); c.closePath(); c.fill(); c.stroke();
+
+      // Giant Dark Rat Ears & Head
+      c.fillStyle = '#334155';
+      c.beginPath(); c.arc(-52, -52, 24, 0, Math.PI * 2); c.fill(); c.stroke();
+      c.beginPath(); c.arc(52, -52, 24, 0, Math.PI * 2); c.fill(); c.stroke();
+      c.fillStyle = '#7f1d1d';
+      c.beginPath(); c.arc(-52, -52, 13, 0, Math.PI * 2); c.fill();
+      c.beginPath(); c.arc(52, -52, 13, 0, Math.PI * 2); c.fill();
+
+      c.fillStyle = '#334155';
+      c.beginPath(); c.ellipse(0, -32, 46, 36, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+
+      // Jewel-Studded Golden Demon Crown!
+      c.fillStyle = '#ffd84d'; c.strokeStyle = '#451a03'; c.lineWidth = 3.5;
+      c.beginPath();
+      c.moveTo(-36, -56); c.lineTo(-42, -92); c.lineTo(-16, -72); c.lineTo(0, -98);
+      c.lineTo(16, -72); c.lineTo(42, -92); c.lineTo(36, -56); c.closePath(); c.fill(); c.stroke();
+      c.fillStyle = '#ef4444';
+      c.beginPath(); c.arc(0, -72, 6.5, 0, Math.PI * 2); c.fill();
+
+      // Blazing Crimson Eyes & Snarling Fangs
+      c.fillStyle = '#ff2a2a';
+      c.beginPath(); c.ellipse(-18, -32, 9, 6, 0.25, 0, Math.PI * 2); c.fill();
+      c.beginPath(); c.ellipse(18, -32, 9, 6, -0.25, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#fffbeb';
+      c.beginPath(); c.arc(-18, -32, 3, 0, Math.PI * 2); c.fill();
+      c.beginPath(); c.arc(18, -32, 3, 0, Math.PI * 2); c.fill();
+      // Fangs
+      c.fillStyle = '#ffffff';
+      c.beginPath(); c.moveTo(-16, -12); c.lineTo(-10, 2); c.lineTo(-4, -12); c.closePath(); c.fill();
+      c.beginPath(); c.moveTo(16, -12); c.lineTo(10, 2); c.lineTo(4, -12); c.closePath(); c.fill();
+    }
+
+    c.restore();
   }
 
   /* ------------------------------------------------------------------------
@@ -2133,227 +2162,364 @@
   }
 
   /* ------------------------------------------------------------------------
-     Crisp 16x16 Pixel Tile, Caterpillar Party & Battle Renderer
+     Retina HD-2D Map Tiles (48x48), Caterpillar Party & First-Person Battle
      ------------------------------------------------------------------------ */
-  function drawTile(ch, x, y) {
+  function drawTile(ch, x, y, gx, gy) {
+    var T = TILE; // 48
     if (ch === 'P' || ch === 'D') {
-      ctx.fillStyle = '#d7c39a';
-      ctx.fillRect(x, y, 16, 16);
-      ctx.fillStyle = '#b39a6e';
-      ctx.fillRect(x + 2, y + 3, 4, 3);
-      ctx.fillRect(x + 10, y + 10, 4, 3);
+      // Warm beveled cobblestone road
+      var pg = ctx.createLinearGradient(x, y, x, y + T);
+      pg.addColorStop(0, '#e5d4b0');
+      pg.addColorStop(1, '#c8b083');
+      ctx.fillStyle = pg;
+      ctx.fillRect(x, y, T, T);
+
+      ctx.strokeStyle = 'rgba(120, 92, 54, 0.32)';
+      ctx.lineWidth = 1.5;
+      drawRoundedRect(ctx, x + 3, y + 3, 20, 19, 4); ctx.stroke();
+      drawRoundedRect(ctx, x + 25, y + 3, 20, 19, 4); ctx.stroke();
+      drawRoundedRect(ctx, x + 10, y + 25, 22, 19, 4); ctx.stroke();
+      ctx.fillStyle = 'rgba(255, 252, 240, 0.25)';
+      ctx.fillRect(x + 5, y + 5, 14, 3);
+      ctx.fillRect(x + 27, y + 5, 14, 3);
+
       if (ch === 'D') {
-        ctx.fillStyle = '#1f1626';
-        ctx.fillRect(x + 2, y, 12, 12);
-        ctx.fillStyle = '#ffd84d';
-        ctx.fillRect(x + 2, y, 12, 2);
+        // Grand Obsidian Boss Castle Gate Arch
+        ctx.fillStyle = '#181024';
+        drawRoundedRect(ctx, x + 4, y + 2, T - 8, T - 8, 12);
+        ctx.fill();
+        ctx.strokeStyle = '#ffd84d';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(220, 38, 38, 0.35)';
+        ctx.beginPath(); ctx.arc(x + T / 2, y + T / 2, 12, 0, Math.PI * 2); ctx.fill();
       }
-      return;
-    }
-    if (ch === '~') {
-      ctx.fillStyle = '#0284c7';
-      ctx.fillRect(x, y, 16, 16);
-      var off = Math.floor(animTick * 4) % 4;
-      ctx.fillStyle = '#7dd3fc';
-      ctx.fillRect(x + 2 + off, y + 4, 5, 2);
-      ctx.fillRect(x + 8 - off, y + 11, 5, 2);
-      return;
-    }
-    if (ch === 'B') {
-      ctx.fillStyle = '#8b5a2b';
-      ctx.fillRect(x, y, 16, 16);
-      ctx.fillStyle = '#5e3a1a';
-      ctx.fillRect(x, y + 4, 16, 1);
-      ctx.fillRect(x, y + 9, 16, 1);
-      ctx.fillRect(x, y + 14, 16, 1);
-      ctx.fillStyle = '#d49a62';
-      ctx.fillRect(x, y, 2, 16);
-      ctx.fillRect(x + 14, y, 2, 16);
-      return;
-    }
-    if (ch === '#' || ch === '*') {
-      ctx.fillStyle = '#1e2433';
-      ctx.fillRect(x, y, 16, 16);
-      ctx.fillStyle = '#334155';
-      ctx.fillRect(x + 1, y + 1, 6, 6);
-      ctx.fillRect(x + 9, y + 1, 6, 6);
-      ctx.fillRect(x + 5, y + 9, 6, 6);
-      if (ch === '*') {
-        ctx.fillStyle = '#8b5a2b';
-        ctx.fillRect(x + 7, y + 8, 2, 6);
-        ctx.fillStyle = Math.floor(animTick * 8) % 2 === 0 ? '#ffd84d' : '#f97316';
-        ctx.fillRect(x + 6, y + 3, 4, 5);
-        ctx.fillStyle = '#ef4444';
-        ctx.fillRect(x + 7, y + 2, 2, 3);
-      }
-      return;
-    }
-    if (ch === 'K') {
-      ctx.fillStyle = '#8f1824';
-      ctx.fillRect(x, y, 16, 16);
-      ctx.fillStyle = '#d92b3a';
-      ctx.fillRect(x + 2, y, 12, 16);
-      ctx.fillStyle = '#ffd84d';
-      ctx.fillRect(x + 2, y, 1, 16);
-      ctx.fillRect(x + 13, y, 1, 16);
-      return;
-    }
-    if (mapId === 'castle' && ch === '.') {
-      ctx.fillStyle = '#141824';
-      ctx.fillRect(x, y, 16, 16);
-      ctx.fillStyle = '#1f2638';
-      ctx.fillRect(x + 1, y + 1, 14, 14);
       return;
     }
 
-    ctx.fillStyle = '#2c9e4b';
-    ctx.fillRect(x, y, 16, 16);
-    ctx.fillStyle = '#5fd16e';
-    ctx.fillRect(x + 3, y + 4, 2, 2);
-    ctx.fillRect(x + 11, y + 11, 2, 2);
+    if (ch === '~') {
+      // Shimmering turquoise river water
+      var wg = ctx.createLinearGradient(x, y, x, y + T);
+      wg.addColorStop(0, '#0ea5e9');
+      wg.addColorStop(0.5, '#0284c7');
+      wg.addColorStop(1, '#0369a1');
+      ctx.fillStyle = wg;
+      ctx.fillRect(x, y, T, T);
+
+      var wave = Math.sin(animTick * 3.5 + gx * 0.9 + gy * 0.6) * 5;
+      ctx.strokeStyle = 'rgba(224, 242, 254, 0.65)';
+      ctx.lineWidth = 2.4;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(x + 6 + wave, y + 14); ctx.quadraticCurveTo(x + 18 + wave, y + 10, x + 30 + wave, y + 14);
+      ctx.moveTo(x + 14 - wave, y + 34); ctx.quadraticCurveTo(x + 26 - wave, y + 30, x + 40 - wave, y + 34);
+      ctx.stroke();
+      return;
+    }
+
+    if (ch === 'B') {
+      // Detailed planked timber bridge over river
+      ctx.fillStyle = '#0369a1';
+      ctx.fillRect(x, y, T, T);
+      var bg = ctx.createLinearGradient(x, y, x + T, y);
+      bg.addColorStop(0, '#784421'); bg.addColorStop(0.5, '#a86535'); bg.addColorStop(1, '#6b3a1a');
+      ctx.fillStyle = bg;
+      ctx.fillRect(x + 2, y, T - 4, T);
+      ctx.strokeStyle = 'rgba(42, 20, 6, 0.55)';
+      ctx.lineWidth = 2;
+      for (var py = 8; py < T; py += 12) {
+        ctx.beginPath(); ctx.moveTo(x + 2, y + py); ctx.lineTo(x + T - 2, y + py); ctx.stroke();
+      }
+      // Side wooden posts & rails
+      ctx.fillStyle = '#d99b62';
+      ctx.fillRect(x + 1, y, 5, T);
+      ctx.fillRect(x + T - 6, y, 5, T);
+      ctx.fillStyle = '#5c3012';
+      ctx.fillRect(x + 1, y + 4, 6, 6);
+      ctx.fillRect(x + T - 7, y + 4, 6, 6);
+      return;
+    }
+
+    if (ch === '#' || ch === '*') {
+      // Chiseled dark obsidian castle masonry
+      ctx.fillStyle = '#141826';
+      ctx.fillRect(x, y, T, T);
+      var stone = ctx.createLinearGradient(x, y, x, y + T);
+      stone.addColorStop(0, '#334155');
+      stone.addColorStop(1, '#1e293b');
+      ctx.fillStyle = stone;
+      drawRoundedRect(ctx, x + 2, y + 2, 21, 20, 3); ctx.fill();
+      drawRoundedRect(ctx, x + 25, y + 2, 21, 20, 3); ctx.fill();
+      drawRoundedRect(ctx, x + 12, y + 25, 24, 21, 3); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.08)';
+      ctx.fillRect(x + 4, y + 4, 17, 3);
+      ctx.fillRect(x + 27, y + 4, 17, 3);
+
+      if (ch === '*') {
+        // Flickering Wall Torch with Warm Radial Halo!
+        var flk = Math.sin(animTick * 16 + gx * 2) * 3;
+        var tg = ctx.createRadialGradient(x + 24, y + 18, 2, x + 24, y + 18, 36 + flk);
+        tg.addColorStop(0, 'rgba(255, 232, 120, 0.85)');
+        tg.addColorStop(0.45, 'rgba(249, 115, 22, 0.35)');
+        tg.addColorStop(1, 'rgba(249, 115, 22, 0)');
+        ctx.fillStyle = tg;
+        ctx.beginPath(); ctx.arc(x + 24, y + 18, 36 + flk, 0, Math.PI * 2); ctx.fill();
+
+        ctx.fillStyle = '#78350f';
+        drawRoundedRect(ctx, x + 21, y + 22, 6, 18, 2); ctx.fill();
+        ctx.fillStyle = '#f97316';
+        ctx.beginPath(); ctx.ellipse(x + 24, y + 16, 7, 10 + flk * 0.4, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath(); ctx.ellipse(x + 24, y + 18, 3.8, 6, 0, 0, Math.PI * 2); ctx.fill();
+      }
+      return;
+    }
+
+    if (ch === 'K') {
+      // Velvet Crimson Royal Carpet with Gold Filigree Trim
+      ctx.fillStyle = '#181d2c';
+      ctx.fillRect(x, y, T, T);
+      var cg = ctx.createLinearGradient(x, y, x + T, y);
+      cg.addColorStop(0, '#7f1d1d');
+      cg.addColorStop(0.5, '#dc2626');
+      cg.addColorStop(1, '#7f1d1d');
+      ctx.fillStyle = cg;
+      ctx.fillRect(x + 3, y, T - 6, T);
+      ctx.fillStyle = '#ffd84d';
+      ctx.fillRect(x + 5, y, 3, T);
+      ctx.fillRect(x + T - 8, y, 3, T);
+      ctx.fillStyle = 'rgba(255, 216, 77, 0.25)';
+      ctx.beginPath(); ctx.moveTo(x + 24, y + 12); ctx.lineTo(x + 32, y + 24); ctx.lineTo(x + 24, y + 36); ctx.lineTo(x + 16, y + 24); ctx.closePath(); ctx.fill();
+      return;
+    }
+
+    if (mapId === 'castle' && ch === '.') {
+      // Polished Castle Flagstone Floor
+      ctx.fillStyle = '#111522';
+      ctx.fillRect(x, y, T, T);
+      ctx.fillStyle = '#1b2236';
+      drawRoundedRect(ctx, x + 2, y + 2, T - 4, T - 4, 4);
+      ctx.fill();
+      return;
+    }
+
+    // Lush HD Meadow Grass Base
+    var mg = ctx.createLinearGradient(x, y, x, y + T);
+    mg.addColorStop(0, '#3ab559');
+    mg.addColorStop(1, '#2a9445');
+    ctx.fillStyle = mg;
+    ctx.fillRect(x, y, T, T);
+    ctx.fillStyle = 'rgba(134, 239, 172, 0.38)';
+    ctx.beginPath(); ctx.arc(x + 12, y + 14, 3, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(x + 36, y + 34, 2.5, 0, Math.PI * 2); ctx.fill();
 
     if (ch === 'f') {
-      ctx.fillStyle = '#ffd84d';
-      ctx.fillRect(x + 4, y + 5, 3, 3);
-      ctx.fillStyle = '#f472b6';
-      ctx.fillRect(x + 10, y + 9, 3, 3);
+      // Painted Wildflowers
+      [[14, 16, '#ffd84d'], [34, 28, '#f472b6'], [22, 36, '#ffffff']].forEach(function (fl) {
+        ctx.fillStyle = fl[2];
+        for (var a = 0; a < 5; a++) {
+          var rad = (a * Math.PI * 2) / 5;
+          ctx.beginPath(); ctx.arc(x + fl[0] + Math.cos(rad) * 3.5, y + fl[1] + Math.sin(rad) * 3.5, 2.4, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.fillStyle = '#f59e0b';
+        ctx.beginPath(); ctx.arc(x + fl[0], y + fl[1], 2.2, 0, Math.PI * 2); ctx.fill();
+      });
     } else if (ch === 'G') {
+      // Swaying Deep-Jade Wild Tall Grass (Encounter Zone!)
+      var sway = Math.sin(animTick * 3 + gx + gy) * 2.5;
       ctx.fillStyle = '#145a28';
-      ctx.fillRect(x + 1, y + 2, 14, 12);
-      ctx.fillStyle = '#1f873c';
-      for (var gx = 2; gx <= 12; gx += 4) {
-        ctx.fillRect(x + gx, y + 3, 2, 6);
-        ctx.fillRect(x + gx + 1, y + 8, 2, 5);
+      drawRoundedRect(ctx, x + 3, y + 6, T - 6, T - 10, 10);
+      ctx.fill();
+      ctx.strokeStyle = '#4ade80';
+      ctx.lineWidth = 3;
+      ctx.lineCap = 'round';
+      for (var bi = 0; bi < 4; bi++) {
+        var bx = x + 10 + bi * 9;
+        ctx.beginPath();
+        ctx.moveTo(bx, y + 40);
+        ctx.quadraticCurveTo(bx + sway, y + 24, bx + sway * 1.5, y + 12 + (bi % 2) * 5);
+        ctx.stroke();
       }
     } else if (ch === 'T') {
-      ctx.fillStyle = '#5e3a1a';
-      ctx.fillRect(x + 6, y + 11, 4, 5);
-      ctx.fillStyle = '#144d24';
-      ctx.fillRect(x + 2, y + 6, 12, 6);
-      ctx.fillRect(x + 4, y + 2, 8, 5);
-      ctx.fillStyle = '#2c9e4b';
-      ctx.fillRect(x + 4, y + 3, 6, 4);
+      // Layered 3-Tier Evergreen Pine Tree with Drop Shadow
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
+      ctx.beginPath(); ctx.ellipse(x + 24, y + 42, 18, 6, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#6b3e1b';
+      drawRoundedRect(ctx, x + 19, y + 31, 10, 13, 3); ctx.fill();
+      [
+        [34, 21, '#14532d'],
+        [24, 18, '#166534'],
+        [15, 13, '#22c55e']
+      ].forEach(function (tier) {
+        ctx.fillStyle = tier[2];
+        ctx.beginPath();
+        ctx.moveTo(x + 24, y + tier[0] - 14);
+        ctx.lineTo(x + 24 + tier[1], y + tier[0] + 5);
+        ctx.lineTo(x + 24 - tier[1], y + tier[0] + 5);
+        ctx.closePath();
+        ctx.fill();
+      });
     } else if (ch === 'R') {
-      ctx.fillStyle = '#b91c1c';
-      ctx.fillRect(x, y + 2, 16, 14);
-      ctx.fillStyle = '#ef4444';
-      ctx.fillRect(x + 1, y + 4, 14, 4);
-      ctx.fillRect(x + 1, y + 10, 14, 4);
-    } else if (ch === 'H' || ch === 'I' || ch === 'W' || ch === 'C' || ch === 'L') {
-      ctx.fillStyle = '#f1e5c9';
-      ctx.fillRect(x, y, 16, 16);
-      ctx.fillStyle = '#8b5a2b';
-      ctx.fillRect(x, y + 14, 16, 2);
-      if (ch === 'H') {
-        ctx.fillStyle = '#38bdf8';
-        ctx.fillRect(x + 5, y + 4, 6, 6);
-        ctx.fillStyle = '#5e3a1a';
-        ctx.fillRect(x + 4, y + 3, 8, 1);
-      } else if (ch === 'I') {
-        ctx.fillStyle = '#5e3a1a';
-        ctx.fillRect(x + 4, y + 6, 8, 10);
-        ctx.fillStyle = '#f472b6';
-        ctx.fillRect(x + 2, y + 1, 12, 5);
-        ctx.fillStyle = '#fff';
-        ctx.fillRect(x + 6, y + 2, 4, 3);
-      } else if (ch === 'W') {
-        ctx.fillStyle = '#5e3a1a';
-        ctx.fillRect(x + 4, y + 6, 8, 10);
-        ctx.fillStyle = '#f59e0b';
-        ctx.fillRect(x + 2, y + 1, 12, 5);
-        ctx.fillStyle = '#111';
-        ctx.fillRect(x + 4, y + 3, 8, 1);
-      } else if (ch === 'C') {
-        ctx.fillStyle = '#1e3a8a';
-        ctx.fillRect(x + 4, y + 7, 8, 9);
-        ctx.fillStyle = '#ffd84d';
-        ctx.fillRect(x + 7, y + 1, 2, 6);
-        ctx.fillRect(x + 5, y + 3, 6, 2);
-      } else if (ch === 'L') {
-        // Tavern Door + Golden Mug/Star Banner!
-        ctx.fillStyle = '#5e3a1a';
-        ctx.fillRect(x + 4, y + 6, 8, 10);
-        ctx.fillStyle = '#16a34a';
-        ctx.fillRect(x + 2, y + 1, 12, 5);
-        ctx.fillStyle = '#ffd84d';
-        ctx.fillRect(x + 6, y + 2, 4, 3);
+      // Crisp Terracotta Village Roof Tiles
+      var rg = ctx.createLinearGradient(x, y, x, y + T);
+      rg.addColorStop(0, '#ef4444');
+      rg.addColorStop(0.55, '#dc2626');
+      rg.addColorStop(1, '#991b1b');
+      ctx.fillStyle = rg;
+      ctx.fillRect(x, y + 4, T, T - 4);
+      ctx.strokeStyle = 'rgba(255, 230, 200, 0.3)';
+      ctx.lineWidth = 2;
+      for (var ry = 14; ry < T; ry += 12) {
+        ctx.beginPath(); ctx.moveTo(x, y + ry); ctx.lineTo(x + T, y + ry); ctx.stroke();
       }
-    }
-  }
+      ctx.fillStyle = 'rgba(0,0,0,0.28)';
+      ctx.fillRect(x, y + T - 5, T, 5);
+    } else if (ch === 'H' || ch === 'I' || ch === 'W' || ch === 'C' || ch === 'L') {
+      // Warm Stucco Village Building Facade
+      var hg = ctx.createLinearGradient(x, y, x, y + T);
+      hg.addColorStop(0, '#fbf3df');
+      hg.addColorStop(1, '#e2d1ae');
+      ctx.fillStyle = hg;
+      ctx.fillRect(x, y, T, T);
+      ctx.fillStyle = '#784421';
+      ctx.fillRect(x, y + T - 5, T, 5);
+      ctx.fillStyle = 'rgba(0,0,0,0.12)';
+      ctx.fillRect(x, y, T, 4);
 
-  function drawHeroSpriteAt(classId, d, frame, sx, sy) {
-    var dirKey = (d === 'up') ? 'up' : ((d === 'left' || d === 'right') ? 'side' : 'down');
-    var sp = SPRITES['hero_' + classId + '_' + dirKey + '_' + frame] || SPRITES['hero_' + classId + '_0'];
-    if (d === 'right') {
-      ctx.save();
-      ctx.translate(sx + 16, sy);
-      ctx.scale(-1, 1);
-      ctx.drawImage(sp, 0, 0, 16, 16);
-      ctx.restore();
-    } else {
-      ctx.drawImage(sp, sx, sy, 16, 16);
+      if (ch === 'H') {
+        // Warm Lit Arched Window
+        ctx.fillStyle = '#fde047';
+        ctx.strokeStyle = '#6b3e1b';
+        ctx.lineWidth = 3;
+        drawRoundedRect(ctx, x + 13, y + 11, 22, 22, 6);
+        ctx.fill(); ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(x + 24, y + 11); ctx.lineTo(x + 24, y + 33);
+        ctx.moveTo(x + 13, y + 22); ctx.lineTo(x + 35, y + 22);
+        ctx.stroke();
+      } else {
+        // Timber Door + Colored Shop Banner Signboard
+        ctx.fillStyle = ch === 'C' ? '#1e3a8a' : '#6b3e1b';
+        ctx.strokeStyle = '#2e1607';
+        ctx.lineWidth = 2.5;
+        drawRoundedRect(ctx, x + 12, y + 18, 24, 27, 6);
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#ffd84d';
+        ctx.beginPath(); ctx.arc(x + 31, y + 32, 2.3, 0, Math.PI * 2); ctx.fill();
+
+        var signColors = { I: '#ec4899', W: '#f59e0b', C: '#2563eb', L: '#16a34a' };
+        var signIcons  = { I: '🏨', W: '⚔', C: '✝', L: '🍺' };
+        ctx.fillStyle = signColors[ch] || '#f59e0b';
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        drawRoundedRect(ctx, x + 6, y + 2, 36, 15, 5);
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 11px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(signIcons[ch] || '★', x + 24, y + 10);
+        ctx.textBaseline = 'alphabetic';
+      }
     }
   }
 
   function renderTitleCanvas() {
-    ctx.fillStyle = '#070b18';
+    // Rich Starry Twilight Sky + Glowing Crescent Moon + Castle Silhouette + All 4 HD Cat Heroes!
+    var sky = ctx.createLinearGradient(0, 0, 0, VIEW_H);
+    sky.addColorStop(0, '#070e24');
+    sky.addColorStop(0.48, '#142b57');
+    sky.addColorStop(0.72, '#2d3b6b');
+    sky.addColorStop(1, '#14532d');
+    ctx.fillStyle = sky;
     ctx.fillRect(0, 0, VIEW_W, VIEW_H);
 
-    for (var i = 0; i < 24; i++) {
-      var sx = (i * 47 + 13) % VIEW_W;
-      var sy = (i * 29 + 9) % 92;
-      ctx.fillStyle = Math.floor(animTick * 4 + i) % 3 === 0 ? '#ffd84d' : '#ffffff';
-      ctx.fillRect(sx, sy, 2, 2);
+    // Twinkling HD stars
+    for (var i = 0; i < 36; i++) {
+      var sx = (i * 139 + 31) % VIEW_W;
+      var sy = (i * 83 + 22) % 270;
+      var a = 0.4 + 0.6 * Math.abs(Math.sin(animTick * 2.4 + i));
+      ctx.fillStyle = i % 3 === 0 ? ('rgba(255, 224, 102,' + a.toFixed(2) + ')') : ('rgba(255,255,255,' + a.toFixed(2) + ')');
+      ctx.beginPath(); ctx.arc(sx, sy, (i % 3 === 0 ? 2.5 : 1.6), 0, Math.PI * 2); ctx.fill();
     }
 
-    ctx.fillStyle = '#13203d';
-    ctx.fillRect(92, 64, 56, 46);
-    ctx.fillRect(84, 54, 14, 56);
-    ctx.fillRect(142, 54, 14, 56);
-    ctx.fillRect(112, 42, 16, 68);
+    // Luminous Moon behind Castle
+    var mg = ctx.createRadialGradient(VIEW_W / 2, 178, 12, VIEW_W / 2, 178, 115);
+    mg.addColorStop(0, 'rgba(255, 248, 210, 0.92)');
+    mg.addColorStop(0.45, 'rgba(255, 220, 130, 0.25)');
+    mg.addColorStop(1, 'rgba(255, 220, 130, 0)');
+    ctx.fillStyle = mg;
+    ctx.beginPath(); ctx.arc(VIEW_W / 2, 178, 115, 0, Math.PI * 2); ctx.fill();
+
+    // Distant Illustrated Castle Silhouette
+    ctx.fillStyle = '#0f1c38';
+    ctx.fillRect(272, 188, 176, 140);
+    ctx.fillRect(244, 154, 46, 174);
+    ctx.fillRect(430, 154, 46, 174);
+    ctx.fillRect(334, 122, 52, 206);
+    ctx.beginPath(); ctx.moveTo(238, 156); ctx.lineTo(267, 118); ctx.lineTo(296, 156); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(424, 156); ctx.lineTo(453, 118); ctx.lineTo(482, 156); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(326, 124); ctx.lineTo(360, 80); ctx.lineTo(394, 124); ctx.fill();
     ctx.fillStyle = '#ffd84d';
-    ctx.fillRect(118, 52, 4, 6);
+    drawRoundedRect(ctx, 351, 148, 18, 26, 8); ctx.fill();
 
-    ctx.fillStyle = '#1a6e32';
-    ctx.fillRect(0, 108, VIEW_W, 68);
-    ctx.fillStyle = '#2c9e4b';
-    ctx.fillRect(0, 114, VIEW_W, 62);
+    // Rolling Lush Foreground Meadow Hills
+    var hillG = ctx.createLinearGradient(0, 320, 0, VIEW_H);
+    hillG.addColorStop(0, '#22a048');
+    hillG.addColorStop(1, '#124e24');
+    ctx.fillStyle = hillG;
+    ctx.beginPath();
+    ctx.moveTo(0, 344);
+    ctx.quadraticCurveTo(VIEW_W * 0.5, 294, VIEW_W, 344);
+    ctx.lineTo(VIEW_W, VIEW_H);
+    ctx.lineTo(0, VIEW_H);
+    ctx.closePath();
+    ctx.fill();
 
-    // Showcase all 4 Cat Heroes! (Two Starters Big in Center + Mage & Cleric on Sides!)
-    var bob = Math.floor(animTick * 4) % 2;
-    ctx.drawImage(SPRITES['hero_mage_' + (1 - bob)], 14, 106, 36, 36);
-    ctx.drawImage(SPRITES['hero_swordsman_' + bob], 64, 96, 48, 48);
-    ctx.drawImage(SPRITES['hero_fighter_' + (1 - bob)], 128, 96, 48, 48);
-    ctx.drawImage(SPRITES['hero_cleric_' + bob], 190, 106, 36, 36);
+    // All 4 HD Illustrated Cat Heroes standing ready!
+    var bob = Math.floor(animTick * 3.5) % 2;
+    drawHdHero(ctx, 'mage', 'down', 1 - bob, 108, 392, 92);
+    drawHdHero(ctx, 'swordsman', 'down', bob, 268, 386, 118);
+    drawHdHero(ctx, 'fighter', 'down', 1 - bob, 452, 386, 118);
+    drawHdHero(ctx, 'cleric', 'down', bob, 612, 392, 92);
 
-    ctx.fillStyle = 'rgba(5, 7, 12, 0.85)';
-    ctx.fillRect(16, 12, VIEW_W - 32, 34);
+    // Ornate HD RPG Title Banner
+    ctx.fillStyle = 'rgba(6, 11, 24, 0.84)';
     ctx.strokeStyle = '#ffd84d';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(16, 12, VIEW_W - 32, 34);
+    ctx.lineWidth = 4;
+    drawRoundedRect(ctx, 56, 26, VIEW_W - 112, 104, 18);
+    ctx.fill(); ctx.stroke();
 
     ctx.fillStyle = '#ffd84d';
-    ctx.font = 'bold 14px monospace, sans-serif';
+    ctx.font = '900 40px "PingFang HK", "Noto Sans TC", sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('⚔ 勇者奶黃包傳說 🥊', VIEW_W / 2, 30);
-    ctx.fillStyle = '#93c5fd';
-    ctx.font = 'bold 9px monospace, sans-serif';
-    ctx.fillText('CHUICAT RETRO PARTY RPG', VIEW_W / 2, 42);
+    ctx.shadowColor = 'rgba(0,0,0,0.85)';
+    ctx.shadowBlur = 10;
+    ctx.fillText('⚔ 勇者奶黃包傳說 🥊', VIEW_W / 2, 82);
+    ctx.shadowBlur = 0;
 
-    ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 8px sans-serif';
-    ctx.fillText('墨墨', 32, 154);
-    ctx.fillText('奶黃包', 88, 156);
-    ctx.fillText('隨貓隨影', 152, 156);
-    ctx.fillText('花花', 208, 154);
+    ctx.fillStyle = '#93c5fd';
+    ctx.font = '800 18px "PingFang HK", sans-serif';
+    ctx.fillText('CHUICAT HD 2D PARTY RPG · 高清多人組隊版', VIEW_W / 2, 114);
+
+    // Hero Name Plates
+    ctx.font = '800 20px "PingFang HK", sans-serif';
+    ctx.fillStyle = '#fff9eb';
+    ctx.shadowColor = '#000';
+    ctx.shadowBlur = 6;
+    ctx.fillText('🧙 墨墨', 108, 480);
+    ctx.fillText('⚔ 勇者奶黃包', 268, 488);
+    ctx.fillText('🥊 隨貓隨影', 452, 488);
+    ctx.fillText('💖 花花', 612, 480);
+    ctx.shadowBlur = 0;
   }
 
   function renderMapCanvas() {
     var map = MAPS[mapId];
     var mapW = map.rows[0].length * TILE;
     var mapH = map.rows.length * TILE;
-    var camX = Math.max(0, Math.min(mapW - VIEW_W, px * TILE - Math.floor(VIEW_W / 2) + 8));
-    var camY = Math.max(0, Math.min(mapH - VIEW_H, py * TILE - Math.floor(VIEW_H / 2) + 8));
+    var camX = Math.max(0, Math.min(mapW - VIEW_W, px * TILE - Math.floor(VIEW_W / 2) + TILE / 2));
+    var camY = Math.max(0, Math.min(mapH - VIEW_H, py * TILE - Math.floor(VIEW_H / 2) + TILE / 2));
 
     ctx.fillStyle = '#070a10';
     ctx.fillRect(0, 0, VIEW_W, VIEW_H);
@@ -2364,184 +2530,227 @@
         var sx = x * TILE - camX;
         var sy = y * TILE - camY;
         if (sx < -TILE || sy < -TILE || sx >= VIEW_W || sy >= VIEW_H) continue;
-        drawTile(row[x], sx, sy);
+        drawTile(row[x], sx, sy, x, y);
       }
     }
 
-    // Draw NPCs
-    var npcBob = Math.floor(animTick * 2.5) % 2;
+    // Draw HD NPCs with subtle breathing bob
+    var npcBob = Math.sin(animTick * 4) * 2;
     for (var n = 0; n < map.npcs.length; n++) {
       var npc = map.npcs[n];
-      ctx.drawImage(SPRITES[npc.sprite], npc.x * TILE - camX, npc.y * TILE - camY - npcBob, 16, 16);
+      drawHdNpc(ctx, npc.sprite, npc.x * TILE - camX + TILE / 2, npc.y * TILE - camY + TILE / 2 - npcBob, TILE);
     }
 
-    // Draw Caterpillar Followers behind the leader (back-to-front)!
+    // Draw Caterpillar HD Followers behind the leader!
     for (var f = party.length - 1; f >= 1; f--) {
       var tPos = trail[f - 1];
-      if (!tPos) continue;
-      if (tPos.x === px && tPos.y === py) continue;
-      drawHeroSpriteAt(party[f].classId, tPos.dir, (walkFrame + f) % 2, tPos.x * TILE - camX, tPos.y * TILE - camY);
+      if (!tPos || (tPos.x === px && tPos.y === py)) continue;
+      drawHdHero(
+        ctx,
+        party[f].classId,
+        tPos.dir,
+        (walkFrame + f) % 2,
+        tPos.x * TILE - camX + TILE / 2,
+        tPos.y * TILE - camY + TILE / 2,
+        TILE
+      );
     }
 
-    // Draw Party Leader
-    drawHeroSpriteAt(leader().classId, dir, walkFrame, px * TILE - camX, py * TILE - camY);
+    // Draw HD Party Leader
+    drawHdHero(ctx, leader().classId, dir, walkFrame, px * TILE - camX + TILE / 2, py * TILE - camY + TILE / 2, TILE);
 
-    // Village Facility Signposts (宿屋 / 教會 / 武器店 / 酒場招募!)
+    // Crisp HD Floating Village Signposts!
     if (mapId === 'village') {
-      ctx.font = 'bold 8px sans-serif';
+      var signs = [
+        { x: 3.5 * TILE - camX, y: 0.72 * TILE - camY, label: '🏨 宿屋', col: '#ffd84d' },
+        { x: 11.5 * TILE - camX, y: 0.72 * TILE - camY, label: '⛪ 教會', col: '#93c5fd' },
+        { x: 3.5 * TILE - camX, y: 5.72 * TILE - camY, label: '⚔ 武器店', col: '#fdba74' },
+        { x: 11.5 * TILE - camX, y: 5.72 * TILE - camY, label: '🍺 酒場招募', col: '#4ade80' }
+      ];
+      ctx.font = '900 18px "PingFang HK", "Noto Sans TC", sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillStyle = '#05070c';
-      ctx.fillRect(36 - camX, 2 - camY, 26, 11);
-      ctx.fillRect(164 - camX, 2 - camY, 26, 11);
-      ctx.fillRect(32 - camX, 82 - camY, 34, 11);
-      ctx.fillRect(158 - camX, 82 - camY, 38, 11);
-      ctx.fillStyle = '#ffd84d';
-      ctx.fillText('宿屋', 49 - camX, 10 - camY);
-      ctx.fillText('教會', 177 - camX, 10 - camY);
-      ctx.fillText('武器店', 49 - camX, 90 - camY);
-      ctx.fillStyle = '#4ade80';
-      ctx.fillText('酒場招募', 177 - camX, 90 - camY);
+      ctx.textBaseline = 'middle';
+      signs.forEach(function (sg) {
+        var tw = ctx.measureText(sg.label).width + 20;
+        ctx.fillStyle = 'rgba(6, 10, 20, 0.86)';
+        ctx.strokeStyle = sg.col;
+        ctx.lineWidth = 2.2;
+        drawRoundedRect(ctx, sg.x - tw / 2, sg.y - 14, tw, 28, 10);
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = sg.col;
+        ctx.fillText(sg.label, sg.x, sg.y + 1);
+      });
+      ctx.textBaseline = 'alphabetic';
     }
   }
 
   function renderBattleCanvas() {
     var mon = battle.mon;
-    ctx.fillStyle = '#06080f';
+    // Scenic Painted HD First-Person Battle Arena!
+    var sky = ctx.createLinearGradient(0, 0, 0, 340);
+    if (mon.boss) {
+      sky.addColorStop(0, '#12040a'); sky.addColorStop(0.6, '#450a1e'); sky.addColorStop(1, '#7f1d1d');
+    } else if (mon.id === 'fireBat') {
+      sky.addColorStop(0, '#0f0821'); sky.addColorStop(0.65, '#3b1757'); sky.addColorStop(1, '#6b21a8');
+    } else {
+      sky.addColorStop(0, '#0d2240'); sky.addColorStop(0.55, '#1e5078'); sky.addColorStop(1, '#3b8270');
+    }
+    ctx.fillStyle = sky;
     ctx.fillRect(0, 0, VIEW_W, VIEW_H);
 
-    ctx.fillStyle = mon.bg;
-    ctx.fillRect(8, 8, VIEW_W - 16, VIEW_H - 16);
-
-    ctx.fillStyle = 'rgba(0,0,0,0.35)';
-    ctx.fillRect(8, 118, VIEW_W - 16, VIEW_H - 126);
-    ctx.fillStyle = 'rgba(255,255,255,0.12)';
-    ctx.fillRect(8, 118, VIEW_W - 16, 2);
-
-    for (var i = 0; i < 12; i++) {
-      ctx.fillStyle = mon.boss ? '#fb7185' : 'rgba(255,255,255,0.45)';
-      ctx.fillRect(18 + (i * 19) % (VIEW_W - 36), 16 + (i * 13) % 52, 2, 2);
+    // Scenic distant hills / castle pillars
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
+    if (mon.boss) {
+      for (var pil = 60; pil < VIEW_W; pil += 150) {
+        ctx.fillRect(pil, 30, 38, 320);
+      }
+    } else {
+      ctx.beginPath();
+      ctx.moveTo(0, 330); ctx.quadraticCurveTo(180, 220, 380, 310);
+      ctx.quadraticCurveTo(560, 210, VIEW_W, 330);
+      ctx.lineTo(VIEW_W, 350); ctx.lineTo(0, 350); ctx.closePath();
+      ctx.fill();
     }
 
-    ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(8, 8, VIEW_W - 16, VIEW_H - 16);
+    // Perspective Battle Ground Floor
+    var floorG = ctx.createLinearGradient(0, 330, 0, VIEW_H);
+    floorG.addColorStop(0, mon.boss ? '#3b0b16' : '#1b5e34');
+    floorG.addColorStop(1, mon.boss ? '#140408' : '#0b2b18');
+    ctx.fillStyle = floorG;
+    ctx.fillRect(0, 330, VIEW_W, VIEW_H - 330);
+    ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(0, 330); ctx.lineTo(VIEW_W, 330); ctx.stroke();
 
-    // Monster Sprite
-    var sp = SPRITES['mon_' + mon.id];
+    // Floating atmospheric fireflies / boss embers
+    for (var i = 0; i < 16; i++) {
+      var ex = (i * 97 + Math.sin(animTick + i) * 28 + VIEW_W) % VIEW_W;
+      var ey = (i * 53 + animTick * (mon.boss ? -22 : 12) + 330) % 330;
+      ctx.fillStyle = mon.boss ? 'rgba(251, 113, 133, 0.65)' : 'rgba(255, 245, 180, 0.55)';
+      ctx.beginPath(); ctx.arc(ex, ey, 3, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // HD Illustrated Monster with Smooth Breathing & Hit Flash!
     var drawVisible = !(battle.hitFlash > 0 && Math.floor(battle.hitFlash * 28) % 2 === 0);
-    if (sp && drawVisible && battle.hp > 0) {
-      var bounce = Math.round(Math.sin(animTick * 4.5) * 3);
-      var mx = Math.floor((VIEW_W - sp.width) / 2);
-      var my = Math.floor(114 - sp.height) + bounce;
-      ctx.fillStyle = 'rgba(0,0,0,0.42)';
-      ctx.fillRect(mx + 8, 118, sp.width - 16, 6);
-      ctx.drawImage(sp, mx, my);
+    if (drawVisible && battle.hp > 0) {
+      var bounce = Math.sin(animTick * 4.2) * 8;
+      var mScale = mon.boss ? 1.48 : 1.35;
+      drawHdMonster(ctx, mon.id, VIEW_W / 2, 266 + bounce, mScale);
     }
 
-    // Monster HP Bar
-    ctx.fillStyle = 'rgba(5, 7, 12, 0.85)';
-    ctx.fillRect(22, 16, VIEW_W - 44, 24);
+    // Crisp Dark-Glass Monster HP Banner at Top
+    ctx.fillStyle = 'rgba(6, 10, 20, 0.86)';
     ctx.strokeStyle = '#ffd84d';
-    ctx.lineWidth = 1.5;
-    ctx.strokeRect(22, 16, VIEW_W - 44, 24);
+    ctx.lineWidth = 3;
+    drawRoundedRect(ctx, 44, 22, VIEW_W - 88, 66, 14);
+    ctx.fill(); ctx.stroke();
 
     ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 9px sans-serif';
+    ctx.font = '900 24px "PingFang HK", "Noto Sans TC", sans-serif';
     ctx.textAlign = 'left';
-    ctx.fillText(mon.name, 28, 27);
+    ctx.fillText(mon.name, 66, 52);
     ctx.textAlign = 'right';
     ctx.fillStyle = '#ffd84d';
-    ctx.fillText('HP ' + battle.hp + '/' + battle.maxHp, VIEW_W - 28, 27);
+    ctx.fillText('HP ' + battle.hp + ' / ' + battle.maxHp, VIEW_W - 66, 52);
 
-    var barW = VIEW_W - 56;
+    var barW = VIEW_W - 132;
     var pct = Math.max(0, battle.hp / battle.maxHp);
     ctx.fillStyle = '#1f2937';
-    ctx.fillRect(28, 31, barW, 5);
-    ctx.fillStyle = pct > 0.35 ? '#4ade80' : '#fb7185';
-    ctx.fillRect(28, 31, Math.round(barW * pct), 5);
+    drawRoundedRect(ctx, 66, 62, barW, 14, 7); ctx.fill();
+    if (pct > 0) {
+      var hpG = ctx.createLinearGradient(66, 62, 66 + barW, 62);
+      if (pct > 0.35) { hpG.addColorStop(0, '#22c55e'); hpG.addColorStop(1, '#86efac'); }
+      else { hpG.addColorStop(0, '#ef4444'); hpG.addColorStop(1, '#fb7185'); }
+      ctx.fillStyle = hpG;
+      drawRoundedRect(ctx, 66, 62, Math.max(10, Math.round(barW * pct)), 14, 7); ctx.fill();
+    }
 
-    // Party Portraits Strip at Bottom of Battle Scene!
-    var slotW = 28;
-    var gap = 6;
-    var totalW = party.length * slotW + (party.length - 1) * gap;
+    // Active Party HD Portrait Cards along Bottom of Battle Arena!
+    var cardW = 92;
+    var cardH = 92;
+    var gap = 22;
+    var totalW = party.length * cardW + (party.length - 1) * gap;
     var startX = Math.floor((VIEW_W - totalW) / 2);
     for (var pi = 0; pi < party.length; pi++) {
       var u = party[pi];
-      var bx = startX + pi * (slotW + gap);
-      var by = 132;
+      var bx = startX + pi * (cardW + gap);
+      var by = 414;
       var active = (!battle.busy && battle.actorIdx === pi && u.hp > 0);
-      ctx.fillStyle = u.hp <= 0 ? 'rgba(60,12,18,0.85)' : 'rgba(5,7,12,0.82)';
-      ctx.fillRect(bx, by, slotW, 28);
-      ctx.strokeStyle = active ? '#ffd84d' : (u.hp <= 0 ? '#ef4444' : '#ffffff');
-      ctx.lineWidth = active ? 2 : 1.2;
-      ctx.strokeRect(bx, by, slotW, 28);
-      var hSp = SPRITES['hero_' + u.classId + '_0'];
-      if (hSp) {
-        ctx.globalAlpha = u.hp <= 0 ? 0.35 : 1;
-        ctx.drawImage(hSp, bx + 2, by + 2, 24, 24);
-        ctx.globalAlpha = 1;
-      }
+      ctx.fillStyle = u.hp <= 0 ? 'rgba(65, 12, 20, 0.88)' : (active ? 'rgba(38, 30, 8, 0.92)' : 'rgba(6, 10, 20, 0.84)');
+      ctx.strokeStyle = active ? '#ffd84d' : (u.hp <= 0 ? '#ef4444' : 'rgba(255,255,255,0.75)');
+      ctx.lineWidth = active ? 4.5 : 2.5;
+      drawRoundedRect(ctx, bx, by, cardW, cardH, 14);
+      ctx.fill(); ctx.stroke();
+
+      ctx.save();
+      ctx.globalAlpha = u.hp <= 0 ? 0.35 : 1;
+      drawHdHero(ctx, u.classId, 'down', active ? Math.floor(animTick * 5) % 2 : 0, bx + cardW / 2, by + 54, 74);
+      ctx.restore();
     }
 
     if (battle.shieldTurns > 0) {
+      ctx.fillStyle = 'rgba(6, 18, 36, 0.85)';
+      ctx.strokeStyle = '#67e8f9';
+      ctx.lineWidth = 2.5;
+      drawRoundedRect(ctx, 20, 446, 134, 38, 12); ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#67e8f9';
-      ctx.font = 'bold 8px sans-serif';
-      ctx.textAlign = 'left';
-      ctx.fillText('🛡護盾 ' + battle.shieldTurns + 'T', 14, 158);
+      ctx.font = '900 18px "PingFang HK", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('🛡 護盾 ' + battle.shieldTurns + ' 回合', 87, 471);
     }
 
-    // Spell / Attack VFX
+    // HD Glowing Spell / Slash VFX
     if (spellFx && spellFx.timer > 0) {
       var p = 1 - (spellFx.timer / spellFx.maxTimer);
+      ctx.save();
       if (spellFx.type === 'slash') {
-        ctx.strokeStyle = '#ffd84d';
-        ctx.lineWidth = 4;
-        ctx.beginPath();
-        ctx.moveTo(86, 54);
-        ctx.lineTo(86 + p * 74, 54 + p * 56);
-        ctx.stroke();
-        ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(154, 54);
-        ctx.lineTo(154 - p * 68, 54 + p * 54);
-        ctx.stroke();
+        ctx.shadowColor = '#ffd84d'; ctx.shadowBlur = 18;
+        ctx.strokeStyle = '#ffd84d'; ctx.lineWidth = 12; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(230, 150); ctx.lineTo(230 + p * 260, 150 + p * 185); ctx.stroke();
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 6;
+        ctx.beginPath(); ctx.moveTo(490, 150); ctx.lineTo(490 - p * 250, 150 + p * 180); ctx.stroke();
       } else if (spellFx.type === 'fire') {
-        for (var f = 0; f < 10; f++) {
-          var fa = (Math.PI * 2 * f) / 10 + p * 4;
-          var fr = 8 + p * 36;
-          ctx.fillStyle = f % 2 === 0 ? '#f97316' : '#ffd84d';
-          ctx.fillRect(VIEW_W / 2 + Math.cos(fa) * fr - 4, 82 + Math.sin(fa) * fr - 4, 8, 8);
+        for (var f = 0; f < 14; f++) {
+          var fa = (Math.PI * 2 * f) / 14 + p * 4.5;
+          var fr = 24 + p * 120;
+          var fx = VIEW_W / 2 + Math.cos(fa) * fr;
+          var fy = 246 + Math.sin(fa) * fr;
+          var fg = ctx.createRadialGradient(fx, fy, 2, fx, fy, 22);
+          fg.addColorStop(0, '#fffbeb'); fg.addColorStop(0.5, '#f97316'); fg.addColorStop(1, 'rgba(239,68,68,0)');
+          ctx.fillStyle = fg;
+          ctx.beginPath(); ctx.arc(fx, fy, 22, 0, Math.PI * 2); ctx.fill();
         }
       } else if (spellFx.type === 'bolt') {
-        ctx.strokeStyle = '#ffd84d';
-        ctx.lineWidth = 4;
+        ctx.shadowColor = '#38bdf8'; ctx.shadowBlur = 24;
+        ctx.strokeStyle = '#ffd84d'; ctx.lineWidth = 12; ctx.lineJoin = 'round';
         ctx.beginPath();
-        ctx.moveTo(120, 12);
-        ctx.lineTo(106, 48);
-        ctx.lineTo(132, 66);
-        ctx.lineTo(116, 118);
+        ctx.moveTo(360, 20); ctx.lineTo(318, 130); ctx.lineTo(395, 185); ctx.lineTo(335, 340);
+        ctx.stroke();
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 5;
         ctx.stroke();
       } else if (spellFx.type === 'heal') {
-        for (var h = 0; h < 10; h++) {
-          ctx.fillStyle = h % 2 === 0 ? '#4ade80' : '#ffffff';
-          ctx.fillRect(startX + (h * 9) % Math.max(24, totalW), 154 - p * 28 - (h % 3) * 5, 4, 4);
+        for (var h = 0; h < 16; h++) {
+          var hx = startX + (h * 27) % Math.max(80, totalW);
+          var hy = 490 - p * 95 - (h % 4) * 18;
+          ctx.fillStyle = h % 2 === 0 ? '#4ade80' : '#fef08a';
+          ctx.beginPath(); ctx.arc(hx, hy, 7, 0, Math.PI * 2); ctx.fill();
         }
       }
+      ctx.restore();
     }
   }
 
   function renderEndingCanvas() {
     renderTitleCanvas();
-    ctx.fillStyle = 'rgba(5, 7, 12, 0.78)';
-    ctx.fillRect(20, 56, VIEW_W - 40, 34);
+    ctx.fillStyle = 'rgba(5, 12, 22, 0.88)';
     ctx.strokeStyle = '#4ade80';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(20, 56, VIEW_W - 40, 34);
+    ctx.lineWidth = 4;
+    drawRoundedRect(ctx, 84, 152, VIEW_W - 168, 86, 18);
+    ctx.fill(); ctx.stroke();
     ctx.fillStyle = '#4ade80';
-    ctx.font = 'bold 12px sans-serif';
+    ctx.font = '900 34px "PingFang HK", "Noto Sans TC", sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('🏆 王國和平！通關達成！', VIEW_W / 2, 77);
+    ctx.fillText('🏆 王國和平！通關達成！', VIEW_W / 2, 208);
   }
 
   /* ------------------------------------------------------------------------
@@ -2575,7 +2784,7 @@
 
     ctx.save();
     if (shakeTimer > 0) {
-      ctx.translate(Math.round((Math.random() - 0.5) * 6), Math.round((Math.random() - 0.5) * 6));
+      ctx.translate(Math.round((Math.random() - 0.5) * 18), Math.round((Math.random() - 0.5) * 18));
     }
     if (screenMode === 'title') renderTitleCanvas();
     else if (screenMode === 'battle' && battle) renderBattleCanvas();
@@ -2695,6 +2904,7 @@
   }, { passive: false });
   document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
   document.addEventListener('gesturechange', function (e) { e.preventDefault(); });
+  window.addEventListener('resize', setupRetinaCanvas);
 
   buildSprites();
   resetTrail();
