@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="zh-Hant-HK">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#080a10">
+  <meta name="color-scheme" content="dark">
+  <meta name="darkreader-lock">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="勇者奶黃包RPG">
+  <title>⚔️ 勇者奶黃包傳說 · 復古像素 RPG · ChuiCat</title>
+  <link rel="icon" type="image/png" href="../../assets/favicon.png">
+  <link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="cabinet-shell">
+    <main class="rpg-device" id="rpgDevice">
+      <!-- Top Retro System Strip (Safe-Area Aware) -->
+      <header class="top-strip">
+        <div class="loc-tag" id="locTag">🏰 標題畫面</div>
+        <div class="top-actions">
+          <span class="save-toast" id="saveToast" aria-live="polite">💾 已存檔</span>
+          <button type="button" class="mini-btn" id="titleBtn" aria-label="返回標題" title="返回標題">🏠</button>
+          <button type="button" class="mini-btn" id="soundBtn" aria-label="開關8-bit音效" title="開關音效">🔊</button>
+        </div>
+      </header>
+
+      <!-- Upper Screen: Crisp 16x16 Pixel Map / Classic First-Person Battle Canvas -->
+      <section class="screen-bezel" aria-label="遊戲畫面">
+        <canvas id="gameCanvas" width="240" height="176" aria-label="2D 像素地圖與戰鬥畫面"></canvas>
+      </section>
+
+      <!-- Lower Half: Classic Dragon Quest Black-Box Double-White-Border UI -->
+      <section class="dq-lower">
+        <!-- Status Bar -->
+        <div class="dq-box dq-status" id="statusBar" aria-label="角色狀態">
+          <div class="stat-hero" id="statHero">⚔ 奶黃包</div>
+          <div class="stat-cells">
+            <span class="stat-cell">LV <strong id="statLv">1</strong></span>
+            <span class="stat-cell stat-hp">HP <strong id="statHp">28/28</strong></span>
+            <span class="stat-cell stat-mp">MP <strong id="statMp">12/12</strong></span>
+            <span class="stat-cell stat-gold">G <strong id="statGold">25</strong></span>
+          </div>
+        </div>
+
+        <!-- Classic Message Box (Tap to Advance) -->
+        <div class="dq-box dq-msg" id="msgBox" role="button" tabindex="0" aria-live="polite" aria-label="對話與戰鬥訊息">
+          <p class="msg-text" id="msgText">歡迎來到《勇者奶黃包傳說》！請選擇開始冒險。</p>
+          <span class="msg-caret" id="msgCaret" hidden>▼</span>
+        </div>
+
+        <!-- Bottom Controller Deck (Switches between D-Pad & Command Menu) -->
+        <div class="control-deck">
+          <!-- Mode A: Virtual D-Pad + A/B Buttons (Exploration) -->
+          <div class="pad-deck" id="padDeck" hidden>
+            <div class="dpad" aria-label="虛擬方向鍵">
+              <button type="button" class="dpad-btn dpad-up" data-dir="up" aria-label="向上移動">▲</button>
+              <button type="button" class="dpad-btn dpad-left" data-dir="left" aria-label="向左移動">◀</button>
+              <div class="dpad-center" aria-hidden="true"></div>
+              <button type="button" class="dpad-btn dpad-right" data-dir="right" aria-label="向右移動">▶</button>
+              <button type="button" class="dpad-btn dpad-down" data-dir="down" aria-label="向下移動">▼</button>
+            </div>
+
+            <div class="ab-cluster">
+              <div class="ab-row">
+                <button type="button" class="ab-btn ab-btn--b" id="btnB" aria-label="狀態與道具選單">
+                  <span class="ab-letter">B</span>
+                  <span class="ab-sub">狀態</span>
+                </button>
+                <button type="button" class="ab-btn ab-btn--a" id="btnA" aria-label="調查與對話">
+                  <span class="ab-letter">A</span>
+                  <span class="ab-sub">對話</span>
+                </button>
+              </div>
+              <div class="pad-hint" id="padHint">裝備：<span id="statEquip">木劍</span> · 電腦可用方向鍵+Z/X</div>
+            </div>
+          </div>
+
+          <!-- Mode B: Classic DQ Command / Shop / Title Menu -->
+          <div class="dq-box cmd-deck" id="cmdDeck" aria-label="指令選單"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="game.js" defer></script>
+</body>
+</html>
