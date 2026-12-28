@@ -9,6 +9,7 @@
   'use strict';
 
   var STORAGE_KEY = 'chuicat_cat_mahjong_v1';
+  var SESSION_KEY = 'chuicat_cat_mahjong_session_v1';
 
   /* ------------------------------------------------------------------------
      10 Academy Cat Opponents (Target = stage * 1,000 pts)
@@ -983,6 +984,130 @@
     }
   }
 
+  var isRestoringSession = false;
+
+  function saveSession() {
+    if (isRestoringSession) return;
+    try {
+      var payload = {
+        v: 1,
+        currentStage: currentStage,
+        stagePlayerScore: stagePlayerScore,
+        stageCatScore: stageCatScore,
+        roundNumber: roundNumber,
+        powerMeter: powerMeter,
+        activePool: activePool,
+        wall: wall,
+        doraIndicator: doraIndicator,
+        doraTile: doraTile,
+        playerHand: playerHand,
+        playerMelds: playerMelds,
+        playerRiver: playerRiver,
+        aiHand: aiHand,
+        aiMelds: aiMelds,
+        aiRiver: aiRiver,
+        turn: turn,
+        drawnIndex: drawnIndex,
+        lastDiscardOwner: lastDiscardOwner,
+        lastDiscardTile: lastDiscardTile,
+        pendingKongDraw: pendingKongDraw,
+        pendingStageClear: pendingStageClear,
+        stageClearUnlocked: stageClearUnlocked,
+        speech: oppSpeechEl ? oppSpeechEl.textContent : ''
+      };
+      localStorage.setItem(SESSION_KEY, JSON.stringify(payload));
+    } catch (_) {}
+  }
+
+  function restoreSession() {
+    try {
+      var raw = localStorage.getItem(SESSION_KEY);
+      if (!raw) return false;
+      var s = JSON.parse(raw);
+      if (!s || s.v !== 1) return false;
+      if (typeof s.currentStage !== 'number' || s.currentStage < 1 || s.currentStage > 10) return false;
+      if (!Array.isArray(s.playerHand) || !Array.isArray(s.aiHand) || !Array.isArray(s.wall)) return false;
+      if (!Array.isArray(s.playerMelds) || !Array.isArray(s.aiMelds)) return false;
+      if (!Array.isArray(s.playerRiver) || !Array.isArray(s.aiRiver)) return false;
+      if (s.playerHand.length === 0 && s.turn !== 'ended') return false;
+
+      clearAiTimer();
+      isRestoringSession = true;
+
+      currentStage = s.currentStage;
+      stagePlayerScore = Number(s.stagePlayerScore) || 0;
+      stageCatScore = Number(s.stageCatScore) || 0;
+      roundNumber = Math.max(1, Number(s.roundNumber) || 1);
+      powerMeter = Math.max(0, Math.min(100, Number(s.powerMeter) || 0));
+
+      var cfg = stageCfg();
+      activePool = Array.isArray(s.activePool) && s.activePool.length ? s.activePool.slice() : buildActivePool(cfg.deckMode);
+      wall = s.wall.slice();
+      doraIndicator = typeof s.doraIndicator === 'number' ? s.doraIndicator : 32;
+      doraTile = typeof s.doraTile === 'number' ? s.doraTile : nextDoraOf(doraIndicator);
+
+      playerHand = s.playerHand.slice();
+      playerMelds = s.playerMelds.slice();
+      playerRiver = s.playerRiver.slice();
+      aiHand = s.aiHand.slice();
+      aiMelds = s.aiMelds.slice();
+      aiRiver = s.aiRiver.slice();
+
+      turn = (s.turn === 'player' || s.turn === 'ai' || s.turn === 'call' || s.turn === 'ended') ? s.turn : 'player';
+      drawnIndex = typeof s.drawnIndex === 'number' ? s.drawnIndex : -1;
+      selectedIdx = -1;
+      lastDiscardOwner = s.lastDiscardOwner || null;
+      lastDiscardTile = typeof s.lastDiscardTile === 'number' ? s.lastDiscardTile : -1;
+      pendingKongDraw = !!s.pendingKongDraw;
+      pendingStageClear = !!s.pendingStageClear;
+      stageClearUnlocked = !!s.stageClearUnlocked;
+      returnToUnlockAfterAlbum = false;
+
+      renderCatPhotoInto(oppAvatarBox, cfg, false);
+      oppStageTag.textContent = '第' + cfg.stage + '關';
+      oppNameEl.textContent = cfg.name;
+      deckTagEl.textContent = cfg.deckLabel;
+      setSpeech(s.speech || cfg.greet);
+
+      closeAllModals();
+      renderAll();
+      isRestoringSession = false;
+
+      // Resume exact turn state cleanly!
+      if (turn === 'player') {
+        checkSelfTurnCalls();
+      } else if (turn === 'call') {
+        var calls = lastDiscardTile >= 0 ? computePlayerCallsOnDiscard(lastDiscardTile) : [];
+        if (calls.length > 0) {
+          renderActionBar(calls);
+        } else {
+          playerDrawTile(false);
+        }
+      } else if (turn === 'ai') {
+        var aiFullCount = (4 - aiMelds.length) * 3 + 2;
+        if (aiHand.length >= aiFullCount) {
+          aiTimer = setTimeout(function () {
+            try { aiDiscardStep(); } catch (_) { playerDrawTile(false); }
+          }, 420);
+        } else if (lastDiscardOwner === 'player' && lastDiscardTile >= 0) {
+          var tileForAi = lastDiscardTile;
+          aiTimer = setTimeout(function () {
+            try { aiReactToPlayerDiscard(tileForAi); } catch (_) { playerDrawTile(false); }
+          }, 420);
+        } else {
+          playerDrawTile(false);
+        }
+      } else if (turn === 'ended') {
+        ensureEndedRecoveryButton();
+      }
+
+      return true;
+    } catch (_) {
+      isRestoringSession = false;
+      return false;
+    }
+  }
+
   /* ------------------------------------------------------------------------
      Start Stage & Deal New Hand
      ------------------------------------------------------------------------ */
@@ -1269,6 +1394,7 @@
     var drawn = wall.pop();
     aiHand.push(drawn);
     sfxTileClack();
+    saveSession();
 
     // Check AI 自摸!
     if (canWinHand(aiHand, aiMelds.length)) {
@@ -1544,6 +1670,7 @@
       progress.maxUnlockedStage = cfg.stage + 1;
     }
     saveProgress();
+    saveSession();
     updateAlbumBadge();
     sfxUnlock();
 
@@ -1770,6 +1897,7 @@
     } else {
       rackHintEl.textContent = '👆 撳一下揀牌，再撳一下打出（電腦可用 A–N 鍵）';
     }
+    saveSession();
   }
 
   /* ------------------------------------------------------------------------
@@ -1854,6 +1982,10 @@
 
       if (isUnlocked) {
         btn.addEventListener('click', function () {
+          if (st.stage === currentStage && turn !== 'ended') {
+            closeModal(stagesModal);
+            return;
+          }
           startStage(st.stage);
         });
       }
@@ -2016,5 +2148,7 @@
 
   loadProgress();
   updateAlbumBadge();
-  startStage(progress.maxUnlockedStage);
+  if (!restoreSession()) {
+    startStage(progress.maxUnlockedStage);
+  }
 })();
