@@ -19,7 +19,8 @@
     <header class="topbar">
       <a class="pill-btn" href="../../#games">← 返去 ChuiCat</a>
       <div class="topbar-tools">
-        <button type="button" class="pill-btn pill-btn--dark" id="resetBtn">重開機台</button>
+        <button type="button" class="pill-btn pill-btn--gold" id="openLbBtn">🏆 前3名</button>
+        <button type="button" class="pill-btn pill-btn--dark" id="resetBtn">重開</button>
         <button type="button" class="pill-btn icon-btn" id="soundBtn" aria-label="開關音效" title="開關音效">🔊</button>
       </div>
     </header>
@@ -96,6 +97,32 @@
     </section>
   </main>
 
+  <!-- Top-3 Leaderboard Modal -->
+  <div class="lb-modal" id="leaderboardModal" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="lb-card">
+      <picture>
+        <source srcset="../../assets/nai-wong-bao.webp" type="image/webp">
+        <img class="lb-cat" src="../../assets/nai-wong-bao.jpg" alt="奶黃包" width="72" height="72">
+      </picture>
+      <h2>🏆 奶黃包推銀機 · 前 3 名</h2>
+      <p class="lb-sub">全網最高分前 3 名推銀高手</p>
+
+      <div id="lbModalBody"></div>
+
+      <div class="lb-submit-box" id="lbSubmitBox" hidden>
+        <p class="lb-submit-title" id="lbSubmitTitle">🎉 你嘅分數夠資格入前 3 名！輸入暱稱登榜：</p>
+        <form class="lb-form" id="lbSubmitForm">
+          <input type="text" id="lbNameInput" class="lb-input" maxlength="12" placeholder="輸入你嘅暱稱（最多12字）" required>
+          <button type="submit" class="pill-btn pill-btn--gold" id="lbSubmitBtn">登榜</button>
+        </form>
+        <p class="lb-msg" id="lbSubmitMsg" aria-live="polite"></p>
+      </div>
+
+      <button type="button" class="pill-btn pill-btn--dark" id="closeLbBtn" style="margin-top:12px">關閉</button>
+    </div>
+  </div>
+
+  <script src="../shared/leaderboard.js" defer></script>
   <script src="game.js" defer></script>
 </body>
 </html>

@@ -1051,6 +1051,76 @@
     if (soundEnabled) sfxClink();
   });
 
+  /* ------------------------------------------------------------------------
+     Top-3 High Score Leaderboard Integration
+     ------------------------------------------------------------------------ */
+  var lbModal = document.getElementById('leaderboardModal');
+  var lbModalBody = document.getElementById('lbModalBody');
+  var lbSubmitBox = document.getElementById('lbSubmitBox');
+  var lbSubmitTitle = document.getElementById('lbSubmitTitle');
+  var lbSubmitForm = document.getElementById('lbSubmitForm');
+  var lbNameInput = document.getElementById('lbNameInput');
+  var lbSubmitBtn = document.getElementById('lbSubmitBtn');
+  var lbSubmitMsg = document.getElementById('lbSubmitMsg');
+  var lastSubmittedScore = 0;
+
+  async function openLeaderboardModal() {
+    lbModal.classList.add('is-open');
+    lbModal.setAttribute('aria-hidden', 'false');
+    lbModalBody.innerHTML = '<p class="lb-empty">載入排行榜中...</p>';
+    lbSubmitBox.hidden = true;
+    lbSubmitMsg.textContent = '';
+    lbSubmitBtn.disabled = false;
+
+    if (!window.ChuiCatLeaderboard) return;
+    var res = await window.ChuiCatLeaderboard.fetchTop3('coin-pusher');
+    lbModalBody.innerHTML = window.ChuiCatLeaderboard.renderTop3Html(res.top3);
+
+    var candidate = Math.max(score, bestScore);
+    if (candidate > lastSubmittedScore && window.ChuiCatLeaderboard.qualifiesForTop3(candidate, res.top3)) {
+      lbSubmitTitle.textContent = '🎉 你嘅分數（' + candidate.toLocaleString() + ' 分）夠入前 3 名！輸入暱稱登榜：';
+      lbNameInput.value = window.ChuiCatLeaderboard.getSavedName();
+      lbSubmitBox.hidden = false;
+    }
+  }
+
+  function closeLeaderboardModal() {
+    lbModal.classList.remove('is-open');
+    lbModal.setAttribute('aria-hidden', 'true');
+  }
+
+  document.getElementById('openLbBtn').addEventListener('click', openLeaderboardModal);
+  document.getElementById('closeLbBtn').addEventListener('click', closeLeaderboardModal);
+  lbModal.addEventListener('click', function (e) {
+    if (e.target === lbModal) closeLeaderboardModal();
+  });
+
+  lbSubmitForm.addEventListener('submit', async function (e) {
+    e.preventDefault();
+    if (!window.ChuiCatLeaderboard) return;
+    var name = lbNameInput.value.trim();
+    var candidate = Math.max(score, bestScore);
+    if (!name || candidate <= 0) return;
+    lbSubmitBtn.disabled = true;
+    lbSubmitMsg.textContent = '提交中...';
+    var note = '🥫 ' + cansWon + ' · ⭐ ' + starsWon;
+    var res = await window.ChuiCatLeaderboard.submitScore('coin-pusher', name, candidate, note);
+    if (res.ok) {
+      lbModalBody.innerHTML = window.ChuiCatLeaderboard.renderTop3Html(res.top3);
+      if (res.madeTop3) {
+        lastSubmittedScore = candidate;
+        lbSubmitMsg.textContent = '🎉 成功登上第 ' + res.rank + ' 名！';
+        setTimeout(function () { lbSubmitBox.hidden = true; }, 1400);
+      } else {
+        lbSubmitMsg.textContent = '分數已比其他人超越，再推多啲罐罐挑戰！';
+        lbSubmitBtn.disabled = false;
+      }
+    } else {
+      lbSubmitMsg.textContent = '提交未成功，請稍後再試。';
+      lbSubmitBtn.disabled = false;
+    }
+  });
+
   window.addEventListener('resize', resizeCanvas);
   resizeCanvas();
   initMachine();

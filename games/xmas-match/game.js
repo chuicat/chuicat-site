@@ -871,6 +871,7 @@
         (currentConfig.level < 50 ? '奶黃包開罐罐慶祝，準備好去下一關未？' : '你已經係終極聖誕冷衫大師，奶黃包向你致敬 🐱🎄');
       resultNextBtn.style.display = currentConfig.level < 50 ? 'inline-flex' : 'none';
       openModal(resultModal);
+      prepareResultLeaderboard(score, '第 ' + currentConfig.level + ' 關');
       return;
     }
 
@@ -882,6 +883,7 @@
       resultBody.textContent = '今局攞咗 ' + score + ' 分，奶黃包幫你打打氣，即刻免費再嚟一鋪！';
       resultNextBtn.style.display = 'none';
       openModal(resultModal);
+      prepareResultLeaderboard(score, '第 ' + currentConfig.level + ' 關');
       return;
     }
 
@@ -896,6 +898,69 @@
     isBusy = false;
     scheduleHint();
   }
+
+  /* ------------------------------------------------------------------------
+     Top-3 High Score Leaderboard Integration
+     ------------------------------------------------------------------------ */
+  var lbModal = document.getElementById('leaderboardModal');
+  var lbModalBody = document.getElementById('lbModalBody');
+  var lbSubmitBox = document.getElementById('lbSubmitBox');
+  var lbSubmitForm = document.getElementById('lbSubmitForm');
+  var lbNameInput = document.getElementById('lbNameInput');
+  var lbSubmitBtn = document.getElementById('lbSubmitBtn');
+  var lbSubmitMsg = document.getElementById('lbSubmitMsg');
+  var resultTop3Wrap = document.getElementById('resultTop3Wrap');
+  var pendingLbScore = 0;
+  var pendingLbNote = '';
+
+  async function openLeaderboardModal() {
+    openModal(lbModal);
+    lbModalBody.innerHTML = '<p class="lb-empty">載入排行榜中...</p>';
+    if (!window.ChuiCatLeaderboard) return;
+    var res = await window.ChuiCatLeaderboard.fetchTop3('xmas-match');
+    lbModalBody.innerHTML = window.ChuiCatLeaderboard.renderTop3Html(res.top3);
+  }
+
+  async function prepareResultLeaderboard(finalScore, note) {
+    pendingLbScore = finalScore;
+    pendingLbNote = note;
+    lbSubmitBox.hidden = true;
+    lbSubmitMsg.textContent = '';
+    lbSubmitBtn.disabled = false;
+    resultTop3Wrap.innerHTML = '';
+
+    if (!window.ChuiCatLeaderboard) return;
+    var res = await window.ChuiCatLeaderboard.fetchTop3('xmas-match');
+    resultTop3Wrap.innerHTML = window.ChuiCatLeaderboard.renderTop3Html(res.top3);
+    if (window.ChuiCatLeaderboard.qualifiesForTop3(finalScore, res.top3)) {
+      lbNameInput.value = window.ChuiCatLeaderboard.getSavedName();
+      lbSubmitBox.hidden = false;
+    }
+  }
+
+  lbSubmitForm.addEventListener('submit', async function (e) {
+    e.preventDefault();
+    if (!window.ChuiCatLeaderboard) return;
+    var name = lbNameInput.value.trim();
+    if (!name) return;
+    lbSubmitBtn.disabled = true;
+    lbSubmitMsg.textContent = '提交中...';
+    var res = await window.ChuiCatLeaderboard.submitScore('xmas-match', name, pendingLbScore, pendingLbNote);
+    if (res.ok) {
+      resultTop3Wrap.innerHTML = window.ChuiCatLeaderboard.renderTop3Html(res.top3);
+      lbSubmitMsg.textContent = res.madeTop3
+        ? '🎉 成功登上第 ' + res.rank + ' 名！'
+        : '分數已比其他人超越，下次再挑戰！';
+      if (res.madeTop3) {
+        setTimeout(function () { lbSubmitBox.hidden = true; }, 1400);
+      } else {
+        lbSubmitBtn.disabled = false;
+      }
+    } else {
+      lbSubmitMsg.textContent = '提交未成功，請稍後再試。';
+      lbSubmitBtn.disabled = false;
+    }
+  });
 
   /* ------------------------------------------------------------------------
      Pointer / Touch Swipe & Click Controls
@@ -969,7 +1034,8 @@
   }
 
   function closeModals() {
-    [resultModal, levelsModal].forEach(function (m) {
+    [resultModal, levelsModal, lbModal].forEach(function (m) {
+      if (!m) return;
       m.classList.remove('is-open');
       m.setAttribute('aria-hidden', 'true');
     });
@@ -992,6 +1058,12 @@
       })(i);
     }
   }
+
+  document.getElementById('openLbBtn').addEventListener('click', openLeaderboardModal);
+  document.getElementById('closeLbBtn').addEventListener('click', closeModals);
+  lbModal.addEventListener('click', function (e) {
+    if (e.target === lbModal) closeModals();
+  });
 
   document.getElementById('openLevelsBtn').addEventListener('click', function () {
     renderLevelPicker();

@@ -19,7 +19,8 @@
     <header class="topbar">
       <a class="pill-btn" href="../../#games">← ChuiCat</a>
       <div class="topbar-tools">
-        <button type="button" class="pill-btn pill-btn--gold" id="openLevelsBtn">🧶 關卡 1–50</button>
+        <button type="button" class="pill-btn" id="openLbBtn" aria-label="前 3 名高分榜" title="前 3 名高分榜">🏆 前3名</button>
+        <button type="button" class="pill-btn pill-btn--gold" id="openLevelsBtn">🧶 1–50</button>
         <button type="button" class="pill-btn icon-btn" id="restartBtn" aria-label="重玩本關" title="重玩本關">↻</button>
         <button type="button" class="pill-btn icon-btn" id="soundBtn" aria-label="開關音效" title="開關音效">🔊</button>
       </div>
@@ -72,9 +73,34 @@
       <img class="modal-cat" src="assets/tile-cat.webp" alt="奶黃包針織頭像" width="84" height="84">
       <h2 id="resultTitle">過關啦！🎉</h2>
       <p id="resultBody"></p>
+
+      <div class="lb-submit-box" id="lbSubmitBox" hidden>
+        <p class="lb-submit-title" id="lbSubmitTitle">🏆 恭喜夠分入前 3 名！輸入暱稱登榜：</p>
+        <form class="lb-form" id="lbSubmitForm">
+          <input type="text" id="lbNameInput" class="lb-input" maxlength="12" placeholder="輸入你嘅暱稱（最多12字）" required>
+          <button type="submit" class="pill-btn pill-btn--gold" id="lbSubmitBtn">登榜</button>
+        </form>
+        <p class="lb-msg" id="lbSubmitMsg" aria-live="polite"></p>
+      </div>
+
+      <div id="resultTop3Wrap" class="lb-inline-wrap"></div>
+
       <div class="modal-actions">
         <button type="button" class="pill-btn" id="resultRetryBtn">再玩一次</button>
         <button type="button" class="pill-btn pill-btn--gold" id="resultNextBtn">下一關 →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top-3 Leaderboard Modal -->
+  <div class="modal-backdrop" id="leaderboardModal" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="modal-card">
+      <img class="modal-cat" src="assets/tile-cat.webp" alt="奶黃包" width="76" height="76">
+      <h2>🏆 聖誕消消樂 · 前 3 名</h2>
+      <p class="lb-sub">單局最高分全網前 3 名玩家（只於打入前 3 名時記錄）</p>
+      <div id="lbModalBody"></div>
+      <div class="modal-actions" style="margin-top:16px">
+        <button type="button" class="pill-btn pill-btn--red" id="closeLbBtn">關閉</button>
       </div>
     </div>
   </div>
@@ -91,6 +117,7 @@
     </div>
   </div>
 
+  <script src="../shared/leaderboard.js" defer></script>
   <script src="game.js" defer></script>
 </body>
 </html>

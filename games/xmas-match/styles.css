@@ -605,6 +605,127 @@ a {
   color: #15803d;
 }
 
+/* Top-3 Leaderboard UI */
+.lb-sub {
+  margin: 0 0 12px !important;
+  font-size: 0.82rem !important;
+  color: #6b5842 !important;
+}
+
+.lb-list {
+  list-style: none;
+  margin: 0 0 14px;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+  text-align: left;
+}
+
+.lb-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 14px;
+  background: #fff;
+  border: 2px solid rgba(110, 82, 50, 0.2);
+}
+
+.lb-rank-1 {
+  background: #fff8db;
+  border-color: #eab308;
+}
+
+.lb-medal {
+  font-size: 1.3rem;
+  line-height: 1;
+}
+
+.lb-who {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.lb-name {
+  font-weight: 900;
+  font-size: 0.94rem;
+  color: #2b2116;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lb-note {
+  font-size: 0.72rem;
+  color: #78644c;
+  font-weight: 600;
+}
+
+.lb-score {
+  font-weight: 900;
+  font-size: 1rem;
+  color: #b45309;
+  font-variant-numeric: tabular-nums;
+}
+
+.lb-empty {
+  margin: 8px 0 12px !important;
+  padding: 12px;
+  border-radius: 14px;
+  background: rgba(110, 82, 50, 0.08);
+  font-size: 0.86rem !important;
+}
+
+.lb-submit-box {
+  margin: 0 0 14px;
+  padding: 12px;
+  border-radius: 16px;
+  background: #fff7d6;
+  border: 2px solid #eab308;
+}
+
+.lb-submit-box[hidden] {
+  display: none;
+}
+
+.lb-submit-title {
+  margin: 0 0 8px !important;
+  font-weight: 800;
+  font-size: 0.86rem !important;
+  color: #713f12 !important;
+}
+
+.lb-form {
+  display: flex;
+  gap: 8px;
+}
+
+.lb-input {
+  flex: 1;
+  min-width: 0;
+  min-height: 38px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 2px solid rgba(110, 82, 50, 0.35);
+  background: #fff;
+  color: #2b2116;
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+.lb-msg {
+  margin: 6px 0 0 !important;
+  font-size: 0.8rem !important;
+  font-weight: 700;
+  color: #15803d !important;
+}
+
+.lb-inline-wrap {
+  margin-bottom: 10px;
+}
+
 @media (max-width: 380px) {
   .app { padding: 8px 10px 22px; }
   .hud-val { font-size: 1.12rem; }
