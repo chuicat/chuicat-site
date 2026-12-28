@@ -1,0 +1,434 @@
+/* ==========================================================================
+   🪙 《奶黃包推銀機》 — 3D 立體版
+   ChuiCat.com Pure Static Arcade Game
+   ========================================================================== */
+
+:root {
+  --yellow: #ffd400;
+  --yellow-deep: #f2b705;
+  --amber: #d97706;
+  --cream: #fff9ea;
+  --ink: #17150c;
+  --cabinet-bg: #1b1710;
+  --cabinet-wood: #2a2114;
+  --crimson: #c62828;
+  --shadow: 5px 5px 0 #17150c;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100svh;
+  font-family: "Noto Sans TC", "PingFang HK", "Microsoft JhengHei", sans-serif;
+  color: var(--cream);
+  background:
+    radial-gradient(circle at 50% 0%, #3d3115 0%, #1c170d 55%, #110e08 100%);
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+a {
+  color: inherit;
+}
+
+.app {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 10px 14px calc(22px + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* Top Navigation */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.pill-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 38px;
+  padding: 6px 13px;
+  border-radius: 999px;
+  border: 2.5px solid var(--ink);
+  background: var(--cream);
+  color: var(--ink);
+  font-weight: 800;
+  font-size: 0.85rem;
+  text-decoration: none;
+  box-shadow: 3px 3px 0 var(--ink);
+  transition: transform 0.1s ease;
+}
+
+.pill-btn:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 var(--ink);
+}
+
+.pill-btn--gold {
+  background: var(--yellow);
+}
+
+.pill-btn--dark {
+  background: #2b2416;
+  color: var(--yellow);
+  border-color: var(--yellow);
+}
+
+.topbar-tools {
+  display: flex;
+  gap: 6px;
+}
+
+.icon-btn {
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  font-size: 1.05rem;
+}
+
+/* Arcade Cabinet Marquee Header */
+.cabinet {
+  background: linear-gradient(180deg, #2e2414 0%, #1d170d 100%);
+  border: 3px solid var(--yellow);
+  border-radius: 26px;
+  padding: 12px 12px 14px;
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.55), 0 0 0 3px var(--ink);
+  position: relative;
+}
+
+.marquee {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: linear-gradient(155deg, #ffe34d 0%, var(--yellow) 60%, #f5b800 100%);
+  color: var(--ink);
+  border: 3px solid var(--ink);
+  border-radius: 18px;
+  padding: 8px 12px;
+  margin-bottom: 10px;
+  position: relative;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.7);
+}
+
+.marquee-bulbs {
+  position: absolute;
+  top: -5px;
+  left: 16px;
+  right: 16px;
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.bulb {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #fffdf4;
+  border: 1.5px solid var(--ink);
+  box-shadow: 0 0 8px #fff59d;
+  animation: bulbBlink 1.2s ease-in-out infinite;
+}
+
+.bulb:nth-child(even) {
+  animation-delay: 0.6s;
+}
+
+@keyframes bulbBlink {
+  0%, 100% { opacity: 1; background: #fffdf4; }
+  50% { opacity: 0.45; background: #f59e0b; }
+}
+
+.marquee-cat {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 3px solid var(--ink);
+  background: #fff;
+  flex: none;
+  box-shadow: 2px 2px 0 var(--ink);
+}
+
+.marquee-text {
+  min-width: 0;
+  flex: 1;
+}
+
+.marquee-title {
+  margin: 0;
+  font-family: "Noto Serif TC", "Songti TC", serif;
+  font-size: 1.12rem;
+  font-weight: 900;
+  line-height: 1.2;
+}
+
+.marquee-sub {
+  margin: 2px 0 0;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: #463a0e;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Arcade Score & Coin Counters */
+.hud-strip {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.counter {
+  background: #120f09;
+  border: 2px solid rgba(255, 212, 0, 0.6);
+  border-radius: 14px;
+  padding: 6px 8px;
+  text-align: center;
+}
+
+.counter-label {
+  display: block;
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #d6cba2;
+  letter-spacing: 0.05em;
+}
+
+.counter-val {
+  display: block;
+  font-size: 1.26rem;
+  font-weight: 900;
+  color: var(--yellow);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.counter-val.is-empty {
+  color: #ff6b6b;
+}
+
+/* Fever Meter */
+.fever-bar-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.fever-tag {
+  flex: none;
+  font-size: 0.72rem;
+  font-weight: 900;
+  color: var(--ink);
+  background: var(--yellow);
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  padding: 2px 9px;
+}
+
+.fever-tag.is-active {
+  background: #ef4444;
+  color: #fff;
+  animation: feverPulse 0.45s ease-in-out infinite alternate;
+}
+
+@keyframes feverPulse {
+  from { transform: scale(1); }
+  to { transform: scale(1.09); }
+}
+
+.fever-track {
+  flex: 1;
+  height: 10px;
+  background: #120f09;
+  border-radius: 999px;
+  border: 1.5px solid rgba(255, 212, 0, 0.55);
+  overflow: hidden;
+}
+
+.fever-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #ffd400, #f97316, #ef4444);
+  border-radius: 999px;
+  transition: width 0.25s ease;
+}
+
+.prize-tally {
+  display: flex;
+  gap: 6px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: #f4eac8;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 3D Canvas Viewport */
+.stage-wrap {
+  position: relative;
+  border: 3px solid var(--ink);
+  border-radius: 18px;
+  overflow: hidden;
+  background: #141008;
+  box-shadow: inset 0 0 28px rgba(0, 0, 0, 0.75);
+}
+
+#pusherCanvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 4.45;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: pointer;
+}
+
+.tap-hint {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(23, 21, 12, 0.78);
+  color: var(--yellow);
+  border: 1.5px solid rgba(255, 212, 0, 0.65);
+  border-radius: 999px;
+  padding: 3px 12px;
+  font-size: 0.74rem;
+  font-weight: 800;
+  pointer-events: none;
+  white-space: nowrap;
+  transition: opacity 0.4s ease;
+}
+
+.tap-hint.is-hidden {
+  opacity: 0;
+}
+
+/* Empty Coins Overlay Banner */
+.refill-banner {
+  position: absolute;
+  inset: 0;
+  background: rgba(16, 13, 7, 0.8);
+  display: none;
+  place-items: center;
+  padding: 20px;
+  z-index: 10;
+}
+
+.refill-banner.is-open {
+  display: grid;
+}
+
+.refill-card {
+  background: var(--cream);
+  color: var(--ink);
+  border: 3px solid var(--ink);
+  border-radius: 22px;
+  padding: 20px 18px;
+  text-align: center;
+  max-width: 300px;
+  box-shadow: 6px 6px 0 var(--ink);
+}
+
+.refill-card img {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 3px solid var(--ink);
+  margin: 0 auto 10px;
+}
+
+.refill-card h2 {
+  margin: 0 0 6px;
+  font-family: "Noto Serif TC", serif;
+  font-size: 1.25rem;
+  font-weight: 900;
+}
+
+.refill-card p {
+  margin: 0 0 14px;
+  font-size: 0.88rem;
+  color: #4a4536;
+}
+
+/* Arcade Control Deck */
+.controls {
+  display: grid;
+  grid-template-columns: 1.15fr 0.95fr 0.95fr;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.arcade-btn {
+  min-height: 48px;
+  border-radius: 14px;
+  border: 3px solid var(--ink);
+  font-weight: 900;
+  font-size: 0.9rem;
+  padding: 8px 10px;
+  box-shadow: 0 4px 0 var(--ink);
+  transition: transform 0.09s ease, box-shadow 0.09s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+
+.arcade-btn:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--ink);
+}
+
+.arcade-btn--drop {
+  background: linear-gradient(180deg, #ffe24d, var(--yellow));
+  color: var(--ink);
+}
+
+.arcade-btn--burst {
+  background: linear-gradient(180deg, #fb923c, #ea580c);
+  color: #fff;
+}
+
+.arcade-btn--refill {
+  background: linear-gradient(180deg, #22c55e, #15803d);
+  color: #fff;
+}
+
+.legend {
+  margin: 6px 2px 0;
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 0.75rem;
+  color: #d6cba2;
+}
+
+@media (max-width: 390px) {
+  .app { padding: 8px 10px 18px; }
+  .arcade-btn { font-size: 0.82rem; padding: 8px 6px; }
+  .marquee-title { font-size: 1rem; }
+}

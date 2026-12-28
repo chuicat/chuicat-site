@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="zh-Hant-HK">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#1b1710">
+  <title>🪙 《奶黃包推銀機》3D 立體版 · ChuiCat 隨貓隨影</title>
+  <meta name="description" content="奶黃包坐鎮 3D 立體推銀機！撳平台投幣推郁銀山，跌魚罐罐同星星大獎，冇幣隨時免費補幣。chuicat.com">
+  <link rel="icon" type="image/png" href="../../assets/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <a class="pill-btn" href="../../#games">← 返去 ChuiCat</a>
+      <div class="topbar-tools">
+        <button type="button" class="pill-btn pill-btn--dark" id="resetBtn">重開機台</button>
+        <button type="button" class="pill-btn icon-btn" id="soundBtn" aria-label="開關音效" title="開關音效">🔊</button>
+      </div>
+    </header>
+
+    <section class="cabinet" aria-label="奶黃包推銀機台">
+      <div class="marquee">
+        <div class="marquee-bulbs" aria-hidden="true">
+          <span class="bulb"></span><span class="bulb"></span><span class="bulb"></span>
+          <span class="bulb"></span><span class="bulb"></span><span class="bulb"></span>
+          <span class="bulb"></span><span class="bulb"></span><span class="bulb"></span>
+        </div>
+        <picture>
+          <source srcset="../../assets/nai-wong-bao.webp" type="image/webp">
+          <img class="marquee-cat" src="../../assets/nai-wong-bao.jpg" alt="奶黃包坐鎮" width="54" height="54">
+        </picture>
+        <div class="marquee-text">
+          <h1 class="marquee-title">🪙 奶黃包推銀機 · 3D 立體版</h1>
+          <p class="marquee-sub" id="statusLine">撳機台任何位置揀位投幣，推跌罐罐同星星大獎！</p>
+        </div>
+      </div>
+
+      <div class="hud-strip" aria-label="分數與銀仔統計">
+        <div class="counter">
+          <span class="counter-label">剩餘銀仔</span>
+          <span class="counter-val" id="coinsVal">30</span>
+        </div>
+        <div class="counter">
+          <span class="counter-label">今局分數</span>
+          <span class="counter-val" id="scoreVal">0</span>
+        </div>
+        <div class="counter">
+          <span class="counter-label">最高紀錄</span>
+          <span class="counter-val" id="bestVal">0</span>
+        </div>
+      </div>
+
+      <div class="fever-bar-wrap" aria-label="奶黃包 Fever 計量條">
+        <span class="fever-tag" id="feverTag">FEVER</span>
+        <div class="fever-track"><div class="fever-fill" id="feverFill"></div></div>
+        <div class="prize-tally" aria-label="已推跌獎品">
+          <span id="cansVal">🥫 0</span>
+          <span id="starsVal">⭐ 0</span>
+        </div>
+      </div>
+
+      <div class="stage-wrap">
+        <canvas id="pusherCanvas" aria-label="3D 推銀機遊戲畫面"></canvas>
+        <div class="tap-hint" id="tapHint">👇 直接撳畫面揀位投幣！</div>
+
+        <div class="refill-banner" id="refillBanner" role="dialog" aria-modal="true" aria-hidden="true">
+          <div class="refill-card">
+            <picture>
+              <source srcset="../../assets/nai-wong-bao.webp" type="image/webp">
+              <img src="../../assets/nai-wong-bao.jpg" alt="奶黃包" width="72" height="72">
+            </picture>
+            <h2>冇幣唔使驚！🐱</h2>
+            <p>奶黃包話罐罐仲喺台上等緊你，即刻免費補 20 個銀仔繼續推！</p>
+            <button type="button" class="arcade-btn arcade-btn--refill" id="modalRefillBtn" style="width:100%">🪙 免費領取 +20 銀仔</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button type="button" class="arcade-btn arcade-btn--drop" id="dropCenterBtn">🪙 投幣 (×1)</button>
+        <button type="button" class="arcade-btn arcade-btn--burst" id="dropBurstBtn">🔥 連投 (×3)</button>
+        <button type="button" class="arcade-btn arcade-btn--refill" id="refillBtn">🎁 免費補幣</button>
+      </div>
+
+      <div class="legend">
+        <span>🪙 金幣 +10</span>
+        <span>🥫 魚罐罐 +50（送 4 幣）</span>
+        <span>⭐ 金星 +120（觸發派銀）</span>
+      </div>
+    </section>
+  </main>
+
+  <script src="game.js" defer></script>
+</body>
+</html>
