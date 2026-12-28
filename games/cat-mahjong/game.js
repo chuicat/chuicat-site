@@ -15,94 +15,94 @@
      ------------------------------------------------------------------------ */
   var STAGES = [
     {
-      stage: 1, target: 1000, name: '奶黃包班長', title: '一年A班班長',
+      stage: 1, target: 1000, name: '虎斑班長', title: '一年A班班長',
       deckMode: 'mp', deckLabel: '萬・筒・字', aiSkill: 0.25,
-      photo: 'cat-01', fur: '#fffdf7', accent: '#ef4444', bg: '#fef3c7',
-      greet: '喵～我係奶黃包班長，先贏夠 1,000 分拎我張寫真啦！',
-      winLine: '哈哈！班長食糊喇喵～再嚟過！',
-      loseLine: '嘩！咁快就食到糊，張寫真歸你啦喵！',
-      caption: 'No.01 奶黃包班長 · 課室小憩寫真'
+      photo: 'cat-01', focus: '50% 42%', fur: '#8b5e34', accent: '#15803d', bg: '#dcfce7',
+      greet: '喵～我係虎斑班長，唔好睇我眯晒眼，先贏夠 1,000 分拎我張相啦！',
+      winLine: '哈哈！虎斑班長食糊喇喵～再嚟過！',
+      loseLine: '嘩！咁快就食到糊，班長張寫真歸你啦喵！',
+      caption: 'No.01 虎斑班長 · 綠蔭午休寫真'
     },
     {
-      stage: 2, target: 2000, name: '茶記橘貓仔', title: '奶茶小食部部長',
+      stage: 2, target: 2000, name: '大眼三花妹', title: '學園風紀委員',
       deckMode: 'ps', deckLabel: '筒・索・字', aiSkill: 0.35,
-      photo: 'cat-02', fur: '#fb923c', accent: '#b45309', bg: '#ffedd5',
-      greet: '飲杯凍檸茶先開枱！今關要贏夠 2,000 分呀喵～',
-      winLine: '多謝惠顧～橘貓食糊，請飲凍奶茶！',
-      loseLine: '好波！你手氣仲靚過菠蘿油呀喵！',
-      caption: 'No.02 茶記橘貓仔 · 卡位巡舖寫真'
+      photo: 'cat-02', focus: '52% 32%', fur: '#3f3026', accent: '#f59e0b', bg: '#fef3c7',
+      greet: '我瞪大隻眼睇實你打乜牌㗎！今關要贏夠 2,000 分呀喵～',
+      winLine: '睇穿晒你手牌啦！三花妹食糊～',
+      loseLine: '吓？！竟然畀你贏到，張大眼寫真送你啦喵！',
+      caption: 'No.02 大眼三花妹 · 好奇瞪眼寫真'
     },
     {
-      stage: 3, target: 3000, name: '街市三花姐姐', title: '鮮魚檔掌櫃',
+      stage: 3, target: 3000, name: '竹器橘白仔', title: '老字號竹器舖巡舖員',
       deckMode: 'ms', deckLabel: '萬・索・字', aiSkill: 0.42,
-      photo: 'cat-03', fur: '#fde68a', accent: '#1f2937', bg: '#fce7f3',
-      greet: '行過路過打返鋪！贏夠 3,000 分送你靚相一張！',
-      winLine: '姐姐話晒街市老江湖，呢鋪我食先喇～',
-      loseLine: '哎呀～畀你偷到條大魚添，寫真送你！',
-      caption: 'No.03 街市三花姐姐 · 鮮魚檔留影'
+      photo: 'cat-03', focus: '48% 36%', fur: '#ea580c', accent: '#b45309', bg: '#ffedd5',
+      greet: '跳上竹籃開返鋪！贏夠 3,000 分送你我張巡舖靚相！',
+      winLine: '身手夠快，呢鋪橘白仔食先喇～',
+      loseLine: '哎呀～一時爬得太高畀你偷襲成功，寫真歸你！',
+      caption: 'No.03 竹器橘白仔 · 爬籃巡舖寫真'
     },
     {
-      stage: 4, target: 4000, name: '士多賓士貓', title: '懷舊士多店長',
+      stage: 4, target: 4000, name: '海味橘店長', title: '海味舖鎮店之寶',
       deckMode: 'mp', deckLabel: '萬・筒・字', aiSkill: 0.50,
-      photo: 'cat-04', fur: '#334155', accent: '#f8fafc', bg: '#e0f2fe',
-      greet: '黑白禮服準備好！4,000 分過關，唔好手軟呀喵！',
-      winLine: '西裝骨骨食糊，係咪好有型呢喵？',
-      loseLine: '輸得心服口服，呢張店長寫真拎去珍藏啦！',
-      caption: 'No.04 士多賓士貓 · 汽水櫃守店寫真'
+      photo: 'cat-04', focus: '62% 45%', fur: '#fb923c', accent: '#dc2626', bg: '#fee2e2',
+      greet: '瞓喺紅格仔床同你打牌最歎～4,000 分過關，唔好手軟呀喵！',
+      winLine: '半瞓半醒都照食糊，海味舖店長唔係講笑㗎！',
+      loseLine: '好波！打贏我呢位格仔床店長，寫真拎去珍藏啦！',
+      caption: 'No.04 海味橘店長 · 格仔床午睡寫真'
     },
     {
-      stage: 5, target: 5000, name: '銀虎斑學姐', title: '麻雀社社長（中期考）',
+      stage: 5, target: 5000, name: '窗邊小白獅', title: '麻雀社社長（中期考）',
       deckMode: 'all', deckLabel: '全副136張', aiSkill: 0.58,
-      photo: 'cat-05', fur: '#94a3b8', accent: '#334155', bg: '#f1f5f9',
-      greet: '中期考試用全副 136 張牌！贏夠 5,000 分先過到我呢關！',
-      winLine: '社長唔係浪得虛名，記得睇實寶牌呀！',
-      loseLine: '哇！全副牌都難你唔倒，社長寫真奉上！',
-      caption: 'No.05 銀虎斑學姐 · 學園圖書館寫真'
+      photo: 'cat-05', focus: '30% 38%', fur: '#ffffff', accent: '#fb7185', bg: '#f1f5f9',
+      greet: '啊～～打完個大喊露就考你全副 136 張牌！贏夠 5,000 分先過關！',
+      winLine: '吼喵！！白獅社長發威食糊，記得睇實寶牌呀！',
+      loseLine: '哇！全副牌都難你唔倒，社長喊露寫真奉上！',
+      caption: 'No.05 窗邊小白獅 · 霸氣喊露寫真'
     },
     {
-      stage: 6, target: 6000, name: '叮叮美短仔', title: '港島電車車長',
+      stage: 6, target: 6000, name: '門口橘肥哥', title: '大門霸氣看舖王',
       deckMode: 'ps', deckLabel: '筒・索・字', aiSkill: 0.64,
-      photo: 'cat-06', fur: '#cbd5e1', accent: '#0284c7', bg: '#dcfce7',
-      greet: '叮叮～上車打牌喇！今站目標 6,000 分！',
-      winLine: '叮叮！食糊落車，多謝承惠！',
-      loseLine: '你嘅牌風快過電車呀，車長紀念相送你！',
-      caption: 'No.06 叮叮美短仔 · 窗邊吹風寫真'
+      photo: 'cat-06', focus: '48% 32%', fur: '#ea580c', accent: '#65a30d', bg: '#fef9c3',
+      greet: '曬住太陽坐門口開枱最寫意！今關目標 6,000 分呀兄弟！',
+      winLine: '肥哥一出手，食糊話咁易，多謝承惠！',
+      loseLine: '你嘅牌風仲型過我條綠頸圈，看舖王寫真送你！',
+      caption: 'No.06 門口橘肥哥 · 日光懶洋洋寫真'
     },
     {
-      stage: 7, target: 7000, name: '廟街黑貓俠', title: '夜場雀壇浪子',
+      stage: 7, target: 7000, name: '綠眼虎斑俠', title: '街頭雀壇浪子',
       deckMode: 'ms', deckLabel: '萬・索・字', aiSkill: 0.72,
-      photo: 'cat-07', fur: '#1e293b', accent: '#facc15', bg: '#ede9fe',
-      greet: '夜晚先係戲肉… 7,000 分，睇你有幾多料！',
-      winLine: '黑夜一閃，食糊！',
-      loseLine: '好身手… 呢張夜色寫真只有高手配得上。',
-      caption: 'No.07 廟街黑貓俠 · 霓虹夜色寫真'
+      photo: 'cat-07', focus: '52% 38%', fur: '#78716c', accent: '#16a34a', bg: '#e7e5e4',
+      greet: '（歪頭凝視）… 7,000 分，等我對碧綠貓眼睇吓你有幾多料！',
+      winLine: '綠眼一閃，食糊！',
+      loseLine: '好身手… 呢張街頭虎斑寫真只有高手配得上。',
+      caption: 'No.07 綠眼虎斑俠 · 歪頭凝視寫真'
     },
     {
-      stage: 8, target: 8000, name: '點心籠布偶', title: '茶樓貴族千金',
+      stage: 8, target: 8000, name: '咪眼喊叫橘', title: '茶樓聲大大掌櫃',
       deckMode: 'mp', deckLabel: '萬・筒・字', aiSkill: 0.78,
-      photo: 'cat-08', fur: '#f5f0e6', accent: '#60a5fa', bg: '#dbeafe',
-      greet: '一盅兩件配麻雀最優雅～目標 8,000 分呀喵！',
-      winLine: '唔好意思呀，呢鋪我優雅咁食咗喇～',
-      loseLine: '你好叻呀！呢張茶樓寫真特別留畀你！',
-      caption: 'No.08 點心籠布偶 · 陽光露台寫真'
+      photo: 'cat-08', focus: '50% 34%', fur: '#f59e0b', accent: '#b45309', bg: '#fef3c7',
+      greet: '喵呀！！食糊要嗌得夠大聲！目標 8,000 分準備好未呀！',
+      winLine: '哈哈哈喵！！聽唔聽到我嗌食糊嗌到震枱呀～',
+      loseLine: '嗌輸畀你添！你好叻呀，呢張表情包寫真留畀你！',
+      caption: 'No.08 咪眼喊叫橘 · 咪眼大叫寫真'
     },
     {
-      stage: 9, target: 9000, name: '金漸層副校長', title: '學園四天王之首',
+      stage: 9, target: 9000, name: '彩閘睡橘王', title: '學園四天王之首',
       deckMode: 'ps', deckLabel: '筒・索・字', aiSkill: 0.85,
-      photo: 'cat-09', fur: '#eab308', accent: '#92400e', bg: '#fef9c3',
-      greet: '嚟到第 9 關唔簡單！贏夠 9,000 分先有資格見校長！',
-      winLine: '副校長嘅牌章，點會輕易畀你睇穿！',
-      loseLine: '好牌技！去挑戰大校長啦，我張相歸你！',
-      caption: 'No.09 金漸層副校長 · 金色午後寫真'
+      photo: 'cat-09', focus: '50% 74%', fur: '#fb923c', accent: '#15803d', bg: '#dcfce7',
+      greet: '攤喺彩虹鐵閘前面同你決戰！贏夠 9,000 分先有資格見校長！',
+      winLine: '我合埋眼瞓喺度都贏到你，四天王唔係浪得虛名！',
+      loseLine: '好牌技！去挑戰大校長啦，我張彩虹鐵閘寫真歸你！',
+      caption: 'No.09 彩閘睡橘王 · 彩虹鐵閘攤抖寫真'
     },
     {
-      stage: 10, target: 10000, name: '麻雀學園大校長', title: '傳說級白貓雀神',
+      stage: 10, target: 10000, name: '粉結三花校長', title: '傳說級學園大校長',
       deckMode: 'all', deckLabel: '全副136張', aiSkill: 0.92,
-      photo: 'cat-10', fur: '#ffffff', accent: '#dc2626', bg: '#fee2e2',
-      greet: '最終決戰 10,000 分！贏到我就係貓咪麻雀學園總冠軍！',
-      winLine: '哈哈哈，仲差少少火候呀同學仔！',
-      loseLine: '太精彩喇！！恭喜你制霸學園，收下終極校長寫真！',
-      caption: 'No.10 麻雀學園大校長 · 傳說畢業紀念寫真'
+      photo: 'cat-10', focus: '56% 36%', fur: '#d97706', accent: '#ec4899', bg: '#fce7f3',
+      greet: '最終決戰 10,000 分！贏到戴粉紅蝴蝶結嘅校長就係學園總冠軍！',
+      winLine: '呵呵呵，仲差少少火候呀同學仔，再挑戰過啦！',
+      loseLine: '太精彩喇！！恭喜你制霸全部 10 關，收下終極校長寫真！',
+      caption: 'No.10 粉結三花校長 · 優雅大校長畢業寫真'
     }
   ];
 
@@ -544,6 +544,7 @@
     container.innerHTML = '';
     var img = document.createElement('img');
     img.alt = st.name + ' 寫真';
+    img.style.objectPosition = st.focus || '50% 50%';
     img.src = 'assets/' + st.photo + '.webp';
 
     var triedJpg = false;

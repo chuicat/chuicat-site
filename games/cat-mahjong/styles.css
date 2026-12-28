@@ -1139,6 +1139,22 @@ button {
   display: none;
 }
 
+.album-viewer .polaroid {
+  max-width: 340px;
+}
+
+.album-viewer .polaroid-frame {
+  aspect-ratio: auto;
+  background: #14120d;
+}
+
+.album-viewer .polaroid-frame img {
+  width: 100%;
+  height: auto;
+  max-height: 54svh;
+  object-fit: contain;
+}
+
 /* 10-Stage Selector List */
 .stage-list {
   display: grid;
