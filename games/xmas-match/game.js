@@ -1007,14 +1007,39 @@
     var pt = coordsFromEvent(e);
     if (!pt) return;
     dragStart = pt;
-    boardEl.setPointerCapture(e.pointerId);
+    try { boardEl.setPointerCapture(e.pointerId); } catch (_) {}
   });
+
+  // Prevent Facebook/Instagram iOS in-app browser from hijacking horizontal board swipes as "swipe back"
+  var boardFrameEl = document.getElementById('boardFrame') || boardEl;
+  boardFrameEl.addEventListener('touchstart', function (e) {
+    if (e.touches && e.touches.length === 1 && e.cancelable) {
+      e.preventDefault();
+    }
+  }, { passive: false });
+  boardFrameEl.addEventListener('touchmove', function (e) {
+    if (e.cancelable) {
+      e.preventDefault();
+    }
+  }, { passive: false });
+
+  // Show a gentle dismissible hint only when opened inside Facebook / Instagram in-app browsers
+  var fbTipEl = document.getElementById('fbTip');
+  var fbTipCloseEl = document.getElementById('fbTipClose');
+  if (fbTipEl && /FBAN|FBAV|FB_IAB|Instagram/i.test(navigator.userAgent || '')) {
+    fbTipEl.hidden = false;
+    if (fbTipCloseEl) {
+      fbTipCloseEl.addEventListener('click', function () {
+        fbTipEl.hidden = true;
+      });
+    }
+  }
 
   boardEl.addEventListener('pointermove', function (e) {
     if (!dragStart || isBusy || ended) return;
     var dx = e.clientX - dragStart.x;
     var dy = e.clientY - dragStart.y;
-    var threshold = 20;
+    var threshold = 18;
     if (Math.abs(dx) < threshold && Math.abs(dy) < threshold) return;
 
     var dr = 0, dc = 0;

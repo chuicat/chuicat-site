@@ -1552,6 +1552,10 @@
     dropCoinAt(aimX, false);
   });
 
+  canvas.addEventListener('touchmove', function (e) {
+    if (e.cancelable) e.preventDefault();
+  }, { passive: false });
+
   document.getElementById('dropCenterBtn').addEventListener('click', function () {
     dropCoinAt(aimX + (Math.random() - 0.5) * 0.16, false);
   });

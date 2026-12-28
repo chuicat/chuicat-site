@@ -36,6 +36,7 @@ body {
     radial-gradient(circle at 84% 78%, rgba(250, 204, 21, 0.22) 0 45px, transparent 110px),
     radial-gradient(circle at 50% 0%, #152b5e 0%, #0d162c 48%, #070b14 100%);
   overflow-x: hidden;
+  overscroll-behavior: none;
   touch-action: manipulation;
   -webkit-text-size-adjust: 100%;
   -webkit-font-smoothing: antialiased;

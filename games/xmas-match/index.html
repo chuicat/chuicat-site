@@ -62,10 +62,15 @@
     </section>
 
     <!-- Knitted Patch Match-3 Board resting directly on the chunky cable-knit sweater -->
-    <section class="board-frame" aria-label="針織消消樂棋盤">
+    <section class="board-frame" id="boardFrame" aria-label="針織消消樂棋盤">
       <div class="board" id="board" role="grid" aria-label="消消樂格子"></div>
       <div class="fx-layer" id="fxLayer" aria-hidden="true"></div>
     </section>
+
+    <div class="fb-tip" id="fbTip" hidden>
+      <span>💡 喺 Facebook 玩最左欄可「點兩下」交換，或用 Safari 開更順手</span>
+      <button type="button" class="fb-tip-close" id="fbTipClose" aria-label="關閉提示">✕</button>
+    </div>
 
     <footer class="footer-bar">
       <p class="footer-tip">連消 4 格＝發光箭頭清整行｜T/L 型＝3×3 炸彈｜連消 5 格＝金星全場消同色</p>
