@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-  <meta name="color-scheme" content="dark">
+  <meta name="color-scheme" content="light">
   <meta name="darkreader-lock">
-  <meta name="theme-color" content="#0e331f">
+  <meta name="theme-color" content="#e9dfd0">
   <title>🎄 聖誕同奶黃包消磨時間 · ChuiCat 隨貓隨影</title>
-  <meta name="description" content="冷衫針織 50 關消消樂！同白貓奶黃包一齊過聖誕，開嚟即玩、免費免下載。chuicat.com">
+  <meta name="description" content="立體冷衫針織 50 關消消樂！同白貓奶黃包一齊過聖誕，開嚟即玩、免費免下載。chuicat.com">
   <link rel="icon" type="image/png" href="../../assets/favicon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -15,72 +15,61 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <div class="knit-stripe" aria-hidden="true"></div>
-
   <main class="app">
     <header class="topbar">
-      <a class="pill-btn" href="../../#games">← 返去 ChuiCat</a>
+      <a class="pill-btn" href="../../#games">← ChuiCat</a>
       <div class="topbar-tools">
-        <button type="button" class="pill-btn pill-btn--gold" id="openLevelsBtn">🧶 揀關 (1–50)</button>
+        <button type="button" class="pill-btn pill-btn--gold" id="openLevelsBtn">🧶 關卡 1–50</button>
         <button type="button" class="pill-btn icon-btn" id="restartBtn" aria-label="重玩本關" title="重玩本關">↻</button>
         <button type="button" class="pill-btn icon-btn" id="soundBtn" aria-label="開關音效" title="開關音效">🔊</button>
       </div>
     </header>
 
-    <section class="mascot-card" aria-label="奶黃包提示">
-      <div class="mascot-avatar">
-        <picture>
-          <source srcset="../../assets/nai-wong-bao.webp" type="image/webp">
-          <img src="../../assets/nai-wong-bao.jpg" alt="奶黃包" width="54" height="54">
-        </picture>
-        <svg class="santa-hat" viewBox="0 0 40 40" aria-hidden="true">
-          <path d="M6 28 C10 10, 26 6, 33 18 L30 28 Z" fill="#c62828" stroke="#17150c" stroke-width="2.5" stroke-linejoin="round"/>
-          <rect x="4" y="25" width="29" height="8" rx="4" fill="#fffdf4" stroke="#17150c" stroke-width="2.5"/>
-          <circle cx="33" cy="18" r="4.5" fill="#fffdf4" stroke="#17150c" stroke-width="2.2"/>
-        </svg>
-      </div>
-      <div class="mascot-copy">
-        <div class="mascot-title-row">
+    <!-- Cozy open window at top so the knitted sleeping white cat in the cable-knit sweater shines through! -->
+    <div class="cat-nest-spacer" aria-hidden="true"></div>
+
+    <!-- Denim-Blue Knitted Wool HUD Widget (inspired by knitted sweater widget) -->
+    <section class="knit-widget" aria-label="關卡資訊與奶黃包提示">
+      <div class="widget-top">
+        <div class="widget-title-wrap">
           <h1 class="game-title">🎄 聖誕同奶黃包消磨時間</h1>
-          <span class="level-badge" id="levelBadge">第 1 / 50 關</span>
+          <p class="mascot-speech" id="mascotSpeech">滑動相鄰毛線格，連成 3 格以上就消除 🧶</p>
         </div>
-        <p class="mascot-speech" id="mascotSpeech">滑動相鄰毛線格，連成 3 格以上就消除 🧶</p>
+        <span class="level-badge" id="levelBadge">第 1 / 50 關</span>
+      </div>
+
+      <div class="hud">
+        <div class="hud-box">
+          <span class="hud-label">剩餘步數</span>
+          <span class="hud-val" id="movesVal">20</span>
+        </div>
+        <div class="hud-box goal-wrap">
+          <span class="hud-label" id="goalTitle">過關目標</span>
+          <div class="goal-row" id="goalRow"></div>
+          <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+        </div>
+        <div class="hud-box">
+          <span class="hud-label">分數</span>
+          <span class="hud-val" id="scoreVal">0</span>
+        </div>
       </div>
     </section>
 
-    <section class="hud" aria-label="關卡資訊">
-      <div class="hud-box">
-        <span class="hud-label">剩餘步數</span>
-        <span class="hud-val" id="movesVal">20</span>
-      </div>
-      <div class="hud-box goal-wrap">
-        <span class="hud-label" id="goalTitle">過關目標</span>
-        <div class="goal-row" id="goalRow"></div>
-        <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
-      </div>
-      <div class="hud-box">
-        <span class="hud-label">分數</span>
-        <span class="hud-val" id="scoreVal">0</span>
-      </div>
-    </section>
-
+    <!-- Knitted Patch Match-3 Board resting directly on the chunky cable-knit sweater -->
     <section class="board-frame" aria-label="針織消消樂棋盤">
       <div class="board" id="board" role="grid" aria-label="消消樂格子"></div>
       <div class="fx-layer" id="fxLayer" aria-hidden="true"></div>
     </section>
 
     <footer class="footer-bar">
-      <p class="footer-tip">連消 4 格＝毛線飛梭（清整行）｜連消 5 格＝七彩冷球（全場消同色）</p>
+      <p class="footer-tip">連消 4 格＝發光箭頭清整行｜T/L 型＝3×3 炸彈｜連消 5 格＝金星全場消同色</p>
     </footer>
   </main>
 
   <!-- Result Modal (Win / Out of Moves) -->
   <div class="modal-backdrop" id="resultModal" role="dialog" aria-modal="true" aria-hidden="true">
     <div class="modal-card">
-      <picture>
-        <source srcset="../../assets/nai-wong-bao.webp" type="image/webp">
-        <img class="modal-cat" src="../../assets/nai-wong-bao.jpg" alt="奶黃包" width="82" height="82">
-      </picture>
+      <img class="modal-cat" src="assets/tile-cat.webp" alt="奶黃包針織頭像" width="84" height="84">
       <h2 id="resultTitle">過關啦！🎉</h2>
       <p id="resultBody"></p>
       <div class="modal-actions">

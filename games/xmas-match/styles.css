@@ -1,23 +1,17 @@
 /* ==========================================================================
-   🎄 聖誕同奶黃包消磨時間 — 冷衫針織 50 關消消樂
+   🎄 聖誕同奶黃包消磨時間 — 立體粗毛線冷衫針織風格
    ChuiCat.com Pure Static Game
    ========================================================================== */
 
 :root {
-  color-scheme: dark;
-  --pine-dark: #0e331f;
-  --pine-mid: #164f30;
-  --pine-light: #1f6b41;
-  --crimson: #c62828;
-  --crimson-dark: #991b1b;
-  --yellow: #ffd400;
-  --yellow-deep: #f2b705;
-  --cream: #fff9ea;
-  --cream-soft: #f5ebd1;
-  --surface-dark: #133b25;
-  --ink: #17150c;
-  --ink-soft: #d9e5cf;
-  --shadow: 5px 5px 0 #091d12;
+  color-scheme: light;
+  --wool-cream: #efe6d7;
+  --wool-ink: #2c241b;
+  --wool-blue: #4c6d8f;
+  --crimson: #b82924;
+  --pine: #1e5e36;
+  --yellow: #f6c436;
+  --cream: #fffdf7;
 }
 
 * {
@@ -31,23 +25,23 @@ body {
   padding: 0;
   min-height: 100svh;
   font-family: "Noto Sans TC", "PingFang HK", "Microsoft JhengHei", sans-serif;
-  color: var(--cream);
-  background-color: var(--pine-dark);
-  /* Subtle knitted Christmas sweater diagonal weave texture */
-  background-image:
-    repeating-linear-gradient(
-      45deg,
-      rgba(255, 248, 220, 0.045) 0 4px,
-      transparent 4px 12px
-    ),
-    repeating-linear-gradient(
-      -45deg,
-      rgba(255, 212, 0, 0.035) 0 4px,
-      transparent 4px 12px
-    ),
-    radial-gradient(circle at 50% 0%, #1e6b40 0%, #134429 48%, #0c2b1a 100%);
+  color: var(--wool-ink);
+  background-color: var(--wool-cream);
+  background-image: url("assets/bg-sweater.webp");
+  background-size: cover;
+  background-position: top center;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
+}
+
+@media (min-width: 640px) {
+  body {
+    background-size: 560px auto;
+    background-repeat: repeat-y;
+    background-color: #dfd4c2;
+  }
 }
 
 button {
@@ -60,30 +54,17 @@ a {
   color: inherit;
 }
 
-/* Fair Isle Sweater Stripe Trim */
-.knit-stripe {
-  height: 10px;
-  width: 100%;
-  background: repeating-linear-gradient(
-    90deg,
-    var(--crimson) 0 14px,
-    var(--cream) 14px 18px,
-    var(--yellow) 18px 32px,
-    var(--cream) 32px 36px
-  );
-  border-bottom: 2.5px solid var(--ink);
-}
-
 .app {
-  max-width: 540px;
+  max-width: 520px;
   margin: 0 auto;
-  padding: 10px 14px calc(22px + env(safe-area-inset-bottom, 0px));
+  padding: 10px 14px calc(28px + env(safe-area-inset-bottom, 0px));
   display: flex;
   flex-direction: column;
   gap: 10px;
+  min-height: 100svh;
 }
 
-/* Top Navigation Bar */
+/* Top Navigation */
 .topbar {
   display: flex;
   align-items: center;
@@ -96,34 +77,35 @@ a {
   align-items: center;
   justify-content: center;
   gap: 5px;
-  min-height: 38px;
-  padding: 6px 13px;
+  min-height: 36px;
+  padding: 5px 12px;
   border-radius: 999px;
-  border: 2.5px solid var(--cream);
-  background: #143f27;
-  color: var(--cream);
+  border: 2px solid rgba(72, 54, 34, 0.25);
+  background: rgba(255, 251, 242, 0.88);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: var(--wool-ink);
   font-weight: 800;
-  font-size: 0.85rem;
+  font-size: 0.82rem;
   text-decoration: none;
-  box-shadow: 3px 3px 0 #091d12;
+  box-shadow: 0 3px 10px rgba(68, 48, 25, 0.16);
   transition: transform 0.1s ease;
 }
 
 .pill-btn:active {
-  transform: translate(2px, 2px);
-  box-shadow: 1px 1px 0 #091d12;
+  transform: scale(0.95);
 }
 
 .pill-btn--gold {
-  background: var(--yellow);
-  color: var(--ink);
-  border-color: var(--ink);
+  background: rgba(246, 196, 54, 0.94);
+  border-color: rgba(120, 74, 12, 0.3);
+  color: #2b1d07;
 }
 
 .pill-btn--red {
   background: var(--crimson);
+  border-color: rgba(80, 12, 10, 0.35);
   color: #fff;
-  border-color: var(--ink);
 }
 
 .topbar-tools {
@@ -133,62 +115,47 @@ a {
 }
 
 .icon-btn {
-  width: 38px;
-  height: 38px;
+  width: 36px;
+  height: 36px;
   padding: 0;
-  font-size: 1.05rem;
+  font-size: 1rem;
 }
 
-/* Mascot Header Banner */
-.mascot-card {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  background: rgba(14, 48, 29, 0.92);
-  color: var(--cream);
-  border: 2.5px solid rgba(255, 249, 234, 0.85);
-  border-radius: 20px;
-  padding: 10px 14px;
-  box-shadow: var(--shadow);
-  position: relative;
-}
-
-.mascot-avatar {
-  position: relative;
-  flex: none;
-  width: 54px;
-  height: 54px;
-}
-
-.mascot-avatar img {
-  width: 54px;
-  height: 54px;
-  border-radius: 50%;
-  object-fit: cover;
-  border: 2.5px solid var(--ink);
-  background: var(--yellow);
-}
-
-.santa-hat {
-  position: absolute;
-  top: -12px;
-  right: -6px;
-  width: 28px;
-  height: 28px;
-  transform: rotate(18deg);
+/* Reveals the adorable sleeping knitted white cat curled up near the top of bg-sweater.webp */
+.cat-nest-spacer {
+  height: clamp(64px, 16vw, 96px);
   pointer-events: none;
 }
 
-.mascot-copy {
-  min-width: 0;
-  flex: 1;
+/* Denim-Blue Knitted Wool HUD Widget (matching Cortina knitted card aesthetic) */
+.knit-widget {
+  position: relative;
+  border-radius: 22px;
+  padding: 12px 14px 12px;
+  color: #ffffff;
+  background-color: var(--wool-blue);
+  background-image:
+    linear-gradient(180deg, rgba(24, 42, 66, 0.26) 0%, rgba(18, 33, 52, 0.44) 100%),
+    url("assets/card-blue.webp");
+  background-size: cover;
+  background-position: center;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  box-shadow:
+    0 10px 22px rgba(48, 36, 22, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.45);
 }
 
-.mascot-title-row {
+.widget-top {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 8px;
+  margin-bottom: 10px;
+}
+
+.widget-title-wrap {
+  min-width: 0;
+  flex: 1;
 }
 
 .game-title {
@@ -197,64 +164,68 @@ a {
   font-size: 1.02rem;
   font-weight: 900;
   line-height: 1.25;
+  color: #ffffff;
+  text-shadow: 0 2px 4px rgba(15, 27, 42, 0.55);
+}
+
+.mascot-speech {
+  margin: 3px 0 0;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: rgba(240, 247, 255, 0.94);
+  text-shadow: 0 1px 3px rgba(15, 27, 42, 0.55);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .level-badge {
   flex: none;
   background: var(--crimson);
   color: #fff;
-  font-size: 0.76rem;
+  font-size: 0.74rem;
   font-weight: 900;
-  padding: 2px 9px;
+  padding: 3px 10px;
   border-radius: 999px;
-  border: 2px solid var(--ink);
+  border: 1.5px solid rgba(255, 255, 255, 0.65);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
 }
 
-.mascot-speech {
-  margin: 3px 0 0;
-  font-size: 0.82rem;
-  font-weight: 600;
-  color: var(--ink-soft);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-/* HUD Stats Strip */
 .hud {
   display: grid;
-  grid-template-columns: 0.85fr 1.35fr 0.85fr;
+  grid-template-columns: 0.82fr 1.42fr 0.82fr;
   gap: 8px;
 }
 
 .hud-box {
-  background: rgba(14, 51, 31, 0.78);
-  border: 2.5px solid rgba(255, 249, 234, 0.82);
-  border-radius: 16px;
-  padding: 7px 10px;
+  background: rgba(16, 30, 48, 0.36);
+  border: 1.5px solid rgba(255, 255, 255, 0.28);
+  border-radius: 14px;
+  padding: 6px 8px;
   text-align: center;
-  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(2px);
 }
 
 .hud-label {
   display: block;
-  font-size: 0.7rem;
-  letter-spacing: 0.06em;
-  color: #e4e9cf;
+  font-size: 0.68rem;
+  letter-spacing: 0.05em;
+  color: rgba(235, 244, 255, 0.9);
   font-weight: 700;
 }
 
 .hud-val {
   display: block;
-  font-size: 1.3rem;
+  font-size: 1.26rem;
   font-weight: 900;
   line-height: 1.15;
-  color: var(--yellow);
+  color: #fff9db;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.4);
   font-variant-numeric: tabular-nums;
 }
 
 .hud-val.is-low {
-  color: #ff6b6b;
+  color: #fecaca;
   animation: pulseLow 0.8s ease-in-out infinite alternate;
 }
 
@@ -274,7 +245,7 @@ a {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 6px;
   flex-wrap: wrap;
 }
 
@@ -282,61 +253,55 @@ a {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  background: rgba(255, 249, 234, 0.14);
-  border: 1.5px solid rgba(255, 249, 234, 0.45);
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.4);
   border-radius: 999px;
-  padding: 2px 8px;
-  font-size: 0.78rem;
+  padding: 2px 7px;
+  font-size: 0.74rem;
   font-weight: 800;
-  color: var(--cream);
+  color: #ffffff;
   font-variant-numeric: tabular-nums;
 }
 
 .goal-chip.is-done {
-  background: rgba(255, 212, 0, 0.28);
-  border-color: var(--yellow);
-  color: var(--yellow);
+  background: rgba(246, 196, 54, 0.35);
+  border-color: #fde68a;
+  color: #fef08a;
 }
 
-.goal-chip svg {
-  width: 16px;
-  height: 16px;
+.goal-chip img {
+  width: 17px;
+  height: 17px;
+  object-fit: contain;
 }
 
 .progress-track {
-  height: 7px;
-  background: rgba(0, 0, 0, 0.38);
+  height: 6px;
+  background: rgba(12, 24, 38, 0.45);
   border-radius: 999px;
   overflow: hidden;
-  border: 1px solid rgba(255, 249, 234, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.25);
 }
 
 .progress-fill {
   height: 100%;
   width: 0%;
-  background: linear-gradient(90deg, var(--yellow), #ff9f1c);
+  background: linear-gradient(90deg, #fde047, #fb923c);
   border-radius: 999px;
   transition: width 0.3s ease;
 }
 
-/* Knitted Sweater Board Container */
+/* Knitted Board Resting Softly on the Cream Cable-Knit Sweater */
 .board-frame {
   position: relative;
-  background: #133923;
-  border: 3px solid var(--cream);
   border-radius: 22px;
-  padding: 10px;
-  box-shadow: var(--shadow);
+  padding: 7px;
+  background: rgba(255, 250, 240, 0.38);
+  border: 2px solid rgba(255, 255, 255, 0.58);
+  box-shadow:
+    0 12px 26px rgba(74, 52, 26, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.65);
   isolation: isolate;
-}
-
-.board-frame::before {
-  content: "";
-  position: absolute;
-  inset: 4px;
-  border: 2px dashed rgba(255, 212, 0, 0.32);
-  border-radius: 16px;
-  pointer-events: none;
 }
 
 .board {
@@ -346,26 +311,14 @@ a {
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
-  border-radius: 12px;
+  border-radius: 14px;
   overflow: hidden;
-  background:
-    repeating-linear-gradient(
-      90deg,
-      rgba(255, 249, 234, 0.035) 0 1px,
-      transparent 1px 10px
-    ),
-    repeating-linear-gradient(
-      0deg,
-      rgba(255, 249, 234, 0.035) 0 1px,
-      transparent 1px 10px
-    ),
-    #0e2b1b;
 }
 
-/* Individual Tile Cell */
+/* Soft Recessed Sweater Grid Slots */
 .cell-bg {
   position: absolute;
-  padding: 3px;
+  padding: 2.5px;
   pointer-events: none;
   z-index: 1;
 }
@@ -373,31 +326,31 @@ a {
 .cell-bg-inner {
   width: 100%;
   height: 100%;
-  border-radius: 11px;
-  background: rgba(255, 249, 234, 0.06);
-  border: 1px solid rgba(255, 249, 234, 0.1);
+  border-radius: 13px;
+  background: rgba(94, 70, 44, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.35);
 }
 
 .cell-bg.has-frost .cell-bg-inner {
-  background: linear-gradient(135deg, rgba(125, 211, 252, 0.45), rgba(186, 230, 253, 0.65));
-  border: 2px solid #7dd3fc;
-  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.5);
+  background: linear-gradient(135deg, rgba(186, 230, 253, 0.72), rgba(240, 249, 255, 0.85));
+  border: 2px solid #38bdf8;
+  box-shadow: inset 0 0 8px rgba(255, 255, 255, 0.9);
 }
 
 .cell-bg.has-frost .cell-bg-inner::after {
   content: "❄";
   position: absolute;
-  right: 6px;
-  bottom: 3px;
+  right: 5px;
+  bottom: 2px;
   font-size: 0.65rem;
-  color: #e0f2fe;
-  opacity: 0.9;
+  color: #0284c7;
 }
 
+/* Photorealistic Knitted Patch Tile */
 .tile {
   position: absolute;
   z-index: 2;
-  padding: 3px;
+  padding: 2px;
   opacity: 1;
   transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.16s ease;
   cursor: pointer;
@@ -406,47 +359,27 @@ a {
 .tile-patch {
   width: 100%;
   height: 100%;
-  border-radius: 12px;
-  border: 2px solid var(--ink);
-  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.42), inset 0 2px 0 rgba(255, 255, 255, 0.45);
+  border-radius: 13px;
   display: grid;
   place-items: center;
   position: relative;
-  overflow: hidden;
-  transition: transform 0.14s ease, box-shadow 0.14s ease;
+  transition: transform 0.14s ease, filter 0.14s ease;
+  filter: drop-shadow(0 3px 3px rgba(64, 44, 20, 0.34));
 }
 
-/* Subtle stitched border inside each wool patch */
-.tile-patch::after {
-  content: "";
-  position: absolute;
-  inset: 3px;
-  border-radius: 8px;
-  border: 1.5px dashed rgba(255, 255, 255, 0.42);
+.tile-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
   pointer-events: none;
-}
-
-.tile-patch svg {
-  width: 76%;
-  height: 76%;
-  position: relative;
-  z-index: 1;
-  filter: drop-shadow(0 1px 0 rgba(23, 21, 12, 0.18));
-}
-
-.tile[data-type="0"] .tile-patch { background: linear-gradient(155deg, #ffe34d, #ffd400); }
-.tile[data-type="1"] .tile-patch { background: linear-gradient(155deg, #fb923c, #ea580c); }
-.tile[data-type="2"] .tile-patch { background: linear-gradient(155deg, #22c55e, #15803d); }
-.tile[data-type="3"] .tile-patch { background: linear-gradient(155deg, #ef4444, #b91c1c); }
-.tile[data-type="4"] .tile-patch { background: linear-gradient(155deg, #fbbf24, #d97706); }
-.tile[data-type="5"] .tile-patch { background: linear-gradient(155deg, #38bdf8, #0284c7); }
-.tile[data-special="rainbow"] .tile-patch {
-  background: conic-gradient(from 0deg, #ffd400, #ef4444, #38bdf8, #22c55e, #f97316, #ffd400);
+  user-select: none;
+  -webkit-user-drag: none;
 }
 
 .tile.is-selected .tile-patch {
-  transform: scale(1.09);
-  box-shadow: 0 0 0 3px #fff, 0 0 0 6px var(--crimson), 0 6px 12px rgba(0, 0, 0, 0.25);
+  transform: scale(1.11);
+  filter: drop-shadow(0 0 8px rgba(184, 41, 36, 0.85)) drop-shadow(0 6px 8px rgba(48, 30, 12, 0.35));
   z-index: 5;
 }
 
@@ -456,7 +389,7 @@ a {
 
 @keyframes hintWiggle {
   0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.08); box-shadow: 0 0 0 3px var(--yellow); }
+  50% { transform: scale(1.09); filter: drop-shadow(0 0 9px rgba(246, 196, 54, 0.95)); }
 }
 
 .tile.is-clearing {
@@ -465,17 +398,17 @@ a {
 }
 
 .tile.is-clearing .tile-patch {
-  transform: scale(0.35) rotate(18deg);
+  transform: scale(0.32) rotate(16deg);
 }
 
-/* Special Power-Up Badges (unobtrusive glowing arrows along tile edges) */
+/* Unobtrusive Glowing Power-Up Frames & Edge Arrows */
 .special-mark {
   position: absolute;
   z-index: 3;
-  inset: 2px;
-  border-radius: 9px;
+  inset: 3px;
+  border-radius: 12px;
   border: 2.5px solid #fffdf4;
-  box-shadow: inset 0 0 8px rgba(255, 212, 0, 0.9), 0 0 6px rgba(255, 212, 0, 0.85);
+  box-shadow: inset 0 0 9px rgba(255, 212, 0, 0.92), 0 0 7px rgba(255, 212, 0, 0.9);
   pointer-events: none;
   animation: bombPulse 1s ease-in-out infinite;
 }
@@ -496,15 +429,16 @@ a {
 
 .special-bomb-ring {
   position: absolute;
-  inset: 2px;
-  border-radius: 9px;
-  border: 3px solid #fff;
-  box-shadow: inset 0 0 10px rgba(255, 212, 0, 0.9);
-  animation: bombPulse 1s ease-in-out infinite;
+  inset: 3px;
+  border-radius: 12px;
+  border: 3px solid #fde047;
+  box-shadow: inset 0 0 12px rgba(255, 212, 0, 0.95), 0 0 8px rgba(239, 68, 68, 0.85);
+  animation: bombPulse 0.9s ease-in-out infinite;
+  pointer-events: none;
 }
 
 @keyframes bombPulse {
-  0%, 100% { opacity: 0.7; }
+  0%, 100% { opacity: 0.72; }
   50% { opacity: 1; }
 }
 
@@ -522,15 +456,15 @@ a {
   transform: translate(-50%, -50%);
   font-weight: 900;
   font-size: 1rem;
-  color: var(--yellow);
-  text-shadow: 0 2px 0 var(--ink), 2px 0 0 var(--ink), -2px 0 0 var(--ink), 0 -2px 0 var(--ink);
+  color: #fff9db;
+  text-shadow: 0 2px 0 #2c241b, 2px 0 0 #2c241b, -2px 0 0 #2c241b, 0 -2px 0 #2c241b;
   white-space: nowrap;
   animation: floatUp 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .float-text--big {
-  font-size: 1.3rem;
-  color: #fff;
+  font-size: 1.32rem;
+  color: #ffd400;
 }
 
 @keyframes floatUp {
@@ -544,7 +478,7 @@ a {
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  border: 1.5px solid var(--ink);
+  border: 1.5px solid rgba(44, 36, 27, 0.6);
   animation: sparkFly 0.55s ease-out forwards;
 }
 
@@ -553,19 +487,23 @@ a {
   100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(0.2); }
 }
 
-/* Bottom Footer Actions */
+/* Footer Pill */
 .footer-bar {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  font-size: 0.78rem;
-  color: #dce4c4;
+  justify-content: center;
 }
 
 .footer-tip {
   margin: 0;
-  line-height: 1.45;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(255, 250, 240, 0.85);
+  border: 1.5px solid rgba(94, 70, 44, 0.2);
+  color: #4b3b29;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-align: center;
+  box-shadow: 0 2px 8px rgba(64, 44, 20, 0.1);
 }
 
 /* Modals (Win / Lose / 50-Level Picker) */
@@ -573,7 +511,8 @@ a {
   position: fixed;
   inset: 0;
   z-index: 60;
-  background: rgba(8, 22, 14, 0.82);
+  background: rgba(36, 26, 16, 0.68);
+  backdrop-filter: blur(4px);
   display: none;
   place-items: center;
   padding: 18px;
@@ -587,38 +526,36 @@ a {
   width: min(100%, 420px);
   max-height: 86svh;
   overflow-y: auto;
-  background: #133923;
-  color: var(--cream);
-  border: 3px solid var(--yellow);
-  border-radius: 24px;
+  background: #fdf8ee;
+  color: var(--wool-ink);
+  border: 2.5px solid rgba(110, 82, 50, 0.32);
+  border-radius: 26px;
   padding: 22px 20px;
-  box-shadow: 7px 7px 0 #091d12;
+  box-shadow: 0 20px 44px rgba(32, 22, 12, 0.35);
   text-align: center;
 }
 
 .modal-card h2 {
   margin: 0 0 8px;
   font-family: "Noto Serif TC", serif;
-  font-size: 1.5rem;
+  font-size: 1.48rem;
   font-weight: 900;
-  color: var(--yellow);
+  color: #2b2116;
 }
 
 .modal-card p {
   margin: 0 0 16px;
-  color: var(--ink-soft);
-  font-size: 0.94rem;
+  color: #5c4b37;
+  font-size: 0.92rem;
   line-height: 1.6;
 }
 
 .modal-cat {
-  width: 82px;
-  height: 82px;
-  border-radius: 50%;
-  object-fit: cover;
-  border: 3px solid var(--yellow);
-  margin: 0 auto 12px;
-  box-shadow: 3px 3px 0 #091d12;
+  width: 86px;
+  height: 86px;
+  object-fit: contain;
+  margin: 0 auto 10px;
+  filter: drop-shadow(0 5px 8px rgba(64, 44, 20, 0.25));
 }
 
 .modal-actions {
@@ -638,25 +575,25 @@ a {
 .lvl-btn {
   min-height: 44px;
   border-radius: 12px;
-  border: 2px solid rgba(255, 249, 234, 0.55);
-  background: #0d2919;
-  color: var(--cream);
+  border: 2px solid rgba(110, 82, 50, 0.25);
+  background: #fff;
+  color: var(--wool-ink);
   font-weight: 900;
   font-size: 0.92rem;
-  box-shadow: 2px 2px 0 #07160d;
+  box-shadow: 0 2px 5px rgba(64, 44, 20, 0.12);
   position: relative;
 }
 
 .lvl-btn.is-current {
   background: var(--yellow);
-  color: var(--ink);
-  border-color: var(--ink);
+  border-color: #b45309;
+  color: #2b1d07;
 }
 
 .lvl-btn.is-cleared {
-  background: #1d5c38;
-  border-color: #4ade80;
-  color: #fff;
+  background: #dcfce7;
+  border-color: #15803d;
+  color: #14532d;
 }
 
 .lvl-btn.is-cleared::after {
@@ -665,11 +602,12 @@ a {
   top: 1px;
   right: 4px;
   font-size: 0.65rem;
-  color: #86efac;
+  color: #15803d;
 }
 
 @media (max-width: 380px) {
-  .app { padding: 8px 10px 18px; }
-  .hud-val { font-size: 1.15rem; }
-  .game-title { font-size: 0.95rem; }
+  .app { padding: 8px 10px 22px; }
+  .hud-val { font-size: 1.12rem; }
+  .game-title { font-size: 0.94rem; }
+  .cat-nest-spacer { height: 58px; }
 }

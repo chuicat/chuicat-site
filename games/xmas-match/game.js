@@ -7,29 +7,32 @@
   'use strict';
 
   /* ------------------------------------------------------------------------
-     Knitted Patch SVG Icons (6 Distinct Wool Patch Motifs)
+     Photorealistic Knitted Wool Patch Sprites (6 Motifs + Rainbow Star)
      ------------------------------------------------------------------------ */
-  var TILE_NAMES = ['奶黃包', '魚罐罐', '聖誕樹', '紅毛球', '金鈴鐺', '冷雪花'];
+  var TILE_NAMES = ['奶黃包', '魚罐罐', '聖誕樹', '冷手套', '金鈴鐺', '冷雪花'];
 
-  var TILE_SVGS = [
-    // 0: 奶黃包 (White Cat Face)
-    '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M14 26 L12 10 L26 18 C30 17 34 17 38 18 L52 10 L50 26 C54 32 54 44 46 50 C40 54 24 54 18 50 C10 44 10 32 14 26 Z" fill="#fffdf4" stroke="#17150c" stroke-width="3.2" stroke-linejoin="round"/><path d="M17 22 L16 14 L23 19 Z" fill="#fca5a5"/><path d="M47 22 L48 14 L41 19 Z" fill="#fca5a5"/><circle cx="24" cy="34" r="3.4" fill="#17150c"/><circle cx="40" cy="34" r="3.4" fill="#17150c"/><circle cx="23" cy="33" r="1.1" fill="#fff"/><circle cx="39" cy="33" r="1.1" fill="#fff"/><path d="M29 39 L32 42 L35 39" fill="none" stroke="#ea580c" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M26 44 Q32 48 38 44" fill="none" stroke="#17150c" stroke-width="2.4" stroke-linecap="round"/><path d="M8 35 L18 36 M8 41 L18 40 M56 35 L46 36 M56 41 L46 40" stroke="#17150c" stroke-width="2.2" stroke-linecap="round"/></svg>',
-    // 1: 魚罐罐 (Cat Food Can)
-    '<svg viewBox="0 0 64 64" aria-hidden="true"><ellipse cx="32" cy="48" rx="20" ry="7" fill="#fed7aa" stroke="#17150c" stroke-width="3"/><rect x="12" y="20" width="40" height="28" fill="#fff8dc" stroke="#17150c" stroke-width="3"/><ellipse cx="32" cy="20" rx="20" ry="7" fill="#fde68a" stroke="#17150c" stroke-width="3"/><path d="M20 35 C25 29 33 29 39 35 C33 41 25 41 20 35 Z" fill="#0284c7" stroke="#17150c" stroke-width="2.2"/><path d="M39 35 L46 30 L46 40 Z" fill="#0284c7" stroke="#17150c" stroke-width="2.2" stroke-linejoin="round"/><circle cx="26" cy="34" r="1.5" fill="#fff"/></svg>',
-    // 2: 聖誕樹 (Knitted Pine Tree)
-    '<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="27" y="47" width="10" height="9" rx="2" fill="#92400e" stroke="#17150c" stroke-width="2.8"/><path d="M32 10 L48 28 L41 28 L52 41 L43 41 L54 50 L10 50 L21 41 L12 41 L23 28 L16 28 Z" fill="#dcfce7" stroke="#17150c" stroke-width="3" stroke-linejoin="round"/><circle cx="32" cy="23" r="3" fill="#dc2626"/><circle cx="26" cy="36" r="3" fill="#ffd400"/><circle cx="39" cy="43" r="3" fill="#dc2626"/></svg>',
-    // 3: 紅毛線球 (Yarn Ball)
-    '<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="20" fill="#fee2e2" stroke="#17150c" stroke-width="3.2"/><path d="M16 24 Q32 16 48 26 M14 34 Q32 26 50 36 M18 44 Q34 36 46 45 M24 14 Q36 32 26 50 M38 14 Q28 32 40 50" fill="none" stroke="#b91c1c" stroke-width="2.6" stroke-linecap="round"/><path d="M46 46 Q55 50 56 42" fill="none" stroke="#fffdf4" stroke-width="3.2" stroke-linecap="round"/></svg>',
-    // 4: 金鈴鐺 (Christmas Bell)
-    '<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="48" r="6" fill="#fef08a" stroke="#17150c" stroke-width="2.8"/><path d="M32 13 C20 13 16 24 15 36 L10 44 L54 44 L49 36 C48 24 44 13 32 13 Z" fill="#fff8dc" stroke="#17150c" stroke-width="3.2" stroke-linejoin="round"/><path d="M24 22 Q22 29 21 35" fill="none" stroke="#d97706" stroke-width="2.8" stroke-linecap="round"/><circle cx="32" cy="12" r="4" fill="#dc2626" stroke="#17150c" stroke-width="2.4"/></svg>',
-    // 5: 冷雪花 (Nordic Snowflake)
-    '<svg viewBox="0 0 64 64" aria-hidden="true"><g stroke="#fffdf4" stroke-width="4" stroke-linecap="round"><line x1="32" y1="10" x2="32" y2="54"/><line x1="13" y1="21" x2="51" y2="43"/><line x1="51" y1="21" x2="13" y2="43"/></g><g fill="none" stroke="#fffdf4" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M26 15 L32 20 L38 15 M26 49 L32 44 L38 49 M17 29 L22 26 L19 19 M47 35 L42 38 L45 45 M45 19 L42 26 L47 29 M19 45 L22 38 L17 35"/></g><circle cx="32" cy="32" r="5" fill="#ffd400" stroke="#17150c" stroke-width="2.4"/></svg>',
+  var TILE_IMGS = [
+    'assets/tile-cat.webp',
+    'assets/tile-can.webp',
+    'assets/tile-tree.webp',
+    'assets/tile-mitten.webp',
+    'assets/tile-bell.webp',
+    'assets/tile-snow.webp',
   ];
 
-  var RAINBOW_SVG =
-    '<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="20" fill="#fffdf4" stroke="#17150c" stroke-width="3.2"/><path d="M32 15 L36 27 L49 27 L39 35 L43 48 L32 40 L21 48 L25 35 L15 27 L28 27 Z" fill="#ffd400" stroke="#17150c" stroke-width="2.8" stroke-linejoin="round"/></svg>';
+  var RAINBOW_IMG = 'assets/tile-rainbow.webp';
 
-  var SPARK_COLORS = ['#ffd400', '#ef4444', '#fffdf4', '#22c55e', '#38bdf8', '#fb923c'];
+  // Preload all knitted patch sprites for instant crisp display
+  TILE_IMGS.concat([RAINBOW_IMG]).forEach(function (src) {
+    var img = new Image();
+    img.src = src;
+  });
+
+  function tileImgHtml(src, alt) {
+    return '<img class="tile-img" src="' + src + '" alt="' + (alt || '') + '" draggable="false">';
+  }
+
+  var SPARK_COLORS = ['#f6c436', '#b82924', '#fffdf7', '#1e5e36', '#567a9e', '#d96b2b'];
 
   /* ------------------------------------------------------------------------
      50 Progressive Level Definitions
@@ -223,19 +226,6 @@
 
     var patch = document.createElement('div');
     patch.className = 'tile-patch';
-    patch.innerHTML = special === 'rainbow' ? RAINBOW_SVG : TILE_SVGS[type];
-
-    if (special === 'row' || special === 'col') {
-      var mark = document.createElement('div');
-      mark.className = 'special-mark';
-      mark.innerHTML = special === 'row' ? '<span class="special-stripe-h"></span>' : '<span class="special-stripe-v"></span>';
-      patch.appendChild(mark);
-    } else if (special === 'bomb') {
-      var ring = document.createElement('span');
-      ring.className = 'special-bomb-ring';
-      patch.appendChild(ring);
-    }
-
     el.appendChild(patch);
 
     var tile = {
@@ -264,7 +254,8 @@
     }
 
     var patch = tile.patch || tile.el.querySelector('.tile-patch');
-    patch.innerHTML = tile.special === 'rainbow' ? RAINBOW_SVG : TILE_SVGS[type];
+    var src = tile.special === 'rainbow' ? RAINBOW_IMG : TILE_IMGS[type];
+    patch.innerHTML = tileImgHtml(src, tile.special === 'rainbow' ? '七彩冷球' : TILE_NAMES[type]);
 
     if (tile.special === 'row' || tile.special === 'col') {
       var mark = document.createElement('div');
@@ -360,7 +351,7 @@
     if (currentConfig.collectType !== -1) {
       var cChip = document.createElement('span');
       cChip.className = 'goal-chip' + (collected >= currentConfig.collectCount ? ' is-done' : '');
-      cChip.innerHTML = TILE_SVGS[currentConfig.collectType] + '<span>' + Math.min(collected, currentConfig.collectCount) + '/' + currentConfig.collectCount + '</span>';
+      cChip.innerHTML = '<img src="' + TILE_IMGS[currentConfig.collectType] + '" alt="' + TILE_NAMES[currentConfig.collectType] + '"><span>' + Math.min(collected, currentConfig.collectCount) + '/' + currentConfig.collectCount + '</span>';
       goalRow.appendChild(cChip);
     }
 
@@ -564,9 +555,7 @@
         for (var cc = 0; cc < N; cc++) {
           var t = grid[rr][cc];
           if (t && !t.special) {
-            t.type = types[idx++];
-            t.el.dataset.type = String(t.type);
-            t.el.querySelector('.tile-patch').innerHTML = TILE_SVGS[t.type];
+            configureTile(t, types[idx++], null);
           }
         }
       }
