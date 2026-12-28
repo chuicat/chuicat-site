@@ -243,9 +243,39 @@
       type: type,
       special: special || null,
       el: el,
+      patch: patch,
     };
     el._tile = tile;
+    configureTile(tile, type, special);
     return tile;
+  }
+
+  function configureTile(tile, type, special) {
+    tile.type = type;
+    tile.special = special || null;
+    tile.el.className = 'tile';
+    tile.el.style.opacity = '';
+    tile.el.style.filter = '';
+    tile.el.dataset.type = String(type);
+    if (tile.special) {
+      tile.el.dataset.special = tile.special;
+    } else {
+      delete tile.el.dataset.special;
+    }
+
+    var patch = tile.patch || tile.el.querySelector('.tile-patch');
+    patch.innerHTML = tile.special === 'rainbow' ? RAINBOW_SVG : TILE_SVGS[type];
+
+    if (tile.special === 'row' || tile.special === 'col') {
+      var mark = document.createElement('div');
+      mark.className = 'special-mark';
+      mark.innerHTML = tile.special === 'row' ? '<span class="special-stripe-h"></span>' : '<span class="special-stripe-v"></span>';
+      patch.appendChild(mark);
+    } else if (tile.special === 'bomb') {
+      var ring = document.createElement('span');
+      ring.className = 'special-bomb-ring';
+      patch.appendChild(ring);
+    }
   }
 
   function spawnFloatText(r, c, text, big) {
@@ -770,24 +800,25 @@
 
     await wait(200);
 
-    // Remove cleared tiles or replace with newly spawned special tile
+    // Collect cleared tiles into a recycle pool (avoids dynamic DOM creation glitches on iOS)
+    var recyclePool = [];
     Object.keys(clearMap).forEach(function (key) {
       var parts = key.split(',');
       var r = Number(parts[0]), c = Number(parts[1]);
-      if (grid[r][c]) {
-        grid[r][c].el.remove();
-        grid[r][c] = null;
-      }
-      if (spawnMap[key]) {
-        var sp = spawnMap[key];
-        var newSpecial = createTile(sp.type, sp.special);
-        grid[r][c] = newSpecial;
-        positionTileEl(newSpecial, r, c, 0);
-        boardEl.appendChild(newSpecial.el);
+      var clearedTile = grid[r][c];
+      if (clearedTile) {
+        if (spawnMap[key]) {
+          var sp = spawnMap[key];
+          configureTile(clearedTile, sp.type, sp.special);
+          positionTileEl(clearedTile, r, c, 0);
+        } else {
+          recyclePool.push(clearedTile);
+          grid[r][c] = null;
+        }
       }
     });
 
-    // Gravity fall & refill columns
+    // Gravity fall & refill columns using recycled DOM nodes
     for (var col = 0; col < N; col++) {
       var writeRow = N - 1;
       for (var row = N - 1; row >= 0; row--) {
@@ -803,15 +834,24 @@
       var dropCount = writeRow + 1;
       for (var fillRow = writeRow; fillRow >= 0; fillRow--) {
         var newType = Math.floor(Math.random() * currentConfig.types);
-        var fresh = createTile(newType, null);
+        var fresh = recyclePool.length ? recyclePool.pop() : createTile(newType, null);
+        if (fresh.el.parentNode !== boardEl) {
+          boardEl.appendChild(fresh.el);
+        }
+        configureTile(fresh, newType, null);
         grid[fillRow][col] = fresh;
-        // Start slightly above board for smooth drop-in
+        // Teleport above board without animating, then smoothly drop into slot
+        fresh.el.style.transition = 'none';
         positionTileEl(fresh, fillRow, col, -dropCount - 0.6);
-        boardEl.appendChild(fresh.el);
-        // Trigger reflow before dropping
         fresh.el.getBoundingClientRect();
+        fresh.el.style.transition = '';
         positionTileEl(fresh, fillRow, col, 0);
       }
+    }
+
+    // Cleanup any unused recycled nodes
+    while (recyclePool.length) {
+      recyclePool.pop().el.remove();
     }
 
     await wait(245);
