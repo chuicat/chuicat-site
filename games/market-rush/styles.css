@@ -210,8 +210,8 @@ a {
 }
 
 .hud-hearts {
-  letter-spacing: 1px;
-  font-size: 0.84rem;
+  letter-spacing: 0;
+  font-size: 0.76rem;
 }
 
 .hud-progress {

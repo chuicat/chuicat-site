@@ -168,9 +168,10 @@
   var cameraAngle = 0;
   var targetCameraAngle = 0;
 
+  var MAX_HEARTS = 4;
   var playerX = 0;
   var targetX = 0;
-  var hearts = 3;
+  var hearts = MAX_HEARTS;
   var squadCount = 4; // starts with 4 cute cats on title preview, 1 on fresh run
   var maxSquad = 1;
   var weaponLevel = 1; // 1..4
@@ -206,7 +207,7 @@
      ------------------------------------------------------------------------ */
   function updateHUD() {
     var hStr = '';
-    for (var i = 0; i < 3; i++) {
+    for (var i = 0; i < MAX_HEARTS; i++) {
       hStr += i < hearts ? '❤️' : '🖤';
     }
     heartsEl.textContent = hStr;
@@ -264,7 +265,7 @@
     targetCameraAngle = 0;
     playerX = 0;
     targetX = 0;
-    hearts = 3;
+    hearts = MAX_HEARTS;
     squadCount = 4;
     weaponLevel = 2;
     score = 0;
@@ -303,7 +304,7 @@
     targetCameraAngle = 0;
     playerX = 0;
     targetX = 0;
-    hearts = 3;
+    hearts = MAX_HEARTS;
     squadCount = 1;
     maxSquad = 1;
     weaponLevel = 1;
@@ -734,7 +735,7 @@
               nextWaveDist = 24;
               nextCanDist = 110;
               targetCameraAngle = cameraAngleForStage(stage);
-              if (hearts < 3) hearts++;
+              if (hearts < MAX_HEARTS) hearts++;
               sfxBossWin();
               shakeTimer = 0.28;
               spawnFloater(en.x, en.z, 2.6, '👑 擊退大老鼠王 +' + bonus + '!', '#ffd400', true);
