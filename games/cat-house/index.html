@@ -175,13 +175,15 @@
           </button>
         </div>
 
-        <form class="note-form" id="visitorNoteForm">
-          <input type="text" id="visitorNameInput" class="text-input note-name" maxlength="12" placeholder="你嘅暱稱">
-          <input type="text" id="visitorMsgInput" class="text-input note-msg" maxlength="36" placeholder="寫句話留喺朋友貓屋（例：奶黃包好乖！）">
-          <button type="submit" class="primary-btn note-send">留言</button>
-        </form>
+        <div class="visitor-name-row">
+          <input type="text" id="visitorNameInput" class="text-input note-name" maxlength="10" placeholder="你嘅暱稱（選填）">
+          <span class="cooldown-pill" id="visitorCooldownPill">✨ 每 3 分鐘可互動 1 次</span>
+        </div>
 
-        <div class="section-label">💌 呢間貓屋嘅訪客紀錄</div>
+        <div class="section-label">💌 一鍵送可愛祝福（免打字防洗版）</div>
+        <div class="preset-grid" id="presetGrid"></div>
+
+        <div class="section-label">📮 呢間貓屋嘅訪客紀錄</div>
         <div class="guestbook-list" id="visitorGuestbook"></div>
       </section>
     </main>

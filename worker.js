@@ -64,13 +64,53 @@ const HOUSE_SLOTS = ['left', 'center', 'right', 'front', 'toy', 'wall'];
 const HOUSE_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const HOUSE_DIR_LIMIT = 16;
 const HOUSE_GUESTBOOK_LIMIT = 20;
+const HOUSE_VISIT_COOLDOWN_MS = 180000; // 3 minutes anti-spam cooldown per visitor per room
+const HOUSE_PRESET_NOTES = {
+  tuna: '送你一個吞拿魚罐罐！',
+  good_nhb: '奶黃包好乖好得意呀！',
+  brows: '隨貓隨影條粗眉好搞笑！',
+  cozy_room: '間貓屋佈置得好靚好溫馨！',
+  nap: '啲貓貓瞓到好甜呀～',
+  visit_me: '多謝招待！得閒嚟探我啲貓！',
+};
+const visitRateCache = new Map();
 
 function sanitizeText(raw, maxLen) {
   if (typeof raw !== 'string') return '';
   return raw
     .replace(/[\u0000-\u001F\u007F<>]/g, '')
+    .replace(/https?:\/\/\S+|www\.\S+/gi, '')
     .trim()
     .slice(0, maxLen);
+}
+
+async function getVisitorFingerprint(request, body) {
+  const ip =
+    request.headers.get('CF-Connecting-IP') ||
+    (request.headers.get('X-Forwarded-For') || '').split(',')[0].trim() ||
+    '';
+  const clientId = typeof body.visitorId === 'string' ? body.visitorId.slice(0, 32) : '';
+  const raw = ip || clientId || 'anon';
+  const buf = new TextEncoder().encode(`chuicat-visit-v1:${raw}`);
+  const digest = await crypto.subtle.digest('SHA-256', buf);
+  return Array.from(new Uint8Array(digest))
+    .slice(0, 8)
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+}
+
+function pruneRecentVisitors(rawMap, now) {
+  const out = {};
+  if (!rawMap || typeof rawMap !== 'object') return out;
+  const keys = Object.keys(rawMap);
+  for (let i = 0; i < keys.length; i++) {
+    const k = keys[i];
+    const ts = Number(rawMap[k]);
+    if (Number.isFinite(ts) && now - ts < HOUSE_VISIT_COOLDOWN_MS) {
+      out[k] = ts;
+    }
+  }
+  return out;
 }
 
 function normalizeRoomCode(raw) {
@@ -257,6 +297,7 @@ async function handleCatHouse(request, env, url) {
       const claimedReward = body.claimReward && existing ? (existing.pendingReward || 0) : 0;
       const nextPending = body.claimReward ? 0 : (existing ? (existing.pendingReward || 0) : 0);
 
+      const now = Date.now();
       const nextRoom = {
         code,
         ownerKeyHash: ownerHash,
@@ -272,7 +313,8 @@ async function handleCatHouse(request, env, url) {
         visits: existing ? (existing.visits || 0) : 0,
         pendingReward: nextPending,
         guestbook: existing && Array.isArray(existing.guestbook) ? existing.guestbook.slice(0, HOUSE_GUESTBOOK_LIMIT) : [],
-        updatedAt: Date.now(),
+        recentVisitors: existing ? pruneRecentVisitors(existing.recentVisitors, now) : {},
+        updatedAt: now,
       };
 
       await kvPutJson(env, `cathouse:room:${code}`, nextRoom);
@@ -292,43 +334,68 @@ async function handleCatHouse(request, env, url) {
         return jsonResponse({ ok: false, error: 'invalid_room_code' }, 400);
       }
 
+      const now = Date.now();
+      const fp = await getVisitorFingerprint(request, body);
+      const rateKey = `${code}:${fp}`;
+
+      // Fast isolate-level rate check before reading KV
+      const memLast = visitRateCache.get(rateKey) || 0;
+      if (now - memLast < HOUSE_VISIT_COOLDOWN_MS) {
+        const retryAfterSec = Math.max(1, Math.ceil((HOUSE_VISIT_COOLDOWN_MS - (now - memLast)) / 1000));
+        return jsonResponse({ ok: false, error: 'cooldown_active', retryAfterSec }, 429);
+      }
+
       const room = await kvGetJson(env, `cathouse:room:${code}`);
       if (!room) {
         return jsonResponse({ ok: false, error: 'room_not_found' }, 404);
       }
 
+      // Cross-edge persistent rate check inside room record (zero extra KV calls)
+      const recent = pruneRecentVisitors(room.recentVisitors, now);
+      if (recent[fp] && now - recent[fp] < HOUSE_VISIT_COOLDOWN_MS) {
+        const retryAfterSec = Math.max(1, Math.ceil((HOUSE_VISIT_COOLDOWN_MS - (now - recent[fp])) / 1000));
+        visitRateCache.set(rateKey, recent[fp]);
+        return jsonResponse({ ok: false, error: 'cooldown_active', retryAfterSec }, 429);
+      }
+
       const kind = typeof body.kind === 'string' ? body.kind : 'treat';
-      const visitorName = sanitizeText(body.visitorName, 12) || '路過貓友';
-      const message = sanitizeText(body.message, 36);
+      const visitorName = sanitizeText(body.visitorName, 10) || '路過貓友';
+      const presetId = typeof body.presetId === 'string' ? body.presetId : '';
+      let finalMsg = '';
 
       if (kind === 'treat') {
         room.treats = (room.treats || 0) + 1;
         room.visits = (room.visits || 0) + 1;
         room.pendingReward = Math.min(999, (room.pendingReward || 0) + 15);
+        finalMsg = HOUSE_PRESET_NOTES.tuna;
       } else if (kind === 'pet') {
         room.pets = (room.pets || 0) + 1;
         room.visits = (room.visits || 0) + 1;
         room.pendingReward = Math.min(999, (room.pendingReward || 0) + 5);
+        finalMsg = '摸咗貓咪一下，好軟熟！';
       } else if (kind === 'note') {
-        if (!message) {
-          return jsonResponse({ ok: false, error: 'message_required' }, 400);
+        if (!Object.prototype.hasOwnProperty.call(HOUSE_PRESET_NOTES, presetId)) {
+          return jsonResponse({ ok: false, error: 'invalid_preset' }, 400);
         }
         room.visits = (room.visits || 0) + 1;
+        finalMsg = HOUSE_PRESET_NOTES[presetId];
       } else {
         return jsonResponse({ ok: false, error: 'invalid_kind' }, 400);
       }
 
-      const defaultMsg = kind === 'treat' ? '送咗一個吞拿魚罐罐！' : '摸咗貓咪一下，好軟熟！';
       const entry = {
-        id: `${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
+        id: `${now.toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
         name: visitorName,
-        msg: message || defaultMsg,
+        msg: finalMsg,
         kind,
-        ts: Date.now(),
+        ts: now,
       };
       const prevBook = Array.isArray(room.guestbook) ? room.guestbook : [];
       room.guestbook = [entry].concat(prevBook).slice(0, HOUSE_GUESTBOOK_LIMIT);
-      room.updatedAt = Date.now();
+      recent[fp] = now;
+      room.recentVisitors = recent;
+      room.updatedAt = now;
+      visitRateCache.set(rateKey, now);
 
       await kvPutJson(env, `cathouse:room:${code}`, room);
       if (room.isPublic && kind === 'treat') {
@@ -339,6 +406,7 @@ async function handleCatHouse(request, env, url) {
         ok: true,
         room: toPublicRoom(room, false),
         entry,
+        cooldownSec: Math.floor(HOUSE_VISIT_COOLDOWN_MS / 1000),
         persistent,
       });
     }

@@ -187,6 +187,17 @@
     }
   ];
 
+  var PRESET_BLESSINGS = [
+    { id: 'tuna', emoji: '🥫', label: '送你吞拿魚罐罐！', text: '送你一個吞拿魚罐罐！' },
+    { id: 'good_nhb', emoji: '🤍', label: '奶黃包好乖好得意！', text: '奶黃包好乖好得意呀！' },
+    { id: 'brows', emoji: '💛', label: '隨貓隨影條眉好搞笑！', text: '隨貓隨影條粗眉好搞笑！' },
+    { id: 'cozy_room', emoji: '✨', label: '間貓屋佈置得好靚！', text: '間貓屋佈置得好靚好溫馨！' },
+    { id: 'nap', emoji: '😴', label: '啲貓貓瞓到好甜～', text: '啲貓貓瞓到好甜呀～' },
+    { id: 'visit_me', emoji: '🐾', label: '多謝招待！得閒回訪！', text: '多謝招待！得閒嚟探我啲貓！' }
+  ];
+  var VISIT_COOLDOWN_SEC = 180;
+  var COOLDOWN_STORAGE_KEY = 'chuicat_cat_house_cooldowns_v1';
+
   /* ------------------------------------------------------------------------
      DOM Elements & Retina Canvas Setup
      ------------------------------------------------------------------------ */
@@ -239,9 +250,9 @@
   var visitorNextRandomBtn = document.getElementById('visitorNextRandomBtn');
   var visitorTreatBtn = document.getElementById('visitorTreatBtn');
   var visitorPetBtn = document.getElementById('visitorPetBtn');
-  var visitorNoteForm = document.getElementById('visitorNoteForm');
   var visitorNameInput = document.getElementById('visitorNameInput');
-  var visitorMsgInput = document.getElementById('visitorMsgInput');
+  var visitorCooldownPill = document.getElementById('visitorCooldownPill');
+  var presetGridEl = document.getElementById('presetGrid');
   var visitorGuestbookEl = document.getElementById('visitorGuestbook');
 
   function setupRetinaCanvas() {
@@ -731,10 +742,86 @@
       });
   }
 
-  function sendVisitorAction(kind, message) {
+  function loadRoomCooldowns() {
+    try {
+      var raw = localStorage.getItem(COOLDOWN_STORAGE_KEY);
+      if (raw) return JSON.parse(raw) || {};
+    } catch (_) {}
+    return {};
+  }
+
+  function saveRoomCooldowns(map) {
+    try { localStorage.setItem(COOLDOWN_STORAGE_KEY, JSON.stringify(map)); } catch (_) {}
+  }
+
+  var roomCooldowns = loadRoomCooldowns();
+
+  function getCooldownLeftSec(code) {
+    if (!code) return 0;
+    var until = Number(roomCooldowns[code] || 0);
+    if (!until) return 0;
+    var left = Math.ceil((until - Date.now()) / 1000);
+    if (left <= 0) {
+      delete roomCooldowns[code];
+      saveRoomCooldowns(roomCooldowns);
+      return 0;
+    }
+    return left;
+  }
+
+  function setRoomCooldown(code, sec) {
+    if (!code) return;
+    roomCooldowns[code] = Date.now() + Math.max(1, sec || VISIT_COOLDOWN_SEC) * 1000;
+    saveRoomCooldowns(roomCooldowns);
+    syncVisitorCooldownUi();
+  }
+
+  function formatCountdown(sec) {
+    var m = Math.floor(sec / 60);
+    var s = sec % 60;
+    return m > 0 ? (m + '分' + (s < 10 ? '0' : '') + s + '秒') : (s + '秒');
+  }
+
+  function findPresetById(id) {
+    for (var i = 0; i < PRESET_BLESSINGS.length; i++) {
+      if (PRESET_BLESSINGS[i].id === id) return PRESET_BLESSINGS[i];
+    }
+    return null;
+  }
+
+  function syncVisitorCooldownUi() {
     if (!visitingRoom) return;
-    var visitorName = (visitorNameInput.value || state.ownerName || '路過貓友').trim().slice(0, 12) || '路過貓友';
-    var cleanMsg = String(message || '').trim().slice(0, 36);
+    var left = getCooldownLeftSec(visitingRoom.code);
+    var cooling = left > 0;
+    visitorTreatBtn.disabled = cooling;
+    visitorPetBtn.disabled = cooling;
+    var pBtns = presetGridEl.querySelectorAll('.preset-btn');
+    for (var i = 0; i < pBtns.length; i++) pBtns[i].disabled = cooling;
+    if (cooling) {
+      visitorCooldownPill.textContent = '⏳ ' + formatCountdown(left) + ' 後可再送';
+      visitorCooldownPill.classList.add('is-cooling');
+    } else {
+      visitorCooldownPill.textContent = '✨ 每 3 分鐘可互動 1 次';
+      visitorCooldownPill.classList.remove('is-cooling');
+    }
+  }
+
+  setInterval(function () {
+    if (visitingRoom) syncVisitorCooldownUi();
+  }, 1000);
+
+  function sendVisitorAction(kind, presetId) {
+    if (!visitingRoom) return;
+    var left = getCooldownLeftSec(visitingRoom.code);
+    if (left > 0) {
+      showToast('⏳ 剛送過祝福啦！請等 ' + formatCountdown(left) + ' 再互動');
+      syncVisitorCooldownUi();
+      return;
+    }
+
+    var visitorName = (visitorNameInput.value || state.ownerName || '路過貓友').trim().slice(0, 10) || '路過貓友';
+    var preset = kind === 'note' ? findPresetById(presetId) : null;
+    if (kind === 'note' && !preset) return;
 
     if (kind === 'treat') {
       dropTunaCan();
@@ -750,21 +837,26 @@
         addSpeechBubble(c.id, '多謝你摸我呀～呼嚕呼嚕！');
       }
     } else if (kind === 'note') {
-      if (!cleanMsg) {
-        showToast('請先寫低想留俾朋友嘅說話');
-        return;
+      sfx.purr();
+      if (liveCats.length) {
+        var c2 = liveCats[Math.floor(Math.random() * liveCats.length)];
+        c2.happyTimer = 2.0;
+        spawnParticles(c2.x, c2.y - 42, 'sparkle', 5);
+        addSpeechBubble(c2.id, '收到你嘅祝福啦！喵～');
       }
-      sfx.tap();
     }
+
+    // Lock 3-minute cooldown immediately on this room
+    setRoomCooldown(visitingRoom.code, VISIT_COOLDOWN_SEC);
 
     // Official showcase rooms save guestbook locally so visitors always get instant delight
     if (visitingRoom.official) {
       var ov = showcaseOverrides[visitingRoom.code] || { treats: 0, pets: 0, visits: 0, guestbook: [] };
-      var defText = kind === 'treat' ? '送咗一個吞拿魚罐罐！' : '摸咗貓咪一下，好軟熟！';
+      var finalMsg = kind === 'treat' ? '送咗一個吞拿魚罐罐！' : (kind === 'pet' ? '摸咗貓咪一下，好軟熟！' : preset.text);
       var entry = {
         id: 'loc_' + Date.now(),
         name: visitorName,
-        msg: cleanMsg || defText,
+        msg: finalMsg,
         kind: kind,
         ts: Date.now()
       };
@@ -777,9 +869,9 @@
       saveShowcaseOverrides(showcaseOverrides);
       visitingRoom = getOfficialHouseByCode(visitingRoom.code);
       renderVisitorPanel();
-      if (kind === 'treat') showToast('🥫 餵咗罐罐俾「' + visitingRoom.title + '」！自己獲得 +10🐟');
-      else if (kind === 'pet') showToast('✋ 摸咗朋友隻貓咪，好開心！');
-      else showToast('💌 留言已貼上貓屋留言板！');
+      if (kind === 'treat') showToast('🥫 餵咗罐罐俾「' + visitingRoom.title + '」！自己獲得 +10🐟（3 分鐘後可再互動）');
+      else if (kind === 'pet') showToast('✋ 摸咗朋友隻貓咪，好開心！（3 分鐘後可再互動）');
+      else showToast('💌 祝福已貼上貓屋留言板！（3 分鐘後可再送）');
       return;
     }
 
@@ -789,20 +881,30 @@
       body: JSON.stringify({
         action: 'visit',
         code: visitingRoom.code,
+        visitorId: state.ownerKey,
         visitorName: visitorName,
         kind: kind,
-        message: cleanMsg
+        presetId: preset ? preset.id : ''
       })
     })
-      .then(function (res) { return res.ok ? res.json() : null; })
-      .then(function (data) {
-        if (data && data.ok && data.room) {
-          visitingRoom = data.room;
+      .then(function (res) {
+        return res.json().then(function (data) {
+          return { status: res.status, data: data };
+        });
+      })
+      .then(function (out) {
+        if (out.status === 429 && out.data && out.data.retryAfterSec) {
+          setRoomCooldown(visitingRoom.code, out.data.retryAfterSec);
+          showToast('⏳ 每個貓屋每 3 分鐘只可送出 1 次，請等 ' + formatCountdown(out.data.retryAfterSec));
+          return;
+        }
+        if (out.data && out.data.ok && out.data.room) {
+          visitingRoom = out.data.room;
           renderVisitorPanel();
         }
         if (kind === 'treat') showToast('🥫 已送出罐罐！屋主返嚟會收到 +15🐟，你亦獲得 +10🐟');
-        else if (kind === 'pet') showToast('✋ 已送出愛心摸摸！');
-        else showToast('💌 已成功留言俾屋主！');
+        else if (kind === 'pet') showToast('✋ 已送出愛心摸摸！（3 分鐘後可再送）');
+        else showToast('💌 已送出可愛祝福！（3 分鐘後可再送）');
       })
       .catch(function () {
         showToast('已喺畫面互動！（雲端同步稍後重試）');
@@ -1133,6 +1235,19 @@
     if (!visitorNameInput.value && state.ownerName) {
       visitorNameInput.value = state.ownerName;
     }
+    presetGridEl.innerHTML = '';
+    PRESET_BLESSINGS.forEach(function (item) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'preset-btn';
+      btn.textContent = item.emoji + ' ' + item.label;
+      btn.addEventListener('click', function () {
+        unlockAudio();
+        sendVisitorAction('note', item.id);
+      });
+      presetGridEl.appendChild(btn);
+    });
+    syncVisitorCooldownUi();
     renderGuestbook(visitorGuestbookEl, visitingRoom.guestbook || []);
   }
 
@@ -2482,18 +2597,6 @@
   visitorPetBtn.addEventListener('click', function () {
     unlockAudio();
     sendVisitorAction('pet', '');
-  });
-
-  visitorNoteForm.addEventListener('submit', function (e) {
-    e.preventDefault();
-    unlockAudio();
-    var text = visitorMsgInput.value.trim();
-    if (!text) {
-      showToast('請先輸入想留俾屋主嘅說話');
-      return;
-    }
-    sendVisitorAction('note', text);
-    visitorMsgInput.value = '';
   });
 
   // Prevent iOS Safari accidental double-tap zoom
