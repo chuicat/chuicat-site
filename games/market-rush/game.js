@@ -148,11 +148,13 @@
     var scale = 24.0 / dz;
     var ang = cameraAngle;
     var absA = Math.abs(ang);
-    var depthT = Math.max(-0.25, Math.min(1.25, (z - PLAYER_Z) / 86.0));
-    var centerShift = ang * W * (-0.11 + depthT * 0.42);
-    var roadSpan = W * (0.365 - absA * 0.045);
-    var sx = W * 0.5 + centerShift + x * roadSpan * scale;
-    var crossTiltY = x * ang * (H * 0.056) * scale;
+    // True 3D projective camera offset (|camX| < 1.0 keeps camera strictly inside the alley!)
+    // Guarantees road (|x| < 1) and side walls/awnings (|x| >= 1) NEVER intersect at any depth z!
+    var vanishX = W * (0.5 + ang * 0.24);
+    var camX = ang * 0.86;
+    var roadSpan = W * (0.365 - absA * 0.032);
+    var sx = vanishX + (x - camX) * roadSpan * scale;
+    var crossTiltY = x * ang * (H * 0.034) * scale;
     var sy = H * 0.265 + (2.55 - (y || 0)) * (H * 0.222) * scale + crossTiltY;
     return { x: sx, y: sy, s: scale };
   }
@@ -703,11 +705,13 @@
       en.phase += dt * (en.isBoss ? 7.5 : 11);
       if (en.hitFlash > 0) en.hitFlash = Math.max(0, en.hitFlash - dt * 6);
 
-      // Gentle sway toward player lane for boss or close rats
+      // Gentle sway toward player lane for boss or close rats (strictly clamped inside cobblestones!)
       if (en.isBoss) {
         en.x += (playerX - en.x) * Math.min(1, dt * 1.15);
+        en.x = Math.max(-0.50, Math.min(0.50, en.x));
       } else if (en.z < 52) {
         en.x += (playerX - en.x) * Math.min(1, dt * 0.45);
+        en.x = Math.max(-0.72, Math.min(0.72, en.x));
       }
 
       // Check Fishbone Bullet Hits
@@ -959,9 +963,9 @@
 
       // Raised Market Curbs (Left & Right)
       for (var side = -1; side <= 1; side += 2) {
-        var innerX = side * 1.0;
-        var outerX = side * 2.85;
-        var wallX = side * 1.56;
+        var innerX = side * 1.02;
+        var outerX = side * 2.95;
+        var wallX = side * 1.62;
 
         // Sidewalk platform
         drawQuad(
@@ -989,8 +993,8 @@
         }
 
         // Market Stall Wooden Counter & Fruit/Veg Crates!
-        var crateIn = side * 1.04;
-        var crateOut = side * 1.52;
+        var crateIn = side * 1.06;
+        var crateOut = side * 1.58;
         drawQuad(
           project(crateIn, zFar, 0.72), project(crateIn, zN, 0.72),
           project(crateIn, zN, 0.12), project(crateIn, zFar, 0.12),
@@ -1013,14 +1017,14 @@
         // Stacked 3D voxel fruit blocks sitting on top of stall!
         if (zNear > 2 && zNear < 75) {
           var fz = (zFar + zN) * 0.5;
-          var fp = project(side * 1.18, fz, 0.85);
+          var fp = project(side * 1.24, fz, 0.85);
           var fu = Math.max(3, 12 * fp.s);
           drawVoxelBox(fp.x - fu * 0.6, fp.y - fu * 0.7, fu * 1.2, fu * 0.75, -side * fu * 0.35, -fu * 0.28, pCol, produceTops[pIdx], 'rgba(20,14,10,0.28)', null);
         }
 
         // Wooden Awning Support Post (gives crisp 3D depth under every market awning!)
-        var postBot = project(side * 1.0, zFar, 0.12);
-        var postTop = project(side * 1.0, zFar, 1.78);
+        var postBot = project(side * 1.03, zFar, 0.12);
+        var postTop = project(side * 1.03, zFar, 1.78);
         ctx.strokeStyle = '#451a03';
         ctx.lineWidth = Math.max(1.2, 4.2 * postBot.s);
         ctx.beginPath();
@@ -1029,8 +1033,8 @@
         ctx.stroke();
 
         // Striped Voxel Market Awning (Coral-Orange Left / Teal-Turquoise Right!)
-        var awnIn = side * 0.96;
-        var awnOut = side * 1.56;
+        var awnIn = side * 1.02;
+        var awnOut = side * 1.62;
         var awnColor = side < 0
           ? (segId % 2 === 0 ? '#ea580c' : '#f97316')
           : (segId % 2 === 0 ? '#0d9488' : '#14b8a6');
@@ -1149,10 +1153,10 @@
   }
 
   function drawVoxelGateHalf(opt, side, zPos) {
-    var x0 = side < 0 ? -0.90 : 0.04;
-    var x1 = side < 0 ? -0.04 : 0.90;
-    var pTL = project(x0, zPos, 2.58);
-    var pTR = project(x1, zPos, 2.58);
+    var x0 = side < 0 ? -0.86 : 0.04;
+    var x1 = side < 0 ? -0.04 : 0.86;
+    var pTL = project(x0, zPos, 2.52);
+    var pTR = project(x1, zPos, 2.52);
     var pBR = project(x1, zPos, 0.02);
     var pBL = project(x0, zPos, 0.02);
 
@@ -1168,8 +1172,8 @@
     }[opt.theme] || { front: '#ec4899', top: '#fbcfe8', side: '#9d174d', inner: 'rgba(236, 72, 153, 0.35)', glow: '#f472b6' };
 
     var depthDir = Math.abs(cameraAngle) > 0.2 ? (cameraAngle > 0 ? 1 : -1) : (side < 0 ? 1 : -1);
-    var depthX = depthDir * Math.max(2, gw * 0.09);
-    var depthY = -Math.max(2, gh * 0.055);
+    var depthX = depthDir * Math.max(2, gw * 0.085);
+    var depthY = -Math.max(2, gh * 0.05);
     var slantSlope = (pTR.y - pTL.y) / Math.max(1, gw);
 
     ctx.save();
@@ -1191,7 +1195,7 @@
     drawQuad(pTL, pTR, pBR, pBL, opt.flash > 0.1 ? 'rgba(255, 240, 200, 0.62)' : palette.inner, null);
 
     // 3D Extruded Stacked Neon Voxel Cubes along Pillars & Slanted Top Bar!
-    var block = Math.max(3.5, gw * 0.135);
+    var block = Math.max(3.5, gw * 0.13);
     var vSteps = Math.max(3, Math.round(gh / block));
     for (var vi = vSteps - 1; vi >= 1; vi--) {
       var vt = vi / vSteps;
@@ -1218,19 +1222,20 @@
 
     var cx = (pTL.x + pTR.x + pBL.x + pBR.x) * 0.25;
     var cy = (pTL.y + pTR.y + pBL.y + pBR.y) * 0.25;
-    var badgeW = gw * 0.58;
-    var badgeH = gh * 0.34;
+    var badgeW = gw * 0.62;
+    var badgeH = gh * 0.30;
+    var fontSize = Math.max(10, Math.min(Math.round(badgeH * 0.62), Math.round(badgeW * (label.length >= 3 ? 0.36 : 0.48))));
 
     ctx.save();
     ctx.translate(cx, cy);
     ctx.transform(1, slantSlope, 0, 1, 0, 0);
     drawVoxelBox(
       -badgeW * 0.5, -badgeH * 0.5, badgeW, badgeH,
-      depthX * 0.55, depthY * 0.55,
+      depthX * 0.5, depthY * 0.5,
       palette.front, palette.top, palette.side, '#ffffff'
     );
     ctx.fillStyle = '#ffffff';
-    ctx.font = '900 ' + Math.max(11, Math.round(badgeH * 0.72)) + 'px "Noto Sans TC", sans-serif';
+    ctx.font = '900 ' + fontSize + 'px "Noto Sans TC", sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(label, 0, 1);
@@ -1562,27 +1567,6 @@
       } else if (item.type === 'cat') {
         drawVoxelCat(item.wx, item.z, item.scaleMul, item.phase, item.lead);
       }
-    }
-
-    // Floating squad count badge right above lead Nai Wong Bao when squad > 1
-    if (state === 'playing' && squadCount > 1) {
-      var badgePt = project(playerX, PLAYER_Z, 3.1);
-      ctx.save();
-      ctx.fillStyle = 'rgba(26, 20, 16, 0.82)';
-      ctx.strokeStyle = '#ffd400';
-      ctx.lineWidth = 2;
-      var txt = '🐱 ×' + squadCount;
-      ctx.font = '900 13px "Noto Sans TC", sans-serif';
-      var tw = ctx.measureText(txt).width + 16;
-      ctx.beginPath();
-      ctx.roundRect ? ctx.roundRect(badgePt.x - tw * 0.5, badgePt.y - 12, tw, 24, 12) : ctx.rect(badgePt.x - tw * 0.5, badgePt.y - 12, tw, 24);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = '#fff9ec';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(txt, badgePt.x, badgePt.y + 1);
-      ctx.restore();
     }
 
     // Screen-space voxel particles
