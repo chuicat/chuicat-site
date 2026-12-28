@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-Hant-HK">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>搵唔到呢一頁 · ChuiCat 隨貓隨影</title>
+  <link rel="icon" type="image/png" href="assets/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    .not-found {
+      min-height: 100svh;
+      display: grid;
+      place-items: center;
+      text-align: center;
+      padding: 40px 20px;
+      background: linear-gradient(160deg, #ffe14d 0%, var(--yellow) 55%, #ffc400 100%);
+      color: #17150c;
+    }
+    .not-found-box {
+      max-width: 520px;
+      background: #fffdf4;
+      border: 3px solid #17150c;
+      border-radius: 24px;
+      padding: 36px 28px;
+      box-shadow: 6px 6px 0 #17150c;
+    }
+    .not-found-box img {
+      width: 140px;
+      margin: 0 auto 12px;
+    }
+    .not-found-box h1 {
+      font-size: clamp(1.8rem, 5vw, 2.4rem);
+      font-weight: 900;
+      margin-bottom: 10px;
+    }
+    .not-found-box p {
+      color: #4a4636;
+      margin-bottom: 24px;
+    }
+  </style>
+</head>
+<body>
+  <main class="not-found">
+    <div class="not-found-box">
+      <picture>
+        <source srcset="assets/chuicat-logo.webp" type="image/webp">
+        <img src="assets/chuicat-logo.png" alt="ChuiCat 標誌" width="140" height="140">
+      </picture>
+      <h1>404 · 隻貓行咗去第二條巷</h1>
+      <p>搵唔到你想睇嘅頁面，不如返去 ChuiCat 隨貓隨影主頁，睇下奶黃包同街貓相！</p>
+      <a class="btn btn-dark" href="/">返去 ChuiCat 主頁 →</a>
+    </div>
+  </main>
+</body>
+</html>
