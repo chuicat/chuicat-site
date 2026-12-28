@@ -1,0 +1,25 @@
+{
+  "name": "奶黃包接魚仔大作戰 · ChuiCat",
+  "short_name": "接魚仔",
+  "description": "專為手機直屏設計嘅單指拖曳接魚小遊戲！控制奶黃包接銀魚、金鯉同磁鐵罐罐，避開障礙物刷新最高分。",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0d1b2a",
+  "theme_color": "#0f2742",
+  "icons": [
+    {
+      "src": "../../assets/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "../../assets/favicon.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
