@@ -468,33 +468,31 @@ a {
   transform: scale(0.35) rotate(18deg);
 }
 
-/* Special Power-Up Badges */
+/* Special Power-Up Badges (unobtrusive glowing arrows along tile edges) */
 .special-mark {
   position: absolute;
   z-index: 3;
-  inset: 0;
-  display: grid;
-  place-items: center;
+  inset: 2px;
+  border-radius: 9px;
+  border: 2.5px solid #fffdf4;
+  box-shadow: inset 0 0 8px rgba(255, 212, 0, 0.9), 0 0 6px rgba(255, 212, 0, 0.85);
   pointer-events: none;
+  animation: bombPulse 1s ease-in-out infinite;
 }
 
-.special-stripe-h {
-  width: 92%;
-  height: 6px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.92);
-  border: 1.5px solid var(--ink);
-  box-shadow: 0 0 8px #ffd400;
+.special-arrow {
+  position: absolute;
+  font-size: 0.62rem;
+  line-height: 1;
+  font-weight: 900;
+  color: #fffdf4;
+  text-shadow: 0 1px 2px #17150c, 0 0 4px #17150c;
 }
 
-.special-stripe-v {
-  height: 92%;
-  width: 6px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.92);
-  border: 1.5px solid var(--ink);
-  box-shadow: 0 0 8px #ffd400;
-}
+.special-arrow--top { top: 0; left: 50%; transform: translateX(-50%); }
+.special-arrow--bottom { bottom: 0; left: 50%; transform: translateX(-50%); }
+.special-arrow--left { left: 1px; top: 50%; transform: translateY(-50%); }
+.special-arrow--right { right: 1px; top: 50%; transform: translateY(-50%); }
 
 .special-bomb-ring {
   position: absolute;

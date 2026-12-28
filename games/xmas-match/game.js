@@ -269,7 +269,10 @@
     if (tile.special === 'row' || tile.special === 'col') {
       var mark = document.createElement('div');
       mark.className = 'special-mark';
-      mark.innerHTML = tile.special === 'row' ? '<span class="special-stripe-h"></span>' : '<span class="special-stripe-v"></span>';
+      mark.innerHTML =
+        tile.special === 'row'
+          ? '<span class="special-arrow special-arrow--left">◀</span><span class="special-arrow special-arrow--right">▶</span>'
+          : '<span class="special-arrow special-arrow--top">▲</span><span class="special-arrow special-arrow--bottom">▼</span>';
       patch.appendChild(mark);
     } else if (tile.special === 'bomb') {
       var ring = document.createElement('span');
