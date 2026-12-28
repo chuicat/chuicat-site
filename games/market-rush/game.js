@@ -697,8 +697,8 @@
       }
 
       // Check Fishbone Bullet Hits
-      var hitHalfW = en.isBoss ? 0.36 : 0.19;
-      var hitHalfZ = en.isBoss ? 5.2 : 3.6;
+      var hitHalfW = en.isBoss ? 0.50 : 0.20;
+      var hitHalfZ = en.isBoss ? 6.4 : 3.8;
       for (var bj = 0; bj < bullets.length; bj++) {
         var bt = bullets[bj];
         if (bt.dead) continue;
@@ -706,7 +706,7 @@
           bt.dead = true;
           en.hp -= bt.dmg;
           en.hitFlash = 1;
-          spawnVoxelBurst(en.x, en.z, en.isBoss ? 1.5 : 0.8, 4, ['#ffffff', '#cbd5e1', '#fbbf24']);
+          spawnVoxelBurst(en.x, en.z, en.isBoss ? 1.9 : 0.85, 4, en.isBoss ? ['#fbbf24', '#ef4444', '#f97316'] : ['#fbbf24', '#f87171', '#94a3b8']);
           if (en.hp <= 0) {
             en.dead = true;
             ratsDefeated++;
@@ -722,14 +722,14 @@
               nextCanDist = 90;
               if (hearts < 3) hearts++;
               sfxBossWin();
-              shakeTimer = 0.25;
-              spawnFloater(en.x, en.z, 2.2, '👑 擊退大老鼠王 +' + bonus + '!', '#ffd400', true);
-              spawnVoxelBurst(en.x, en.z, 1.4, 28, ['#ffd400', '#f472b6', '#38bdf8', '#ffffff']);
+              shakeTimer = 0.28;
+              spawnFloater(en.x, en.z, 2.6, '👑 擊退大老鼠王 +' + bonus + '!', '#ffd400', true);
+              spawnVoxelBurst(en.x, en.z, 1.8, 30, ['#ffd400', '#f472b6', '#38bdf8', '#fb923c']);
             } else {
               score += 25;
               sfxRatPop();
               spawnFloater(en.x, en.z, 1.2, '+25', '#fff9c4', false);
-              spawnVoxelBurst(en.x, en.z, 0.7, 9, ['#94a3b8', '#f8fafc', '#ef4444']);
+              spawnVoxelBurst(en.x, en.z, 0.7, 9, ['#94a3b8', '#fbbf24', '#ef4444']);
             }
             updateHUD();
             break;
@@ -742,10 +742,10 @@
 
       // Check Collision with Cat Squad!
       var squadReachW = Math.min(0.56, 0.22 + Math.min(10, squadCount) * 0.025);
-      if (en.z <= PLAYER_Z + 5.5 && en.z >= PLAYER_Z - 2.5 && Math.abs(en.x - playerX) < squadReachW + (en.isBoss ? 0.22 : 0.08)) {
+      if (en.z <= PLAYER_Z + 6.0 && en.z >= PLAYER_Z - 2.5 && Math.abs(en.x - playerX) < squadReachW + (en.isBoss ? 0.30 : 0.08)) {
         if (en.isBoss) {
           // Boss slams squad hard!
-          en.z += 22;
+          en.z += 24;
           squadCount = Math.max(1, Math.floor(squadCount * 0.55));
           damageHeart();
         } else {
@@ -968,16 +968,37 @@
           project(crateIn, zN, 0.12), project(crateIn, zFar, 0.12),
           side < 0 ? '#7c4a26' : '#6b3e1f', '#3b2110', 1
         );
-        // Colorful Produce Piles (Oranges, Red Apples, Bok Choy Greens, Yellow Mangoes!)
+        // Colorful 3D Produce Piles (Oranges, Red Apples, Bok Choy Greens, Yellow Mangoes!)
         var produceColors = side < 0
           ? ['#f97316', '#ef4444', '#22c55e', '#facc15']
           : ['#22c55e', '#ef4444', '#fb923c', '#eab308'];
-        var pCol = produceColors[Math.abs(segId) % produceColors.length];
+        var produceTops = side < 0
+          ? ['#fdba74', '#fca5a5', '#86efac', '#fef08a']
+          : ['#86efac', '#fca5a5', '#fed7aa', '#fef08a'];
+        var pIdx = Math.abs(segId) % produceColors.length;
+        var pCol = produceColors[pIdx];
         drawQuad(
           project(crateIn, zFar, 0.74), project(crateOut, zFar, 0.96),
           project(crateOut, zN, 0.96), project(crateIn, zN, 0.74),
           pCol, 'rgba(20, 14, 10, 0.22)', 1
         );
+        // Stacked 3D voxel fruit blocks sitting on top of stall!
+        if (zNear > 2 && zNear < 75) {
+          var fz = (zFar + zN) * 0.5;
+          var fp = project(side * 1.18, fz, 0.85);
+          var fu = Math.max(3, 12 * fp.s);
+          drawVoxelBox(fp.x - fu * 0.6, fp.y - fu * 0.7, fu * 1.2, fu * 0.75, -side * fu * 0.35, -fu * 0.28, pCol, produceTops[pIdx], 'rgba(20,14,10,0.28)', null);
+        }
+
+        // Wooden Awning Support Post (gives crisp 3D depth under every market awning!)
+        var postBot = project(side * 1.0, zFar, 0.12);
+        var postTop = project(side * 1.0, zFar, 1.78);
+        ctx.strokeStyle = '#451a03';
+        ctx.lineWidth = Math.max(1.2, 4.2 * postBot.s);
+        ctx.beginPath();
+        ctx.moveTo(postBot.x, postBot.y);
+        ctx.lineTo(postTop.x, postTop.y);
+        ctx.stroke();
 
         // Striped Voxel Market Awning (Coral-Orange Left / Teal-Turquoise Right!)
         var awnIn = side * 0.96;
@@ -1006,18 +1027,14 @@
           var bw = Math.max(6, 26 * bTop.s);
           var bh = Math.max(10, bBot.y - bTop.y);
           var bCol = bannerColors[Math.abs(segId + (side < 0 ? 0 : 2)) % bannerColors.length];
-          ctx.fillStyle = bCol;
-          ctx.fillRect(bTop.x - bw * 0.5, bTop.y, bw, bh);
-          ctx.strokeStyle = '#fef08a';
-          ctx.lineWidth = Math.max(1, 1.8 * bTop.s);
-          ctx.strokeRect(bTop.x - bw * 0.5 + 1.5, bTop.y + 1.5, bw - 3, bh - 3);
+          drawVoxelBox(bTop.x - bw * 0.5, bTop.y, bw, bh, -side * bw * 0.16, -bw * 0.08, bCol, '#fef08a', 'rgba(20,12,8,0.35)', '#fef08a');
           // Tiny pixel emblem inside banner
           ctx.fillStyle = '#fff9e6';
           ctx.fillRect(bTop.x - bw * 0.18, bTop.y + bh * 0.34, bw * 0.36, bh * 0.3);
         }
       }
 
-      // Overhead Festoon Fairy Lights & Glowing Red Lanterns across the alley!
+      // Overhead Festoon Fairy Lights & 3D Glowing Red Lanterns across the alley!
       if (segId % 2 === 0 && zFar > 10 && zFar < 95) {
         var wireL = project(-1.42, zFar, 3.35);
         var wireR = project(1.42, zFar, 3.35);
@@ -1029,7 +1046,7 @@
         ctx.quadraticCurveTo((wireL.x + wireR.x) * 0.5, wireL.y + sag, wireR.x, wireR.y);
         ctx.stroke();
 
-        // Warm fairy bulbs & red voxel lantern
+        // Warm fairy bulbs
         for (var bIdx = 1; bIdx <= 5; bIdx++) {
           var t = bIdx / 6;
           var bx = wireL.x + (wireR.x - wireL.x) * t;
@@ -1040,12 +1057,11 @@
           ctx.arc(bx, by, br, 0, Math.PI * 2);
           ctx.fill();
         }
-        // Hanging red lantern near left or right awning
+        // Hanging 3D red voxel lantern near left or right awning
         var lanSide = segId % 4 === 0 ? -0.92 : 0.92;
         var lanPt = project(lanSide, zFar, 2.32);
         var lr = Math.max(3, 9 * lanPt.s);
-        ctx.fillStyle = '#ef4444';
-        ctx.fillRect(lanPt.x - lr * 0.7, lanPt.y, lr * 1.4, lr * 1.5);
+        drawVoxelBox(lanPt.x - lr * 0.7, lanPt.y, lr * 1.4, lr * 1.5, -lanSide * lr * 0.35, -lr * 0.25, '#ef4444', '#fca5a5', '#991b1b', null);
         ctx.fillStyle = '#ffd400';
         ctx.fillRect(lanPt.x - lr * 0.4, lanPt.y - lr * 0.2, lr * 0.8, lr * 0.25);
         ctx.fillRect(lanPt.x - lr * 0.4, lanPt.y + lr * 1.45, lr * 0.8, lr * 0.25);
@@ -1053,11 +1069,62 @@
     }
   }
 
+  /* ------------------------------------------------------------------------
+     True 3D Extruded Voxel Cube Helper (Top + Front + Side Perspective Depth!)
+     (x, y) = top-left of front face, (w, h) = front face size,
+     (dx, dy) = 3D extrusion offset into depth (e.g. dy < 0 reveals top face)
+     ------------------------------------------------------------------------ */
+  function drawVoxelBox(x, y, w, h, dx, dy, frontCol, topCol, sideCol, strokeCol) {
+    // 1. Top face (sunlit)
+    if (dy < 0 && topCol) {
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + dx, y + dy);
+      ctx.lineTo(x + w + dx, y + dy);
+      ctx.lineTo(x + w, y);
+      ctx.closePath();
+      ctx.fillStyle = topCol;
+      ctx.fill();
+      if (strokeCol) {
+        ctx.strokeStyle = strokeCol;
+        ctx.lineWidth = 0.7;
+        ctx.stroke();
+      }
+    }
+
+    // 2. Right or Left 3D Side depth face
+    if (dx !== 0 && sideCol) {
+      var sx = dx > 0 ? x + w : x;
+      ctx.beginPath();
+      ctx.moveTo(sx, y);
+      ctx.lineTo(sx + dx, y + dy);
+      ctx.lineTo(sx + dx, y + h + dy);
+      ctx.lineTo(sx, y + h);
+      ctx.closePath();
+      ctx.fillStyle = sideCol;
+      ctx.fill();
+      if (strokeCol) {
+        ctx.strokeStyle = strokeCol;
+        ctx.lineWidth = 0.7;
+        ctx.stroke();
+      }
+    }
+
+    // 3. Front face
+    ctx.fillStyle = frontCol;
+    ctx.fillRect(x, y, w, h);
+    if (strokeCol) {
+      ctx.strokeStyle = strokeCol;
+      ctx.lineWidth = 0.8;
+      ctx.strokeRect(x, y, w, h);
+    }
+  }
+
   function drawVoxelGateHalf(opt, side, zPos) {
     var x0 = side < 0 ? -0.90 : 0.04;
     var x1 = side < 0 ? -0.04 : 0.90;
-    var pTL = project(x0, zPos, 2.55);
-    var pTR = project(x1, zPos, 2.55);
+    var pTL = project(x0, zPos, 2.58);
+    var pTR = project(x1, zPos, 2.58);
     var pBR = project(x1, zPos, 0.02);
     var pBL = project(x0, zPos, 0.02);
 
@@ -1066,42 +1133,47 @@
     if (gw < 8 || gh < 8) return;
 
     var palette = {
-      pink: { outer: '#ec4899', glow: 'rgba(236, 72, 153, 0.52)', inner: 'rgba(244, 114, 182, 0.36)', bright: '#fbcfe8' },
-      blue: { outer: '#0284c7', glow: 'rgba(56, 189, 248, 0.52)', inner: 'rgba(56, 189, 248, 0.36)', bright: '#bae6fd' },
-      gold: { outer: '#d97706', glow: 'rgba(250, 204, 21, 0.56)', inner: 'rgba(253, 224, 71, 0.38)', bright: '#fef9c3' },
-      red:  { outer: '#dc2626', glow: 'rgba(239, 68, 68, 0.52)',  inner: 'rgba(239, 68, 68, 0.34)',  bright: '#fecaca' },
-    }[opt.theme] || { outer: '#ec4899', glow: 'rgba(236, 72, 153, 0.5)', inner: 'rgba(236, 72, 153, 0.35)', bright: '#fbcfe8' };
+      pink: { front: '#ec4899', top: '#fbcfe8', side: '#9d174d', inner: 'rgba(244, 114, 182, 0.36)', glow: '#f472b6' },
+      blue: { front: '#0284c7', top: '#bae6fd', side: '#075985', inner: 'rgba(56, 189, 248, 0.36)',  glow: '#38bdf8' },
+      gold: { front: '#d97706', top: '#fef08a', side: '#92400e', inner: 'rgba(253, 224, 71, 0.38)',  glow: '#facc15' },
+      red:  { front: '#dc2626', top: '#fca5a5', side: '#7f1d1d', inner: 'rgba(239, 68, 68, 0.34)',   glow: '#ef4444' },
+    }[opt.theme] || { front: '#ec4899', top: '#fbcfe8', side: '#9d174d', inner: 'rgba(236, 72, 153, 0.35)', glow: '#f472b6' };
+
+    var depthX = (side < 0 ? 1 : -1) * Math.max(2, gw * 0.085);
+    var depthY = -Math.max(2, gh * 0.055);
 
     ctx.save();
 
+    // Floor neon light reflection pool under portal
+    var floorGlow = ctx.createRadialGradient((pBL.x + pBR.x) * 0.5, pBL.y, 2, (pBL.x + pBR.x) * 0.5, pBL.y, gw * 0.72);
+    floorGlow.addColorStop(0, palette.inner);
+    floorGlow.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = floorGlow;
+    ctx.beginPath();
+    ctx.ellipse((pBL.x + pBR.x) * 0.5, pBL.y + 2, gw * 0.65, Math.max(4, gh * 0.14), 0, 0, Math.PI * 2);
+    ctx.fill();
+
     // Glowing holographic portal energy interior
-    ctx.shadowColor = palette.outer;
+    ctx.shadowColor = palette.glow;
     ctx.shadowBlur = Math.max(6, 16 * pTL.s);
-    ctx.fillStyle = opt.flash > 0.1 ? 'rgba(255,255,255,0.62)' : palette.inner;
+    ctx.fillStyle = opt.flash > 0.1 ? 'rgba(255, 240, 200, 0.62)' : palette.inner;
     ctx.fillRect(pTL.x + gw * 0.1, pTL.y + gh * 0.08, gw * 0.8, gh * 0.86);
 
-    // Stacked Neon Voxel Pixel Frame Blocks (just like photo-1.png!)
-    var block = Math.max(3, gw * 0.13);
-    ctx.fillStyle = palette.outer;
-    ctx.strokeStyle = palette.bright;
-    ctx.lineWidth = Math.max(0.8, 1.4 * pTL.s);
-
-    // Top bar voxel cubes
-    for (var bx = pTL.x; bx < pTR.x - block * 0.4; bx += block) {
-      ctx.fillRect(bx, pTL.y, block * 0.92, block * 0.92);
-      ctx.strokeRect(bx, pTL.y, block * 0.92, block * 0.92);
+    // 3D Extruded Stacked Neon Voxel Cubes along Top & Pillars!
+    var block = Math.max(3.5, gw * 0.135);
+    // Left & right pillar 3D cubes (bottom to top)
+    for (var by = pBL.y - block; by >= pTL.y + block * 0.5; by -= block) {
+      drawVoxelBox(pTL.x, by, block * 0.92, block * 0.92, depthX, depthY, palette.front, palette.top, palette.side, 'rgba(255,255,255,0.45)');
+      drawVoxelBox(pTR.x - block * 0.92, by, block * 0.92, block * 0.92, depthX, depthY, palette.front, palette.top, palette.side, 'rgba(255,255,255,0.45)');
     }
-    // Left & right pillar voxel cubes
-    for (var by = pTL.y + block; by < pBL.y - block * 0.3; by += block) {
-      ctx.fillRect(pTL.x, by, block * 0.92, block * 0.92);
-      ctx.strokeRect(pTL.x, by, block * 0.92, block * 0.92);
-      ctx.fillRect(pTR.x - block * 0.92, by, block * 0.92, block * 0.92);
-      ctx.strokeRect(pTR.x - block * 0.92, by, block * 0.92, block * 0.92);
+    // Top bar 3D cubes
+    for (var bx = pTL.x; bx < pTR.x - block * 0.4; bx += block) {
+      drawVoxelBox(bx, pTL.y, block * 0.92, block * 0.92, depthX, depthY, palette.front, palette.top, palette.side, 'rgba(255,255,255,0.55)');
     }
 
     ctx.shadowBlur = 0;
 
-    // Center Badge Label (+6, ×2, 🦴↑, -3)
+    // 3D Floating Center Badge Label (+6, ×2, 🦴↑, -3)
     var label = '';
     if (opt.op === 'add') label = (opt.val >= 0 ? '+' : '') + opt.val;
     else if (opt.op === 'mul') label = '×' + opt.val;
@@ -1111,12 +1183,11 @@
     var cy = (pTL.y + pBL.y) * 0.5;
     var badgeW = gw * 0.58;
     var badgeH = gh * 0.34;
-
-    ctx.fillStyle = palette.outer;
-    ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = Math.max(1.2, 2.2 * pTL.s);
-    ctx.fillRect(cx - badgeW * 0.5, cy - badgeH * 0.5, badgeW, badgeH);
-    ctx.strokeRect(cx - badgeW * 0.5, cy - badgeH * 0.5, badgeW, badgeH);
+    drawVoxelBox(
+      cx - badgeW * 0.5, cy - badgeH * 0.5, badgeW, badgeH,
+      depthX * 0.55, depthY * 0.55,
+      palette.front, palette.top, palette.side, '#ffffff'
+    );
 
     ctx.fillStyle = '#ffffff';
     ctx.font = '900 ' + Math.max(11, Math.round(badgeH * 0.72)) + 'px "Noto Sans TC", sans-serif';
@@ -1128,7 +1199,7 @@
     if (opt.op === 'add' && opt.val < 0 && gh > 38) {
       ctx.fillStyle = '#fef08a';
       ctx.font = '800 ' + Math.max(8, Math.round(gh * 0.13)) + 'px "Noto Sans TC", sans-serif';
-      ctx.fillText('射擊轉正 ▲', cx, pBL.y - gh * 0.14);
+      ctx.fillText('射擊轉正 ▲', cx, pBL.y - gh * 0.13);
     }
 
     ctx.restore();
@@ -1136,20 +1207,26 @@
 
   function drawVoxelCat(wx, wz, scaleMul, stridePhase, isLead) {
     var pt = project(wx, wz, 0);
-    var u = Math.max(2.5, 16.5 * pt.s * scaleMul); // voxel unit size
-    var bob = Math.abs(Math.sin(stridePhase)) * u * 0.35;
-    var legSwing = Math.sin(stridePhase) * u * 0.45;
-    var tailWag = Math.sin(stridePhase * 0.85) * u * 0.3;
+    var u = Math.max(2.6, 16.5 * pt.s * scaleMul);
+    var bob = Math.abs(Math.sin(stridePhase)) * u * 0.36;
+    var legSwing = Math.sin(stridePhase) * u * 0.48;
+    var tailWag = Math.sin(stridePhase * 0.85) * u * 0.28;
+
+    // 1-point perspective side depth direction (faces slightly inward toward alley center!)
+    var sideDir = wx <= 0.12 ? 1 : -1;
+    var dxBody = sideDir * u * 0.75;
+    var dyBody = -u * 0.55;
+    var dxHead = sideDir * u * 0.62;
+    var dyHead = -u * 0.45;
 
     ctx.save();
 
-    // Soft cast shadow on stone pavement
-    ctx.fillStyle = 'rgba(26, 20, 15, 0.32)';
+    // Angled sunlit cast shadow on stone pavement
+    ctx.fillStyle = 'rgba(28, 22, 16, 0.34)';
     ctx.beginPath();
-    ctx.ellipse(pt.x, pt.y + u * 0.15, u * 1.45, u * 0.55, 0, 0, Math.PI * 2);
+    ctx.ellipse(pt.x + u * 0.28, pt.y + u * 0.14, u * 1.65, u * 0.62, 0.08, 0, Math.PI * 2);
     ctx.fill();
 
-    // Blink lightly when invulnerable after taking a hit
     if (invulnTimer > 0 && Math.floor(clock * 16) % 2 === 0) {
       ctx.globalAlpha = 0.55;
     }
@@ -1157,145 +1234,165 @@
     var cx = pt.x;
     var cy = pt.y - bob;
 
-    // Back Paws (animated blocky stride!)
-    ctx.fillStyle = '#e2e8f0';
-    ctx.strokeStyle = '#94a3b8';
-    ctx.lineWidth = Math.max(0.8, u * 0.08);
-    ctx.fillRect(cx - u * 0.95, cy - u * 0.7 + legSwing * 0.5, u * 0.52, u * 0.85);
-    ctx.fillRect(cx + u * 0.43, cy - u * 0.7 - legSwing * 0.5, u * 0.52, u * 0.85);
+    // 1. Far Front Paws (peeking ahead in 3D depth)
+    drawVoxelBox(cx - u * 0.78 + dxBody * 0.7, cy - u * 0.78 - legSwing * 0.45 + dyBody * 0.7, u * 0.44, u * 0.78, sideDir * u * 0.22, -u * 0.16, '#e2e8f0', '#ffffff', '#94a3b8', null);
+    drawVoxelBox(cx + u * 0.34 + dxBody * 0.7, cy - u * 0.78 + legSwing * 0.45 + dyBody * 0.7, u * 0.44, u * 0.78, sideDir * u * 0.22, -u * 0.16, '#e2e8f0', '#ffffff', '#94a3b8', null);
 
-    // Blocky White Voxel Torso (layered 3D sunlit top + cool shaded lower)
-    ctx.fillStyle = '#cbd5e1';
-    ctx.fillRect(cx - u * 1.1, cy - u * 1.75, u * 2.2, u * 1.25);
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(cx - u * 1.05, cy - u * 2.05, u * 2.1, u * 1.2);
-    ctx.strokeStyle = 'rgba(100, 116, 139, 0.45)';
-    ctx.strokeRect(cx - u * 1.05, cy - u * 2.05, u * 2.1, u * 1.2);
+    // 2. Near Hind Paws (animated 3D voxel stride!)
+    drawVoxelBox(cx - u * 0.92, cy - u * 0.75 + legSwing * 0.5, u * 0.52, u * 0.85, sideDir * u * 0.28, -u * 0.2, '#f1f5f9', '#ffffff', '#cbd5e1', 'rgba(100,116,139,0.28)');
+    drawVoxelBox(cx + u * 0.40, cy - u * 0.75 - legSwing * 0.5, u * 0.52, u * 0.85, sideDir * u * 0.28, -u * 0.2, '#f1f5f9', '#ffffff', '#cbd5e1', 'rgba(100,116,139,0.28)');
 
-    // Iconic Curved Blocky White Voxel Tail wagging behind!
-    ctx.fillStyle = '#f8fafc';
-    ctx.fillRect(cx - u * 0.32 + tailWag * 0.4, cy - u * 1.85, u * 0.48, u * 0.75);
-    ctx.fillRect(cx - u * 0.75 + tailWag, cy - u * 2.55, u * 0.48, u * 0.85);
-    ctx.fillStyle = '#e2e8f0';
-    ctx.fillRect(cx - u * 0.95 + tailWag * 1.15, cy - u * 3.05, u * 0.45, u * 0.6);
+    // 3. 3D Extruded White Voxel Torso (bright sunlit top, crisp white rear, shaded blue-grey side!)
+    drawVoxelBox(cx - u * 1.02, cy - u * 1.98, u * 2.04, u * 1.32, dxBody, dyBody, '#f1f5f9', '#ffffff', '#cbd5e1', 'rgba(100,116,139,0.34)');
 
-    // Bright Crimson Red Collar + Gleaming Golden Bell!
-    ctx.fillStyle = '#dc2626';
-    ctx.fillRect(cx - u * 1.12, cy - u * 2.28, u * 2.24, u * 0.36);
-    ctx.fillStyle = '#facc15';
-    ctx.strokeStyle = '#92400e';
-    ctx.lineWidth = Math.max(0.8, u * 0.08);
-    ctx.fillRect(cx + u * 0.55, cy - u * 2.05, u * 0.42, u * 0.42);
-    ctx.strokeRect(cx + u * 0.55, cy - u * 2.05, u * 0.42, u * 0.42);
+    // 4. 3D Crimson Red Collar + Gleaming 3D Golden Bell Cube!
+    var colX = cx - u * 1.06 + dxBody * 0.42;
+    var colY = cy - u * 2.24 + dyBody * 0.42;
+    drawVoxelBox(colX, colY, u * 2.12, u * 0.34, dxHead * 0.78, dyHead * 0.78, '#dc2626', '#f87171', '#991b1b', null);
+    // Gleaming 3D Gold Bell hanging at the side of collar
+    var bellX = sideDir > 0 ? colX + u * 1.92 : colX - u * 0.32;
+    drawVoxelBox(bellX, colY + u * 0.16, u * 0.42, u * 0.42, sideDir * u * 0.2, -u * 0.16, '#facc15', '#fef08a', '#b45309', '#78350f');
 
-    // Blocky 3D Voxel Head
-    ctx.fillStyle = '#e2e8f0';
-    ctx.fillRect(cx - u * 1.22, cy - u * 3.62, u * 2.44, u * 1.42);
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(cx - u * 1.18, cy - u * 3.82, u * 2.36, u * 1.38);
-    ctx.strokeStyle = 'rgba(100, 116, 139, 0.4)';
-    ctx.strokeRect(cx - u * 1.18, cy - u * 3.82, u * 2.36, u * 1.38);
+    // 5. 3D Blocky Voxel Head (positioned forward along torso extrusion!)
+    var hx = cx - u * 1.12 + dxBody * 0.48;
+    var hy = cy - u * 3.68 + dyBody * 0.48;
+    drawVoxelBox(hx, hy, u * 2.24, u * 1.46, dxHead, dyHead, '#f8fafc', '#ffffff', '#cbd5e1', 'rgba(100,116,139,0.34)');
 
-    // Cute Pointed Voxel Ears + Pink Inner Ears!
-    // Left Ear
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(cx - u * 1.18, cy - u * 4.55, u * 0.78, u * 0.82);
-    ctx.fillStyle = '#fda4af';
-    ctx.fillRect(cx - u * 1.02, cy - u * 4.35, u * 0.44, u * 0.5);
-    // Right Ear
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(cx + u * 0.40, cy - u * 4.55, u * 0.78, u * 0.82);
-    ctx.fillStyle = '#fda4af';
-    ctx.fillRect(cx + u * 0.56, cy - u * 4.35, u * 0.44, u * 0.5);
-
-    // Side Peek Golden Eye & Whisker Dot on Lead Hero Cat
+    // Side Peek Golden Eye on the 3D Side Plane of Head (just like photo-1.png!)
     if (isLead) {
+      var eyeX = sideDir > 0 ? hx + u * 2.24 + dxHead * 0.38 : hx + dxHead * 0.62;
+      var eyeY = hy + u * 0.56 + dyHead * 0.35;
       ctx.fillStyle = '#facc15';
-      ctx.fillRect(cx + u * 0.96, cy - u * 3.15, u * 0.24, u * 0.34);
-      ctx.fillStyle = '#1e293b';
-      ctx.fillRect(cx + u * 1.04, cy - u * 3.07, u * 0.14, u * 0.2);
+      ctx.fillRect(eyeX - u * 0.1, eyeY, u * 0.28, u * 0.36);
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(eyeX - u * 0.02, eyeY + u * 0.08, u * 0.16, u * 0.22);
     }
+
+    // 6. 3D Pointed Voxel Ears with Pink Inner Faces!
+    var earD = sideDir * u * 0.32;
+    var earDy = -u * 0.24;
+    // Left Ear
+    drawVoxelBox(hx + u * 0.02, hy - u * 0.76, u * 0.72, u * 0.78, earD, earDy, '#f8fafc', '#ffffff', '#cbd5e1', 'rgba(100,116,139,0.3)');
+    ctx.fillStyle = '#fda4af';
+    ctx.fillRect(hx + u * 0.18, hy - u * 0.58, u * 0.38, u * 0.48);
+    // Right Ear
+    drawVoxelBox(hx + u * 1.50, hy - u * 0.76, u * 0.72, u * 0.78, earD, earDy, '#f8fafc', '#ffffff', '#cbd5e1', 'rgba(100,116,139,0.3)');
+    ctx.fillStyle = '#fda4af';
+    ctx.fillRect(hx + u * 1.66, hy - u * 0.58, u * 0.38, u * 0.48);
+
+    // 7. Volumetric 3-Segment Curved 3D White Voxel Tail wagging behind!
+    var tdX = sideDir * u * 0.25;
+    var tdY = -u * 0.18;
+    drawVoxelBox(cx - u * 0.26 + tailWag * 0.35, cy - u * 1.92, u * 0.46, u * 0.68, tdX, tdY, '#f8fafc', '#ffffff', '#cbd5e1', null);
+    drawVoxelBox(cx - u * 0.68 + tailWag * 0.85, cy - u * 2.58, u * 0.46, u * 0.74, tdX, tdY, '#f8fafc', '#ffffff', '#cbd5e1', null);
+    drawVoxelBox(cx - u * 0.94 + tailWag * 1.25, cy - u * 3.12, u * 0.44, u * 0.58, tdX, tdY, '#f8fafc', '#ffffff', '#cbd5e1', null);
 
     ctx.restore();
   }
 
   function drawVoxelRat(en) {
     var pt = project(en.x, en.z, 0);
-    var scaleMul = en.isBoss ? 2.15 : 1.0;
-    var u = Math.max(2, 13.5 * pt.s * scaleMul);
-    var bob = Math.abs(Math.sin(en.phase)) * u * 0.32;
-    var cx = pt.x;
+    // Giant imposing 3.25x Boss Rat King vs 1.05x Soldier Rat!
+    var scaleMul = en.isBoss ? 3.25 : 1.05;
+    var u = Math.max(2.2, 13.5 * pt.s * scaleMul);
+    var bob = Math.abs(Math.sin(en.phase)) * u * 0.28;
+    var hitShake = en.hitFlash > 0.15 ? Math.sin(clock * 70) * u * 0.16 : 0;
+    var cx = pt.x + hitShake;
     var cy = pt.y - bob;
+
+    var sideDir = en.x <= 0 ? 1 : -1;
+    var dx = sideDir * u * 0.52;
+    var dy = -u * 0.38;
 
     ctx.save();
 
-    // Ground shadow
-    ctx.fillStyle = 'rgba(20, 16, 12, 0.34)';
+    // Heavy grounded 3D shadow
+    ctx.fillStyle = en.isBoss ? 'rgba(15, 10, 8, 0.46)' : 'rgba(20, 16, 12, 0.34)';
     ctx.beginPath();
-    ctx.ellipse(pt.x, pt.y + u * 0.12, u * 1.25, u * 0.45, 0, 0, Math.PI * 2);
+    ctx.ellipse(pt.x + u * 0.18, pt.y + u * 0.12, u * 1.48, u * 0.54, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    var furMain = en.hitFlash > 0.15 ? '#ffffff' : (en.isBoss ? '#475569' : '#64748b');
-    var furLight = en.hitFlash > 0.15 ? '#ffffff' : (en.isBoss ? '#64748b' : '#94a3b8');
+    // NEVER turn white on hit! Use subtle warm crimson-slate tint so dark grey fur always stays rich & legible
+    var isHit = en.hitFlash > 0.15;
+    var furFront = en.isBoss ? (isHit ? '#6b2732' : '#475569') : (isHit ? '#8c3a44' : '#64748b');
+    var furTop   = en.isBoss ? (isHit ? '#8c3a44' : '#64748b') : (isHit ? '#b35560' : '#94a3b8');
+    var furSide  = en.isBoss ? (isHit ? '#45161f' : '#1e293b') : (isHit ? '#5e212a' : '#334155');
+    var headFront = en.isBoss ? (isHit ? '#7c323e' : '#58677c') : (isHit ? '#9c4852' : '#7c8ca1');
 
-    // Feet
-    ctx.fillStyle = '#fda4af';
-    ctx.fillRect(cx - u * 0.65, cy - u * 0.35, u * 0.42, u * 0.38);
-    ctx.fillRect(cx + u * 0.23, cy - u * 0.35, u * 0.42, u * 0.38);
-
-    // Blocky Soldier Body + Red Bandana
-    ctx.fillStyle = furMain;
-    ctx.fillRect(cx - u * 0.85, cy - u * 1.6, u * 1.7, u * 1.3);
-    ctx.fillStyle = '#dc2626';
-    ctx.fillRect(cx - u * 0.88, cy - u * 1.65, u * 1.76, u * 0.3);
-
-    // Tiny wooden baton/weapon held on left side
-    ctx.fillStyle = '#78350f';
-    ctx.fillRect(cx - u * 1.25, cy - u * 1.4, u * 0.32, u * 0.95);
-
-    // Big Round Voxel Mouse Ears (Pink centers!)
-    ctx.fillStyle = furMain;
-    ctx.fillRect(cx - u * 1.42, cy - u * 2.95, u * 0.72, u * 0.72);
-    ctx.fillRect(cx + u * 0.70, cy - u * 2.95, u * 0.72, u * 0.72);
-    ctx.fillStyle = '#f9a8d4';
-    ctx.fillRect(cx - u * 1.25, cy - u * 2.78, u * 0.38, u * 0.38);
-    ctx.fillRect(cx + u * 0.87, cy - u * 2.78, u * 0.38, u * 0.38);
-
-    // Blocky Rat Head + Mischievous Eyes + Pink Nose
-    ctx.fillStyle = furLight;
-    ctx.fillRect(cx - u * 0.92, cy - u * 2.85, u * 1.84, u * 1.25);
-    ctx.fillStyle = '#0f172a';
-    ctx.fillRect(cx - u * 0.48, cy - u * 2.38, u * 0.26, u * 0.28);
-    ctx.fillRect(cx + u * 0.22, cy - u * 2.38, u * 0.26, u * 0.28);
-    ctx.fillStyle = '#fb7185';
-    ctx.fillRect(cx - u * 0.16, cy - u * 2.02, u * 0.32, u * 0.22);
-
-    // Steel Soldier Helmet (or Golden Crown for Boss Rat King!)
+    // Boss Royal Crimson Velvet 3D Cape billowing behind him!
     if (en.isBoss) {
-      ctx.fillStyle = '#facc15';
-      ctx.strokeStyle = '#92400e';
-      ctx.lineWidth = Math.max(1, u * 0.08);
-      ctx.fillRect(cx - u * 0.92, cy - u * 3.45, u * 1.84, u * 0.62);
-      ctx.fillRect(cx - u * 0.92, cy - u * 3.85, u * 0.42, u * 0.42);
-      ctx.fillRect(cx - u * 0.21, cy - u * 3.98, u * 0.42, u * 0.55);
-      ctx.fillRect(cx + u * 0.50, cy - u * 3.85, u * 0.42, u * 0.42);
-      ctx.fillStyle = '#ef4444';
-      ctx.fillRect(cx - u * 0.14, cy - u * 3.25, u * 0.28, u * 0.28);
-    } else {
-      ctx.fillStyle = '#475569';
-      ctx.fillRect(cx - u * 1.02, cy - u * 3.25, u * 2.04, u * 0.55);
-      ctx.fillStyle = '#94a3b8';
-      ctx.fillRect(cx - u * 0.72, cy - u * 3.45, u * 1.44, u * 0.3);
+      drawVoxelBox(
+        cx - u * 1.18 + dx * 0.65, cy - u * 1.95 + dy * 0.65,
+        u * 2.36, u * 1.65,
+        dx * 0.5, dy * 0.4,
+        '#991b1b', '#dc2626', '#5c0e0e', 'rgba(250,204,21,0.35)'
+      );
     }
 
-    // Overhead HP Bar (always visible on Boss or damaged rats)
+    // 1. 3D Feet
+    var step = Math.sin(en.phase) * u * 0.25;
+    drawVoxelBox(cx - u * 0.72, cy - u * 0.36 + step * 0.5, u * 0.46, u * 0.38, dx * 0.45, dy * 0.45, '#f472b6', '#fbcfe8', '#be185d', null);
+    drawVoxelBox(cx + u * 0.26, cy - u * 0.36 - step * 0.5, u * 0.46, u * 0.38, dx * 0.45, dy * 0.45, '#f472b6', '#fbcfe8', '#be185d', null);
+
+    // 2. 3D Chunky Soldier Body + Belt/Armor + Red Bandana
+    drawVoxelBox(cx - u * 0.92, cy - u * 1.68, u * 1.84, u * 1.38, dx, dy, furFront, furTop, furSide, 'rgba(15,23,42,0.35)');
+    // Belly patch
+    ctx.fillStyle = isHit ? '#a65e68' : '#cbd5e1';
+    ctx.fillRect(cx - u * 0.52, cy - u * 1.28, u * 1.04, u * 0.76);
+    // Red Bandana Collar
+    drawVoxelBox(cx - u * 0.96, cy - u * 1.78, u * 1.92, u * 0.32, dx * 0.9, dy * 0.9, '#dc2626', '#f87171', '#7f1d1d', null);
+
+    // 3. 3D Weapon (Giant Spiked Club for Boss, Wooden Baton for Soldier)
+    var clubX = cx - u * 1.38;
+    drawVoxelBox(clubX, cy - u * (en.isBoss ? 2.15 : 1.55), u * (en.isBoss ? 0.42 : 0.3), u * (en.isBoss ? 1.55 : 1.02), dx * 0.4, dy * 0.4, '#78350f', '#b45309', '#451a03', null);
+    if (en.isBoss) {
+      drawVoxelBox(clubX - u * 0.14, cy - u * 2.52, u * 0.7, u * 0.58, dx * 0.45, dy * 0.45, '#475569', '#94a3b8', '#1e293b', '#0f172a');
+    }
+
+    // 4. 3D Big Round Voxel Mouse Ears (Pink centers!)
+    drawVoxelBox(cx - u * 1.54, cy - u * 3.05, u * 0.74, u * 0.74, dx * 0.5, dy * 0.5, furFront, furTop, furSide, 'rgba(15,23,42,0.3)');
+    drawVoxelBox(cx + u * 0.80, cy - u * 3.05, u * 0.74, u * 0.74, dx * 0.5, dy * 0.5, furFront, furTop, furSide, 'rgba(15,23,42,0.3)');
+    ctx.fillStyle = '#f9a8d4';
+    ctx.fillRect(cx - u * 1.36, cy - u * 2.86, u * 0.38, u * 0.38);
+    ctx.fillRect(cx + u * 0.98, cy - u * 2.86, u * 0.38, u * 0.38);
+
+    // 5. 3D Blocky Rat Head + Protruding 3D Snout + Angry Eyes!
+    drawVoxelBox(cx - u * 0.98, cy - u * 2.95, u * 1.96, u * 1.28, dx, dy, headFront, furTop, furSide, 'rgba(15,23,42,0.35)');
+    // Protruding 3D snout muzzle box
+    drawVoxelBox(cx - u * 0.42, cy - u * 2.22, u * 0.84, u * 0.48, dx * 0.3, dy * 0.3, furTop, '#cbd5e1', furFront, null);
+    ctx.fillStyle = '#fb7185';
+    ctx.fillRect(cx - u * 0.18, cy - u * 2.16, u * 0.36, u * 0.24);
+
+    // Eyes & Angry Eyebrows (glowing red eyes on Boss!)
+    ctx.fillStyle = en.isBoss ? '#ef4444' : '#0f172a';
+    ctx.fillRect(cx - u * 0.56, cy - u * 2.55, u * 0.28, u * 0.3);
+    ctx.fillRect(cx + u * 0.28, cy - u * 2.55, u * 0.28, u * 0.3);
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(cx - u * 0.62, cy - u * 2.72, u * 0.46, u * 0.14);
+    ctx.fillRect(cx + u * 0.16, cy - u * 2.72, u * 0.46, u * 0.14);
+
+    // 6. 3D Steel Soldier Helmet OR Chunky 3D Golden Boss Crown!
+    if (en.isBoss) {
+      drawVoxelBox(cx - u * 1.0, cy - u * 3.62, u * 2.0, u * 0.68, dx * 0.95, dy * 0.95, '#eab308', '#fef08a', '#a16207', '#713f12');
+      drawVoxelBox(cx - u * 1.0, cy - u * 4.08, u * 0.46, u * 0.48, dx * 0.5, dy * 0.5, '#facc15', '#fef9c3', '#a16207', '#713f12');
+      drawVoxelBox(cx - u * 0.24, cy - u * 4.24, u * 0.48, u * 0.64, dx * 0.5, dy * 0.5, '#facc15', '#fef9c3', '#a16207', '#713f12');
+      drawVoxelBox(cx + u * 0.54, cy - u * 4.08, u * 0.46, u * 0.48, dx * 0.5, dy * 0.5, '#facc15', '#fef9c3', '#a16207', '#713f12');
+      // Glowing ruby gem in center of crown
+      ctx.fillStyle = '#ef4444';
+      ctx.fillRect(cx - u * 0.18, cy - u * 3.42, u * 0.36, u * 0.32);
+    } else {
+      drawVoxelBox(cx - u * 1.08, cy - u * 3.36, u * 2.16, u * 0.56, dx * 0.95, dy * 0.95, '#475569', '#94a3b8', '#1e293b', '#0f172a');
+      drawVoxelBox(cx - u * 0.72, cy - u * 3.62, u * 1.44, u * 0.32, dx * 0.7, dy * 0.7, '#64748b', '#cbd5e1', '#334155', null);
+    }
+
+    // 7. Overhead HP Bar (always visible on Boss or damaged rats)
     if (en.isBoss || en.hp < en.maxHp) {
-      var barW = Math.max(20, u * (en.isBoss ? 2.6 : 2.1));
-      var barH = Math.max(4, u * (en.isBoss ? 0.34 : 0.26));
+      var barW = Math.max(24, u * (en.isBoss ? 2.5 : 2.1));
+      var barH = Math.max(5, u * (en.isBoss ? 0.3 : 0.26));
       var bx = cx - barW * 0.5;
-      var by = cy - u * (en.isBoss ? 4.4 : 3.9);
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
-      ctx.fillRect(bx - 1, by - 1, barW + 2, barH + 2);
+      var by = cy - u * (en.isBoss ? 4.9 : 4.15);
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+      ctx.fillRect(bx - 1.5, by - 1.5, barW + 3, barH + 3);
       var pct = Math.max(0, Math.min(1, en.hp / en.maxHp));
       ctx.fillStyle = en.isBoss ? '#f43f5e' : '#ef4444';
       ctx.fillRect(bx, by, barW * pct, barH);
@@ -1306,27 +1403,31 @@
 
   function drawFishbone(b) {
     var pt = project(b.x, b.z, 0.95);
-    var u = Math.max(2, 10 * pt.s);
+    var u = Math.max(2.2, 10.5 * pt.s);
     ctx.save();
     ctx.translate(pt.x, pt.y);
     ctx.rotate(Math.sin(b.rot) * 0.35);
 
+    // 3D depth shadow extrusion under the voxel fishbone
+    ctx.fillStyle = b.golden ? '#b45309' : '#64748b';
+    ctx.fillRect(-u * 0.12 + u * 0.14, -u * 0.55 + u * 0.16, u * 0.28, u * 1.45);
+    ctx.fillRect(-u * 0.55 + u * 0.14, -u * 0.25 + u * 0.16, u * 1.1, u * 0.22);
+    ctx.fillRect(-u * 0.48 + u * 0.14, u * 0.18 + u * 0.16, u * 0.96, u * 0.22);
+
     ctx.fillStyle = b.golden ? '#fde047' : '#ffffff';
-    ctx.strokeStyle = b.golden ? '#b45309' : '#334155';
+    ctx.strokeStyle = b.golden ? '#92400e' : '#334155';
     ctx.lineWidth = Math.max(0.8, u * 0.12);
 
-    // Crisp voxel fishbone shape (head + spine + 2 ribs + forked tail!)
+    // Crisp 3D voxel fishbone head + spine + ribs + forked tail
     ctx.beginPath();
     ctx.ellipse(0, -u * 0.95, u * 0.55, u * 0.42, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
-    // Spine
     ctx.fillRect(-u * 0.14, -u * 0.55, u * 0.28, u * 1.45);
-    // Ribs
     ctx.fillRect(-u * 0.55, -u * 0.25, u * 1.1, u * 0.22);
     ctx.fillRect(-u * 0.48, u * 0.18, u * 0.96, u * 0.22);
-    // Tail fin
+
     ctx.beginPath();
     ctx.moveTo(0, u * 0.85);
     ctx.lineTo(-u * 0.52, u * 1.42);
@@ -1339,29 +1440,27 @@
   }
 
   function drawCanPickup(pk) {
-    var bobY = 0.55 + Math.sin(pk.phase) * 0.22;
+    var bobY = 0.58 + Math.sin(pk.phase) * 0.24;
     var pt = project(pk.x, pk.z, bobY);
     var r = Math.max(5, 16 * pt.s);
     ctx.save();
     // Glowing golden aura
-    var g = ctx.createRadialGradient(pt.x, pt.y, r * 0.2, pt.x, pt.y, r * 1.7);
+    var g = ctx.createRadialGradient(pt.x, pt.y, r * 0.2, pt.x, pt.y, r * 1.75);
     g.addColorStop(0, 'rgba(253, 224, 71, 0.72)');
     g.addColorStop(1, 'rgba(253, 224, 71, 0)');
     ctx.fillStyle = g;
     ctx.beginPath();
-    ctx.arc(pt.x, pt.y, r * 1.7, 0, Math.PI * 2);
+    ctx.arc(pt.x, pt.y, r * 1.75, 0, Math.PI * 2);
     ctx.fill();
 
-    // Orange voxel fish can
-    ctx.fillStyle = '#f97316';
-    ctx.strokeStyle = '#1a1410';
-    ctx.lineWidth = Math.max(1, r * 0.12);
-    ctx.fillRect(pt.x - r * 0.75, pt.y - r * 0.55, r * 1.5, r * 1.1);
-    ctx.strokeRect(pt.x - r * 0.75, pt.y - r * 0.55, r * 1.5, r * 1.1);
+    // 3D Extruded Voxel Fish Can!
+    drawVoxelBox(
+      pt.x - r * 0.75, pt.y - r * 0.55, r * 1.5, r * 1.1,
+      r * 0.42, -r * 0.34,
+      '#f97316', '#e5e7eb', '#c2410c', '#1a1410'
+    );
     ctx.fillStyle = '#fffbeb';
     ctx.fillRect(pt.x - r * 0.7, pt.y - r * 0.15, r * 1.4, r * 0.42);
-    ctx.fillStyle = '#e5e7eb';
-    ctx.fillRect(pt.x - r * 0.75, pt.y - r * 0.72, r * 1.5, r * 0.24);
     ctx.restore();
   }
 
