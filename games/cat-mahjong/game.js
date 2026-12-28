@@ -179,55 +179,140 @@
     if (fxClearTimer) clearTimeout(fxClearTimer);
     tableFxLayer.innerHTML = '';
 
-    // 1. Background flash burst
+    var isBig = (kind === 'win' || kind === 'kong' || kind === 'power');
+
+    // 1. Instant white arcade hit-stop flash
+    var wf = document.createElement('div');
+    wf.className = 'fx-whiteflash' + (kind === 'win' ? ' fx-whiteflash--win' : '');
+    tableFxLayer.appendChild(wf);
+
+    // 2. Full-screen radial aura flash
     var flash = document.createElement('div');
     flash.className = 'fx-flash fx-flash--' + kind;
     tableFxLayer.appendChild(flash);
 
-    // 2. Expanding shockwave ring
-    var ring = document.createElement('div');
-    ring.className = 'fx-ring' + (kind === 'chow' || kind === 'kong' || kind === 'win' ? ' fx-ring--' + kind : '');
-    tableFxLayer.appendChild(ring);
+    // 3. Rotating anime speed-lines
+    var lines = document.createElement('div');
+    lines.className = 'fx-speedlines' + (kind === 'win' || kind === 'chow' || kind === 'kong' ? ' fx-speedlines--' + kind : '');
+    tableFxLayer.appendChild(lines);
 
-    // 3. Flying sparkle/confetti particles
+    // 4. Full-width diagonal arcade cut-in band
+    var band = document.createElement('div');
+    band.className = 'fx-band fx-band--' + kind;
+    tableFxLayer.appendChild(band);
+
+    // 5. Jagged lightning bolts SVG for 槓 / 必殺 / 食糊
+    if (isBig) {
+      var boltColor = kind === 'kong' ? '#e879f9' : (kind === 'power' ? '#38bdf8' : '#fde047');
+      var boltWrap = document.createElement('div');
+      boltWrap.className = 'fx-bolts';
+      boltWrap.innerHTML =
+        '<svg viewBox="0 0 400 700" preserveAspectRatio="none" width="100%" height="100%">' +
+        '<polyline points="75,0 135,180 95,210 185,355 140,390 210,700" fill="none" stroke="' + boltColor + '" stroke-width="6" stroke-linejoin="round"/>' +
+        '<polyline points="330,0 265,165 310,205 225,350 275,395 190,700" fill="none" stroke="#ffffff" stroke-width="4" stroke-linejoin="round"/>' +
+        '<polyline points="0,250 120,295 150,260 265,335 295,305 400,360" fill="none" stroke="' + boltColor + '" stroke-width="5" stroke-linejoin="round"/>' +
+        '</svg>';
+      tableFxLayer.appendChild(boltWrap);
+    }
+
+    // 6. Triple staggered shockwave rings
+    var ringCount = kind === 'win' ? 3 : 2;
+    for (var r = 1; r <= ringCount; r++) {
+      var ring = document.createElement('div');
+      ring.className = 'fx-ring' +
+        (r > 1 ? ' fx-ring--' + r : '') +
+        (kind !== 'pong' ? ' fx-ring--' + kind : '');
+      tableFxLayer.appendChild(ring);
+    }
+
+    // 7. Radiating speed streaks
     var palettes = {
-      pong:  ['#ffd400', '#fb923c', '#ffffff', '#fef08a'],
-      chow:  ['#38bdf8', '#7dd3fc', '#ffffff', '#4ade80'],
-      kong:  ['#c084fc', '#facc15', '#ffffff', '#e879f9'],
-      win:   ['#ffd400', '#ef4444', '#ffffff', '#fb7185', '#4ade80', '#38bdf8'],
-      power: ['#ffd400', '#38bdf8', '#ffffff', '#fef08a']
+      pong:  ['#ffd400', '#fb923c', '#ffffff', '#fef08a', '#f97316'],
+      chow:  ['#38bdf8', '#7dd3fc', '#ffffff', '#4ade80', '#0ea5e9'],
+      kong:  ['#d8b4fe', '#facc15', '#ffffff', '#e879f9', '#9333ea'],
+      win:   ['#ffd400', '#ef4444', '#ffffff', '#fb7185', '#4ade80', '#38bdf8', '#facc15'],
+      power: ['#ffd400', '#38bdf8', '#ffffff', '#fef08a', '#0ea5e9']
     };
     var pal = palettes[kind] || palettes.pong;
-    var sparkCount = kind === 'win' ? 28 : 16;
+    var streakCount = kind === 'win' ? 22 : 14;
+    for (var s = 0; s < streakCount; s++) {
+      var st = document.createElement('span');
+      st.className = 'fx-streak';
+      var deg = Math.round((360 * s) / streakCount + (Math.random() - 0.5) * 10);
+      var sDist = (kind === 'win' ? 190 : 140) + Math.round(Math.random() * 140);
+      var col = pal[s % pal.length];
+      st.style.setProperty('--ang', deg + 'deg');
+      st.style.setProperty('--dist', sDist + 'px');
+      st.style.background = col;
+      st.style.color = col;
+      tableFxLayer.appendChild(st);
+    }
+
+    // 8. Explosive confetti/sparkle storm
+    var sparkCount = kind === 'win' ? 56 : (isBig ? 38 : 28);
     for (var i = 0; i < sparkCount; i++) {
       var sp = document.createElement('span');
       sp.className = 'fx-spark';
-      var ang = (Math.PI * 2 * i) / sparkCount + (Math.random() - 0.5) * 0.35;
-      var dist = (kind === 'win' ? 90 : 65) + Math.random() * 85;
+      var ang = (Math.PI * 2 * i) / sparkCount + (Math.random() - 0.5) * 0.4;
+      var dist = (kind === 'win' ? 120 : 85) + Math.random() * (kind === 'win' ? 210 : 145);
+      var sz = (kind === 'win' ? 10 : 8) + Math.round(Math.random() * 9);
+      var scol = pal[i % pal.length];
       sp.style.setProperty('--dx', Math.round(Math.cos(ang) * dist) + 'px');
       sp.style.setProperty('--dy', Math.round(Math.sin(ang) * dist) + 'px');
-      sp.style.background = pal[i % pal.length];
+      sp.style.setProperty('--sz', sz + 'px');
+      sp.style.setProperty('--rot', (180 + Math.round(Math.random() * 360)) + 'deg');
+      sp.style.setProperty('--dur', (kind === 'win' ? 1.05 : 0.85) + 's');
+      sp.style.background = scol;
+      sp.style.color = scol;
       tableFxLayer.appendChild(sp);
     }
 
-    // 4. Giant calligraphic callout badge
+    // 9. Flying themed emoji bursts (🔥 / 💥 / ⚡ / 🀄 / ✨)
+    var emojiSets = {
+      pong:  ['💥', '✨', '🔥'],
+      chow:  ['⚡', '✨', '💨'],
+      kong:  ['⚡', '💥', '🌟'],
+      power: ['⚡', '✨', '🌟', '💥'],
+      win:   ['🔥', '🀄', '✨', '💥', '🌟', '🎉']
+    };
+    var ems = emojiSets[kind] || emojiSets.pong;
+    var emCount = kind === 'win' ? 16 : 8;
+    for (var e = 0; e < emCount; e++) {
+      var em = document.createElement('span');
+      em.className = 'fx-emoji';
+      em.textContent = ems[e % ems.length];
+      var eAng = (Math.PI * 2 * e) / emCount + (Math.random() - 0.5) * 0.35;
+      var eDist = (kind === 'win' ? 130 : 95) + Math.random() * 145;
+      em.style.setProperty('--dx', Math.round(Math.cos(eAng) * eDist) + 'px');
+      em.style.setProperty('--dy', Math.round(Math.sin(eAng) * eDist) + 'px');
+      em.style.setProperty('--esz', (kind === 'win' ? 2.1 : 1.65) + 'rem');
+      em.style.setProperty('--rot', Math.round((Math.random() - 0.5) * 90) + 'deg');
+      em.style.setProperty('--dur', (kind === 'win' ? 1.12 : 0.9) + 's');
+      tableFxLayer.appendChild(em);
+    }
+
+    // 10. Giant 3D calligraphic callout + echo afterimage
     var badge = document.createElement('div');
     badge.className = 'fx-callout fx-callout--' + kind;
-    badge.innerHTML = '<span class="fx-word">' + word + '</span>' +
+    badge.innerHTML =
+      '<div class="fx-word-wrap">' +
+        '<span class="fx-word-echo" aria-hidden="true">' + word + '</span>' +
+        '<span class="fx-word">' + word + '</span>' +
+      '</div>' +
       (sub ? '<span class="fx-sub">' + sub + '</span>' : '');
     tableFxLayer.appendChild(badge);
 
-    // 5. Table impact shake
+    // 11. Heavy screen impact shake
     if (tableEl) {
-      tableEl.classList.remove('is-shaking');
+      tableEl.classList.remove('is-shaking', 'is-shaking-hard');
       void tableEl.offsetWidth;
-      tableEl.classList.add('is-shaking');
+      tableEl.classList.add(isBig ? 'is-shaking-hard' : 'is-shaking');
     }
 
     fxClearTimer = setTimeout(function () {
       tableFxLayer.innerHTML = '';
-      if (tableEl) tableEl.classList.remove('is-shaking');
-    }, kind === 'win' ? 980 : 840);
+      if (tableEl) tableEl.classList.remove('is-shaking', 'is-shaking-hard');
+    }, kind === 'win' ? 1280 : 1020);
   }
 
   /* ------------------------------------------------------------------------
@@ -281,19 +366,22 @@
   }
 
   function sfxCall() {
-    playTone(659.25, 0.09, 'square', 0.07, 0);
-    playTone(880, 0.14, 'triangle', 0.09, 0.06);
+    playTone(120, 0.16, 'sawtooth', 0.11, 0);
+    playTone(659.25, 0.1, 'square', 0.085, 0.01);
+    playTone(987.77, 0.18, 'triangle', 0.11, 0.06);
   }
 
   function sfxPower() {
-    [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach(function (f, i) {
-      playTone(f, 0.12, 'square', 0.06, i * 0.04);
+    playTone(110, 0.22, 'sawtooth', 0.12, 0);
+    [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98].forEach(function (f, i) {
+      playTone(f, 0.14, 'square', 0.075, i * 0.038);
     });
   }
 
   function sfxWin() {
-    [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98].forEach(function (f, i) {
-      playTone(f, 0.2, 'triangle', 0.1, i * 0.07);
+    playTone(98, 0.28, 'sawtooth', 0.13, 0);
+    [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98, 2093].forEach(function (f, i) {
+      playTone(f, 0.24, 'triangle', 0.11, i * 0.065);
     });
   }
 
@@ -1361,11 +1449,11 @@
     }
 
     renderAll();
-    // Let the dramatic 食糊!/自摸! VFX slam shine on table before opening breakdown modal!
+    // Let the dramatic full-screen 食糊!/自摸! explosion shine before opening breakdown modal!
     winModalTimer = setTimeout(function () {
       winModalTimer = null;
       openModal(roundModal);
-    }, 760);
+    }, 1100);
   }
 
   function finishRoundDraw() {
