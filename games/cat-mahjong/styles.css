@@ -22,6 +22,7 @@
 * {
   box-sizing: border-box;
   -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
 }
 
 html,
@@ -52,54 +53,62 @@ button {
 }
 
 .app {
+  width: 100%;
   max-width: 680px;
   margin: 0 auto;
-  padding: 8px 10px calc(20px + env(safe-area-inset-bottom, 0px));
+  padding: 6px 8px calc(20px + env(safe-area-inset-bottom, 0px));
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 7px;
+  overflow-x: hidden;
 }
 
-/* Top Bar */
+/* Top Bar (fits cleanly on 360px-430px iPhones with zero overflow!) */
 .topbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
+  gap: 4px;
+  min-width: 0;
 }
 
 .brand-pill {
   font-family: "Noto Serif TC", "Songti TC", serif;
   font-weight: 900;
-  font-size: 0.96rem;
+  font-size: clamp(0.76rem, 3.3vw, 0.94rem);
   color: var(--gold);
   background: #102b18;
   border: 2px solid var(--gold);
   border-radius: 999px;
-  padding: 5px 12px;
+  padding: 4px 8px;
   box-shadow: 2px 2px 0 #061209;
   white-space: nowrap;
+  flex-shrink: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .topbar-tools {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
+  flex-shrink: 0;
 }
 
 .pill-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 4px;
-  min-height: 34px;
-  padding: 4px 10px;
+  gap: 3px;
+  min-height: 32px;
+  padding: 4px 8px;
   border-radius: 999px;
   border: 2px solid var(--ink);
   background: var(--cream);
   color: var(--ink);
   font-weight: 800;
-  font-size: 0.78rem;
+  font-size: clamp(0.7rem, 2.9vw, 0.78rem);
   box-shadow: 2px 2px 0 var(--ink);
   transition: transform 0.08s ease;
   white-space: nowrap;
@@ -121,21 +130,21 @@ button {
 }
 
 .icon-btn {
-  width: 34px;
-  height: 34px;
+  width: 31px;
+  height: 31px;
   padding: 0;
-  font-size: 0.92rem;
+  font-size: 0.86rem;
 }
 
 /* Cat Opponent Compact Cabinet Header */
 .opp-banner {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 9px;
   background: linear-gradient(180deg, #1b3d24 0%, #102817 100%);
   border: 2.5px solid #e6b84c;
   border-radius: 16px;
-  padding: 8px 10px;
+  padding: 7px 9px;
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 240, 180, 0.35);
 }
 
@@ -145,8 +154,8 @@ button {
 }
 
 .opp-avatar {
-  width: 54px;
-  height: 54px;
+  width: 50px;
+  height: 50px;
   border-radius: 12px;
   overflow: hidden;
   border: 2.5px solid var(--gold);
@@ -174,7 +183,7 @@ button {
   border: 1.5px solid #fff;
   border-radius: 999px;
   padding: 0 6px;
-  font-size: 0.64rem;
+  font-size: 0.62rem;
   font-weight: 900;
   white-space: nowrap;
 }
@@ -194,7 +203,7 @@ button {
 .opp-name {
   margin: 0;
   font-family: "Noto Serif TC", "Songti TC", serif;
-  font-size: 1rem;
+  font-size: 0.96rem;
   font-weight: 900;
   color: #fff9db;
   white-space: nowrap;
@@ -204,7 +213,7 @@ button {
 
 .opp-deck-tag {
   flex: none;
-  font-size: 0.66rem;
+  font-size: 0.64rem;
   font-weight: 800;
   color: #bbf7d0;
   background: rgba(8, 34, 15, 0.78);
@@ -215,7 +224,7 @@ button {
 
 .opp-speech {
   margin: 2px 0 5px;
-  font-size: 0.75rem;
+  font-size: 0.74rem;
   font-weight: 700;
   color: #fde68a;
   white-space: nowrap;
@@ -226,7 +235,7 @@ button {
 .goal-bar-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
 }
 
 .goal-track {
@@ -248,7 +257,7 @@ button {
 
 .goal-text {
   flex: none;
-  font-size: 0.7rem;
+  font-size: 0.68rem;
   font-weight: 900;
   color: var(--gold);
   font-variant-numeric: tabular-nums;
@@ -262,15 +271,28 @@ button {
     radial-gradient(ellipse at 50% 45%, #1d7d33 0%, var(--baize) 56%, var(--baize-dark) 100%);
   border: 3px solid #c99438;
   border-radius: 18px;
-  padding: 10px 8px 10px;
+  padding: 9px 7px 9px;
   box-shadow:
     0 14px 36px rgba(0, 0, 0, 0.6),
     0 0 0 3px #091c0e,
     inset 0 0 32px rgba(4, 26, 10, 0.45);
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 7px;
   position: relative;
+  overflow: hidden;
+}
+
+.arcade-table.is-shaking {
+  animation: tableShake 0.34s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
+
+@keyframes tableShake {
+  0%, 100% { transform: translate(0, 0); }
+  18% { transform: translate(-5px, 3px); }
+  36% { transform: translate(5px, -3px); }
+  54% { transform: translate(-4px, -2px); }
+  72% { transform: translate(3px, 2px); }
 }
 
 /* Row 1: Opponent Standing Caramel-Backed Tiles */
@@ -289,8 +311,8 @@ button {
 }
 
 .opp-tile-back {
-  width: 19px;
-  height: 26px;
+  width: 17px;
+  height: 24px;
   border-radius: 3px 3px 2px 2px;
   background: linear-gradient(180deg, var(--tile-amber-hi) 0%, var(--tile-amber) 24%, var(--tile-amber-dark) 100%);
   border: 1px solid #4a1e06;
@@ -314,13 +336,14 @@ button {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 8px;
+  gap: 6px;
+  min-width: 0;
 }
 
 .deadwall-zone {
   display: flex;
   align-items: flex-start;
-  gap: 5px;
+  gap: 4px;
   flex: none;
 }
 
@@ -344,8 +367,8 @@ button {
 }
 
 .dw-back {
-  width: 22px;
-  height: 15px;
+  width: 18px;
+  height: 13px;
   border-radius: 2px;
   background: linear-gradient(180deg, var(--tile-amber-hi) 0%, var(--tile-amber) 45%, #f0e4cc 52%, var(--tile-ivory-shade) 100%);
   border: 1px solid #3a1905;
@@ -353,8 +376,8 @@ button {
 }
 
 .dw-dora {
-  width: 24px;
-  height: 31px;
+  width: 21px;
+  height: 27px;
 }
 
 .deadwall-cap {
@@ -961,13 +984,13 @@ button {
 }
 
 .polaroid {
-  margin: 10px auto;
-  padding: 10px 10px 14px;
+  margin: 8px auto;
+  padding: 8px 8px 11px;
   background: #ffffff;
   border: 2.5px solid var(--ink);
   border-radius: 10px;
   box-shadow: 4px 5px 0 rgba(20, 18, 13, 0.25);
-  max-width: 280px;
+  max-width: 245px;
 }
 
 .polaroid-frame {
@@ -1162,4 +1185,149 @@ button {
   font-size: 0.82rem;
   line-height: 1.48;
   color: #3d3326;
+}
+
+/* ==========================================================================
+   Full-Table Arcade Call VFX (食糊 / 自摸 / 碰 / 上 / 槓 / 必殺技)
+   ========================================================================== */
+.table-fx-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 25;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+
+.fx-flash {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  animation: fxFlashAnim 0.65s ease-out forwards;
+}
+
+.fx-flash--pong  { background: radial-gradient(circle, rgba(255, 212, 0, 0.55) 0%, rgba(245, 158, 11, 0.15) 58%, transparent 80%); }
+.fx-flash--chow  { background: radial-gradient(circle, rgba(56, 189, 248, 0.55) 0%, rgba(14, 165, 233, 0.15) 58%, transparent 80%); }
+.fx-flash--kong  { background: radial-gradient(circle, rgba(192, 132, 252, 0.62) 0%, rgba(124, 58, 237, 0.2) 58%, transparent 80%); }
+.fx-flash--win   { background: radial-gradient(circle, rgba(255, 230, 80, 0.72) 0%, rgba(220, 38, 38, 0.42) 55%, rgba(20, 4, 4, 0.25) 100%); }
+.fx-flash--power { background: radial-gradient(circle, rgba(253, 224, 71, 0.65) 0%, rgba(56, 189, 248, 0.35) 58%, transparent 85%); }
+
+@keyframes fxFlashAnim {
+  0%   { opacity: 0; }
+  18%  { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+.fx-ring {
+  position: absolute;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  border: 6px solid #ffd400;
+  box-shadow: 0 0 22px rgba(255, 212, 0, 0.85);
+  animation: fxRingExpand 0.68s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.fx-ring--chow { border-color: #38bdf8; box-shadow: 0 0 22px rgba(56, 189, 248, 0.9); }
+.fx-ring--kong { border-color: #c084fc; box-shadow: 0 0 24px rgba(192, 132, 252, 0.95); }
+.fx-ring--win  { border-color: #ff4d4d; box-shadow: 0 0 30px rgba(255, 212, 0, 0.95); border-width: 8px; }
+
+@keyframes fxRingExpand {
+  0%   { transform: scale(0.35); opacity: 1; }
+  100% { transform: scale(6.2); opacity: 0; }
+}
+
+.fx-callout {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 10px 26px 12px;
+  border-radius: 18px;
+  border: 3.5px solid #ffffff;
+  box-shadow: 0 0 0 3px #14120d, 0 12px 30px rgba(0, 0, 0, 0.65);
+  animation: fxSlam 0.82s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.fx-callout--pong {
+  background: linear-gradient(180deg, #ffe34d 0%, #f59e0b 55%, #b45309 100%);
+  color: #1a1004;
+}
+
+.fx-callout--chow {
+  background: linear-gradient(180deg, #7dd3fc 0%, #0284c7 60%, #075985 100%);
+  color: #ffffff;
+}
+
+.fx-callout--kong {
+  background: linear-gradient(180deg, #e9d5ff 0%, #9333ea 58%, #581c87 100%);
+  color: #ffffff;
+}
+
+.fx-callout--win {
+  padding: 14px 34px 16px;
+  background: linear-gradient(180deg, #ff7849 0%, #dc2626 52%, #7f1d1d 100%);
+  color: #fffbeb;
+  border-color: #fde047;
+  box-shadow: 0 0 0 3px #14120d, 0 0 36px rgba(255, 212, 0, 0.95);
+  animation: fxWinSlam 0.95s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.fx-callout--power {
+  background: linear-gradient(180deg, #fef08a 0%, #38bdf8 100%);
+  color: #0f172a;
+}
+
+.fx-word {
+  font-family: "Noto Serif TC", "Songti TC", serif;
+  font-size: 2.5rem;
+  font-weight: 900;
+  line-height: 1.05;
+  letter-spacing: 0.06em;
+  text-shadow: 0 3px 0 rgba(0, 0, 0, 0.45);
+}
+
+.fx-callout--win .fx-word {
+  font-size: 2.85rem;
+  color: #fef08a;
+  text-shadow: 0 4px 0 #450a0a, 0 0 14px rgba(255, 255, 255, 0.65);
+}
+
+.fx-sub {
+  font-size: 0.82rem;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  opacity: 0.96;
+}
+
+@keyframes fxSlam {
+  0%   { transform: scale(2.4) rotate(-8deg); opacity: 0; }
+  22%  { transform: scale(0.95) rotate(2deg); opacity: 1; }
+  36%  { transform: scale(1.06) rotate(-1deg); opacity: 1; }
+  78%  { transform: scale(1) rotate(0deg); opacity: 1; }
+  100% { transform: scale(0.92) translateY(-10px); opacity: 0; }
+}
+
+@keyframes fxWinSlam {
+  0%   { transform: scale(2.7) rotate(-6deg); opacity: 0; }
+  20%  { transform: scale(0.96) rotate(2deg); opacity: 1; }
+  35%  { transform: scale(1.08) rotate(0deg); opacity: 1; }
+  85%  { transform: scale(1.02); opacity: 1; }
+  100% { transform: scale(1.12); opacity: 0; }
+}
+
+.fx-spark {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  border: 1px solid rgba(0, 0, 0, 0.35);
+  animation: fxSparkFly 0.72s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes fxSparkFly {
+  0%   { transform: translate(0, 0) scale(1.2) rotate(0deg); opacity: 1; }
+  100% { transform: translate(var(--dx), var(--dy)) scale(0.3) rotate(240deg); opacity: 0; }
 }

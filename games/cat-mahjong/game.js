@@ -170,6 +170,65 @@
   var stagesModal = document.getElementById('stagesModal');
   var stageListEl = document.getElementById('stageList');
   var helpModal = document.getElementById('helpModal');
+  var tableEl = document.querySelector('.arcade-table');
+  var tableFxLayer = document.getElementById('tableFxLayer');
+  var fxClearTimer = null;
+
+  function triggerCallFx(kind, word, sub) {
+    if (!tableFxLayer) return;
+    if (fxClearTimer) clearTimeout(fxClearTimer);
+    tableFxLayer.innerHTML = '';
+
+    // 1. Background flash burst
+    var flash = document.createElement('div');
+    flash.className = 'fx-flash fx-flash--' + kind;
+    tableFxLayer.appendChild(flash);
+
+    // 2. Expanding shockwave ring
+    var ring = document.createElement('div');
+    ring.className = 'fx-ring' + (kind === 'chow' || kind === 'kong' || kind === 'win' ? ' fx-ring--' + kind : '');
+    tableFxLayer.appendChild(ring);
+
+    // 3. Flying sparkle/confetti particles
+    var palettes = {
+      pong:  ['#ffd400', '#fb923c', '#ffffff', '#fef08a'],
+      chow:  ['#38bdf8', '#7dd3fc', '#ffffff', '#4ade80'],
+      kong:  ['#c084fc', '#facc15', '#ffffff', '#e879f9'],
+      win:   ['#ffd400', '#ef4444', '#ffffff', '#fb7185', '#4ade80', '#38bdf8'],
+      power: ['#ffd400', '#38bdf8', '#ffffff', '#fef08a']
+    };
+    var pal = palettes[kind] || palettes.pong;
+    var sparkCount = kind === 'win' ? 28 : 16;
+    for (var i = 0; i < sparkCount; i++) {
+      var sp = document.createElement('span');
+      sp.className = 'fx-spark';
+      var ang = (Math.PI * 2 * i) / sparkCount + (Math.random() - 0.5) * 0.35;
+      var dist = (kind === 'win' ? 90 : 65) + Math.random() * 85;
+      sp.style.setProperty('--dx', Math.round(Math.cos(ang) * dist) + 'px');
+      sp.style.setProperty('--dy', Math.round(Math.sin(ang) * dist) + 'px');
+      sp.style.background = pal[i % pal.length];
+      tableFxLayer.appendChild(sp);
+    }
+
+    // 4. Giant calligraphic callout badge
+    var badge = document.createElement('div');
+    badge.className = 'fx-callout fx-callout--' + kind;
+    badge.innerHTML = '<span class="fx-word">' + word + '</span>' +
+      (sub ? '<span class="fx-sub">' + sub + '</span>' : '');
+    tableFxLayer.appendChild(badge);
+
+    // 5. Table impact shake
+    if (tableEl) {
+      tableEl.classList.remove('is-shaking');
+      void tableEl.offsetWidth;
+      tableEl.classList.add('is-shaking');
+    }
+
+    fxClearTimer = setTimeout(function () {
+      tableFxLayer.innerHTML = '';
+      if (tableEl) tableEl.classList.remove('is-shaking');
+    }, kind === 'win' ? 980 : 840);
+  }
 
   /* ------------------------------------------------------------------------
      Web Audio Crisp Mahjong Tile Clack & Retro Arcade Synthesizer
@@ -729,7 +788,10 @@
   var lastDiscardTile = -1;
   var pendingKongDraw = false;
   var aiTimer = null;
+  var winModalTimer = null;
   var pendingStageClear = false;
+  var stageClearUnlocked = false;
+  var returnToUnlockAfterAlbum = false;
 
   function stageCfg() {
     return STAGES[currentStage - 1];
@@ -768,6 +830,10 @@
       clearTimeout(aiTimer);
       aiTimer = null;
     }
+    if (winModalTimer) {
+      clearTimeout(winModalTimer);
+      winModalTimer = null;
+    }
   }
 
   /* ------------------------------------------------------------------------
@@ -781,6 +847,8 @@
     roundNumber = 1;
     powerMeter = 20;
     pendingStageClear = false;
+    stageClearUnlocked = false;
+    returnToUnlockAfterAlbum = false;
 
     var cfg = stageCfg();
     renderCatPhotoInto(oppAvatarBox, cfg, false);
@@ -908,6 +976,7 @@
     playerMelds.push({ type: 'kong', tiles: [tileId, tileId, tileId, tileId], concealed: true });
     sortTiles(playerHand);
     setSpeech('喵？！暗槓 ' + tileName(tileId) + '，好犀利呀！');
+    triggerCallFx('kong', '暗槓！', tileName(tileId));
     actionBarEl.hidden = true;
     playerDrawTile(true);
   }
@@ -920,6 +989,7 @@
     playerMelds[meldIdx].tiles.push(tileId);
     sortTiles(playerHand);
     setSpeech('加槓 ' + tileName(tileId) + '！千祈唔好槓上開花呀喵！');
+    triggerCallFx('kong', '加槓！', tileName(tileId));
     actionBarEl.hidden = true;
     playerDrawTile(true);
   }
@@ -945,7 +1015,11 @@
 
     // Let AI react after a short natural beat
     aiTimer = setTimeout(function () {
-      aiReactToPlayerDiscard(tile);
+      try {
+        aiReactToPlayerDiscard(tile);
+      } catch (_) {
+        playerDrawTile(false);
+      }
     }, 460);
   }
 
@@ -997,6 +1071,7 @@
     powerMeter = 0;
 
     sfxPower();
+    triggerCallFx('power', '⚡ 必殺！', '換得靚牌：' + tileName(luckyTile));
     setSpeech('喵呀！！你發動咗學園必殺技，換到張「' + tileName(luckyTile) + '」！');
     renderAll();
     checkSelfTurnCalls();
@@ -1029,12 +1104,13 @@
       playerRiver.pop();
       aiMelds.push({ type: 'pong', tiles: [tile, tile, tile], concealed: false });
       sfxCall();
+      triggerCallFx('pong', '碰！', cfg.name + ' · ' + tileName(tile));
       setSpeech('碰！「' + tileName(tile) + '」我唔客氣喇喵！');
       renderAll();
 
       aiTimer = setTimeout(function () {
-        aiDiscardStep();
-      }, 620);
+        try { aiDiscardStep(); } catch (_) { playerDrawTile(false); }
+      }, 660);
       return;
     }
 
@@ -1051,13 +1127,13 @@
     if (canWinHand(aiHand, aiMelds.length)) {
       renderAll();
       aiTimer = setTimeout(function () {
-        finishRoundWin('ai', true);
+        try { finishRoundWin('ai', true); } catch (_) { playerDrawTile(false); }
       }, 420);
       return;
     }
 
     aiTimer = setTimeout(function () {
-      aiDiscardStep();
+      try { aiDiscardStep(); } catch (_) { playerDrawTile(false); }
     }, 520);
   }
 
@@ -1181,13 +1257,20 @@
     actionBarEl.innerHTML = '';
 
     if (type === 'kong') {
+      triggerCallFx('kong', '槓！', '明槓 ' + tileName(claimedTile));
       setSpeech('明槓「' + tileName(claimedTile) + '」！好驚你自摸呀喵！');
       playerDrawTile(true);
     } else {
       drawnIndex = -1;
       selectedIdx = -1;
       turn = 'player';
-      setSpeech(type === 'pong' ? '喵！畀你碰咗「' + tileName(claimedTile) + '」！' : '上咗添～等你打牌呀喵！');
+      if (type === 'pong') {
+        triggerCallFx('pong', '碰！', tileName(claimedTile));
+        setSpeech('喵！畀你碰咗「' + tileName(claimedTile) + '」！');
+      } else {
+        triggerCallFx('chow', '上！', meldTiles.map(tileName).join('·'));
+        setSpeech('上咗添～等你打牌呀喵！');
+      }
       renderAll();
     }
   }
@@ -1239,6 +1322,7 @@
 
     if (winner === 'player') {
       sfxWin();
+      triggerCallFx('win', isZimo ? '自摸！' : '食糊！', '共 ' + res.totalFan + ' 番 · +' + res.points.toLocaleString() + ' 分');
       stagePlayerScore += res.points;
       powerMeter = Math.min(100, powerMeter + 30);
       roundBadge.textContent = isZimo ? '✨ 自摸食糊！' : '🔥 捉炮食糊！';
@@ -1260,6 +1344,7 @@
       }
     } else {
       sfxLose();
+      triggerCallFx('win', isZimo ? '對手自摸！' : '對手食糊！', cfg.name + ' · ' + res.totalFan + ' 番');
       pendingStageClear = false;
       stageCatScore += res.points;
       var penalty = Math.min(stagePlayerScore, Math.round((res.points * 0.3) / 10) * 10);
@@ -1276,7 +1361,11 @@
     }
 
     renderAll();
-    openModal(roundModal);
+    // Let the dramatic 食糊!/自摸! VFX slam shine on table before opening breakdown modal!
+    winModalTimer = setTimeout(function () {
+      winModalTimer = null;
+      openModal(roundModal);
+    }, 760);
   }
 
   function finishRoundDraw() {
@@ -1302,6 +1391,7 @@
 
   function showStageClearUnlock() {
     var cfg = stageCfg();
+    stageClearUnlocked = true;
     progress.cleared[cfg.stage] = true;
     if (cfg.stage >= progress.maxUnlockedStage && cfg.stage < 10) {
       progress.maxUnlockedStage = cfg.stage + 1;
@@ -1323,7 +1413,7 @@
       unlockNextStageBtn.textContent = '重溫第 1 關 →';
     }
 
-    closeModal(roundModal);
+    closeModal(roundModal, true);
     openModal(unlockModal);
   }
 
@@ -1441,6 +1531,46 @@
       tenpaiBarEl.hidden = true;
     }
 
+    // Helper to update selection highlight & tenpai hint without tearing down DOM (prevents iOS double-tap zoom!)
+    function updateSelectionUI() {
+      var slots = playerHandEl.children;
+      for (var s = 0; s < slots.length; s++) {
+        slots[s].classList.toggle('is-selected', s === selectedIdx);
+      }
+      var curWaits = [];
+      if (selectedIdx >= 0 && tenpaiDiscardMap[selectedIdx]) {
+        curWaits = tenpaiDiscardMap[selectedIdx];
+      } else if (playerHand.length === (4 - playerMelds.length) * 3 + 1) {
+        curWaits = getWaitingTiles(playerHand, playerMelds, activePool);
+      }
+      if (curWaits.length > 0) {
+        tenpaiBarEl.hidden = false;
+        tenpaiTilesEl.innerHTML = '';
+        curWaits.slice(0, 8).forEach(function (wt) {
+          tenpaiTilesEl.appendChild(createTileEl(wt, 'mj-tile--xs'));
+        });
+      } else {
+        tenpaiBarEl.hidden = true;
+      }
+      if (turn === 'player' && selectedIdx >= 0 && playerHand[selectedIdx] !== undefined) {
+        rackHintEl.textContent = '已揀「' + tileName(playerHand[selectedIdx]) + '」— 再撳一次即刻打出！';
+      } else {
+        rackHintEl.textContent = '👆 撳一下揀牌，再撳一下打出（電腦可用 A–N 鍵）';
+      }
+    }
+
+    function handleTileTap(idx) {
+      if (turn !== 'player') return;
+      ensureAudio();
+      if (selectedIdx === idx) {
+        playerDiscard(idx);
+      } else {
+        selectedIdx = idx;
+        sfxSelect();
+        updateSelectionUI();
+      }
+    }
+
     // Bottom Player Hand Rack with Retro A..N Labels!
     playerHandEl.innerHTML = '';
     for (var hi = 0; hi < playerHand.length; hi++) {
@@ -1461,16 +1591,28 @@
         btn.appendChild(tileDiv);
         btn.appendChild(keySpan);
 
-        btn.addEventListener('click', function () {
-          if (turn !== 'player') return;
-          ensureAudio();
-          if (selectedIdx === idx) {
-            playerDiscard(idx);
-          } else {
-            selectedIdx = idx;
-            sfxSelect();
-            renderAll();
+        var tStartX = 0, tStartY = 0, lastTouchAt = 0;
+        btn.addEventListener('touchstart', function (e) {
+          if (e.touches && e.touches.length === 1) {
+            tStartX = e.touches[0].clientX;
+            tStartY = e.touches[0].clientY;
           }
+        }, { passive: true });
+
+        btn.addEventListener('touchend', function (e) {
+          if (!e.changedTouches || !e.changedTouches.length) return;
+          var dx = Math.abs(e.changedTouches[0].clientX - tStartX);
+          var dy = Math.abs(e.changedTouches[0].clientY - tStartY);
+          if (dx < 16 && dy < 16) {
+            lastTouchAt = Date.now();
+            if (e.cancelable) e.preventDefault(); // 100% blocks iOS Safari double-tap zoom!
+            handleTileTap(idx);
+          }
+        }, { passive: false });
+
+        btn.addEventListener('click', function () {
+          if (Date.now() - lastTouchAt < 500) return;
+          handleTileTap(idx);
         });
         playerHandEl.appendChild(btn);
       })(hi, playerHand[hi]);
@@ -1570,18 +1712,62 @@
     });
   }
 
+  function hasOpenModal() {
+    return [roundModal, unlockModal, albumModal, stagesModal, helpModal].some(function (m) {
+      return m && m.classList.contains('is-open');
+    });
+  }
+
+  function ensureEndedRecoveryButton() {
+    if (turn !== 'ended' || winModalTimer || hasOpenModal()) return;
+    if (stageClearUnlocked) {
+      var next = currentStage < 10 ? currentStage + 1 : 1;
+      turnChipEl.textContent = '過關！撳下面去下一關';
+      renderActionBar([{
+        label: currentStage < 10 ? ('🚀 挑戰第 ' + next + ' 關 →') : '🏆 重溫第 1 關 →',
+        cls: 'call-btn--win',
+        fn: function () { startStage(next); }
+      }]);
+    } else if (pendingStageClear) {
+      turnChipEl.textContent = '過關！領取貓咪寫真';
+      renderActionBar([{
+        label: '📸 領取寫真・挑戰下一關 →',
+        cls: 'call-btn--win',
+        fn: function () { showStageClearUnlock(); }
+      }]);
+    } else {
+      renderActionBar([{
+        label: '▶ 開始新一局 →',
+        cls: 'call-btn--pong',
+        fn: function () {
+          roundNumber++;
+          dealNewRound();
+        }
+      }]);
+    }
+  }
+
   function openModal(el) {
     el.classList.add('is-open');
     el.setAttribute('aria-hidden', 'false');
   }
 
-  function closeModal(el) {
+  function closeModal(el, skipRecovery) {
     el.classList.remove('is-open');
     el.setAttribute('aria-hidden', 'true');
+    if (skipRecovery) return;
+    if (el === albumModal && returnToUnlockAfterAlbum && turn === 'ended') {
+      returnToUnlockAfterAlbum = false;
+      openModal(unlockModal);
+      return;
+    }
+    ensureEndedRecoveryButton();
   }
 
   function closeAllModals() {
-    [roundModal, unlockModal, albumModal, stagesModal, helpModal].forEach(closeModal);
+    [roundModal, unlockModal, albumModal, stagesModal, helpModal].forEach(function (m) {
+      closeModal(m, true);
+    });
   }
 
   /* ------------------------------------------------------------------------
@@ -1591,7 +1777,7 @@
     if (pendingStageClear) {
       showStageClearUnlock();
     } else {
-      closeModal(roundModal);
+      closeModal(roundModal, true);
       roundNumber++;
       dealNewRound();
     }
@@ -1603,7 +1789,8 @@
   });
 
   unlockAlbumBtn.addEventListener('click', function () {
-    closeModal(unlockModal);
+    returnToUnlockAfterAlbum = true;
+    closeModal(unlockModal, true);
     renderAlbumModal();
     openModal(albumModal);
   });
@@ -1656,7 +1843,17 @@
     }
   });
 
+  // Global iOS Safari double-tap & pinch zoom guards
+  var lastDocTouchEnd = 0;
+  document.addEventListener('touchend', function (e) {
+    var now = Date.now();
+    if (now - lastDocTouchEnd <= 350 && e.cancelable && !(e.target && e.target.closest && e.target.closest('button, a, input'))) {
+      e.preventDefault();
+    }
+    lastDocTouchEnd = now;
+  }, { passive: false });
   document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
+  document.addEventListener('gesturechange', function (e) { e.preventDefault(); });
 
   // Expose minimal pure-engine hooks for automated unit testing if needed
   if (typeof window !== 'undefined') {
@@ -1664,7 +1861,7 @@
       canWinHand: canWinHand,
       evaluateWin: evaluateWin,
       getWaitingTiles: getWaitingTiles,
-      STAGES: STAGES,
+      STAGES: STAGES
     };
   }
 
