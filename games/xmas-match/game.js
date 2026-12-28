@@ -910,14 +910,33 @@
   var lbSubmitBtn = document.getElementById('lbSubmitBtn');
   var lbSubmitMsg = document.getElementById('lbSubmitMsg');
   var resultTop3Wrap = document.getElementById('resultTop3Wrap');
+  var champText = document.getElementById('champText');
+  var champBar = document.getElementById('champBar');
   var pendingLbScore = 0;
   var pendingLbNote = '';
+
+  function updateChampionBar(list) {
+    if (!champText) return;
+    if (list && list.length > 0) {
+      var top = list[0];
+      champText.textContent = '全網第 1 名：' + top.name + ' · ' + Number(top.score).toLocaleString() + ' 分';
+    } else {
+      champText.textContent = '全網第 1 名：虛位以待，快啲爭頭位！';
+    }
+  }
+
+  async function initChampionBar() {
+    if (!window.ChuiCatLeaderboard) return;
+    var res = await window.ChuiCatLeaderboard.fetchTop3('xmas-match');
+    updateChampionBar(res.top3);
+  }
 
   async function openLeaderboardModal() {
     openModal(lbModal);
     lbModalBody.innerHTML = '<p class="lb-empty">載入排行榜中...</p>';
     if (!window.ChuiCatLeaderboard) return;
     var res = await window.ChuiCatLeaderboard.fetchTop3('xmas-match');
+    updateChampionBar(res.top3);
     lbModalBody.innerHTML = window.ChuiCatLeaderboard.renderTop3Html(res.top3);
   }
 
@@ -931,6 +950,7 @@
 
     if (!window.ChuiCatLeaderboard) return;
     var res = await window.ChuiCatLeaderboard.fetchTop3('xmas-match');
+    updateChampionBar(res.top3);
     resultTop3Wrap.innerHTML = window.ChuiCatLeaderboard.renderTop3Html(res.top3);
     if (window.ChuiCatLeaderboard.qualifiesForTop3(finalScore, res.top3)) {
       lbNameInput.value = window.ChuiCatLeaderboard.getSavedName();
@@ -947,6 +967,7 @@
     lbSubmitMsg.textContent = '提交中...';
     var res = await window.ChuiCatLeaderboard.submitScore('xmas-match', name, pendingLbScore, pendingLbNote);
     if (res.ok) {
+      updateChampionBar(res.top3);
       resultTop3Wrap.innerHTML = window.ChuiCatLeaderboard.renderTop3Html(res.top3);
       lbSubmitMsg.textContent = res.madeTop3
         ? '🎉 成功登上第 ' + res.rank + ' 名！'
@@ -961,6 +982,11 @@
       lbSubmitBtn.disabled = false;
     }
   });
+
+  if (champBar) {
+    champBar.addEventListener('click', openLeaderboardModal);
+  }
+  initChampionBar();
 
   /* ------------------------------------------------------------------------
      Pointer / Touch Swipe & Click Controls

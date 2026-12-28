@@ -291,6 +291,41 @@ a {
   transition: width 0.3s ease;
 }
 
+.champ-bar {
+  margin-top: 8px;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(253, 224, 71, 0.55);
+  background: rgba(16, 30, 48, 0.44);
+  color: #fff9db;
+  font-size: 0.76rem;
+  font-weight: 800;
+  text-align: left;
+  transition: background-color 0.14s ease;
+}
+
+.champ-bar:active {
+  background: rgba(16, 30, 48, 0.65);
+}
+
+.champ-left {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.champ-more {
+  flex: none;
+  color: #fde047;
+  font-size: 0.72rem;
+}
+
 /* Knitted Board Resting Softly on the Cream Cable-Knit Sweater */
 .board-frame {
   position: relative;

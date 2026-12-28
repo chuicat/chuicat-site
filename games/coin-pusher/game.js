@@ -1062,7 +1062,25 @@
   var lbNameInput = document.getElementById('lbNameInput');
   var lbSubmitBtn = document.getElementById('lbSubmitBtn');
   var lbSubmitMsg = document.getElementById('lbSubmitMsg');
+  var champText = document.getElementById('champText');
+  var champBar = document.getElementById('champBar');
   var lastSubmittedScore = 0;
+
+  function updateChampionBar(list) {
+    if (!champText) return;
+    if (list && list.length > 0) {
+      var top = list[0];
+      champText.textContent = '全網第 1 名：' + top.name + ' · ' + Number(top.score).toLocaleString() + ' 分';
+    } else {
+      champText.textContent = '全網第 1 名：虛位以待，快啲爭頭位！';
+    }
+  }
+
+  async function initChampionBar() {
+    if (!window.ChuiCatLeaderboard) return;
+    var res = await window.ChuiCatLeaderboard.fetchTop3('coin-pusher');
+    updateChampionBar(res.top3);
+  }
 
   async function openLeaderboardModal() {
     lbModal.classList.add('is-open');
@@ -1074,6 +1092,7 @@
 
     if (!window.ChuiCatLeaderboard) return;
     var res = await window.ChuiCatLeaderboard.fetchTop3('coin-pusher');
+    updateChampionBar(res.top3);
     lbModalBody.innerHTML = window.ChuiCatLeaderboard.renderTop3Html(res.top3);
 
     var candidate = Math.max(score, bestScore);
@@ -1090,6 +1109,7 @@
   }
 
   document.getElementById('openLbBtn').addEventListener('click', openLeaderboardModal);
+  if (champBar) champBar.addEventListener('click', openLeaderboardModal);
   document.getElementById('closeLbBtn').addEventListener('click', closeLeaderboardModal);
   lbModal.addEventListener('click', function (e) {
     if (e.target === lbModal) closeLeaderboardModal();
@@ -1106,6 +1126,7 @@
     var note = '🥫 ' + cansWon + ' · ⭐ ' + starsWon;
     var res = await window.ChuiCatLeaderboard.submitScore('coin-pusher', name, candidate, note);
     if (res.ok) {
+      updateChampionBar(res.top3);
       lbModalBody.innerHTML = window.ChuiCatLeaderboard.renderTop3Html(res.top3);
       if (res.madeTop3) {
         lastSubmittedScore = candidate;
@@ -1121,6 +1142,7 @@
     }
   });
 
+  initChampionBar();
   window.addEventListener('resize', resizeCanvas);
   resizeCanvas();
   initMachine();
