@@ -1,0 +1,559 @@
+/* ==========================================================================
+   🐾 《奶黃包街市大進擊》 — 立體像素香港街市跑酷射擊
+   ChuiCat.com Pure Static Arcade Game
+   ========================================================================== */
+
+:root {
+  --yellow: #ffd400;
+  --coral: #f97316;
+  --pink: #ec4899;
+  --cyan: #38bdf8;
+  --cream: #fff9ec;
+  --ink: #1a1410;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100svh;
+  font-family: "Noto Sans TC", "PingFang HK", "Microsoft JhengHei", sans-serif;
+  color: var(--cream);
+  background-color: #1a120d;
+  background-image:
+    radial-gradient(circle at 15% 12%, rgba(249, 115, 22, 0.24) 0 80px, transparent 180px),
+    radial-gradient(circle at 86% 18%, rgba(56, 189, 248, 0.22) 0 75px, transparent 175px),
+    radial-gradient(circle at 50% 0%, #3a2315 0%, #1c130e 52%, #110c09 100%);
+  overflow-x: hidden;
+  overscroll-behavior: none;
+  touch-action: manipulation;
+  -webkit-text-size-adjust: 100%;
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+a,
+input {
+  font: inherit;
+  color: inherit;
+  touch-action: manipulation;
+}
+
+button {
+  cursor: pointer;
+}
+
+a {
+  color: inherit;
+}
+
+.app {
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 8px 12px calc(18px + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Top Navigation */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.pill-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 36px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 2.5px solid var(--ink);
+  background: var(--cream);
+  color: var(--ink);
+  font-weight: 800;
+  font-size: 0.84rem;
+  text-decoration: none;
+  box-shadow: 3px 3px 0 var(--ink);
+  transition: transform 0.1s ease;
+}
+
+.pill-btn:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 var(--ink);
+}
+
+.pill-btn--gold {
+  background: var(--yellow);
+}
+
+.pill-btn--dark {
+  background: #2b211a;
+  color: var(--yellow);
+  border-color: var(--yellow);
+}
+
+.topbar-tools {
+  display: flex;
+  gap: 6px;
+}
+
+.icon-btn {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  font-size: 1rem;
+}
+
+/* Top-1 Champion Bar */
+.champ-bar {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(255, 212, 0, 0.55);
+  background: rgba(24, 17, 13, 0.86);
+  color: #fff8dc;
+  font-size: 0.76rem;
+  font-weight: 800;
+  text-align: left;
+  transition: background-color 0.14s ease;
+}
+
+.champ-bar:active {
+  background: rgba(255, 212, 0, 0.18);
+}
+
+.champ-left {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.champ-more {
+  flex: none;
+  color: var(--yellow);
+  font-size: 0.72rem;
+}
+
+/* Main 9:14.5 Portrait Game Stage */
+.viewport-frame {
+  position: relative;
+  border: 3px solid #f5c542;
+  border-radius: 22px;
+  overflow: hidden;
+  background: #1a2844;
+  box-shadow:
+    0 18px 42px rgba(0, 0, 0, 0.62),
+    0 0 0 3px #140e0a;
+  touch-action: none;
+  overscroll-behavior: none;
+}
+
+#gameCanvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 9 / 14.2;
+  max-height: 76svh;
+  touch-action: none;
+  overscroll-behavior: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+}
+
+#gameCanvas:active {
+  cursor: grabbing;
+}
+
+/* Floating In-Game HUD (matching HK voxel reference screenshot!) */
+.hud-overlay {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  right: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.hud-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: rgba(26, 22, 20, 0.78);
+  border: 2px solid rgba(255, 255, 255, 0.25);
+  border-radius: 999px;
+  padding: 4px 9px;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.4);
+  font-size: 0.78rem;
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+.hud-hearts {
+  letter-spacing: 1px;
+  font-size: 0.84rem;
+}
+
+.hud-progress {
+  flex: 1;
+  max-width: 175px;
+  padding: 4px 8px;
+}
+
+.hud-cat-ico,
+.hud-paw-ico {
+  font-size: 0.88rem;
+  line-height: 1;
+}
+
+.prog-track {
+  flex: 1;
+  height: 9px;
+  background: rgba(15, 23, 42, 0.78);
+  border-radius: 999px;
+  border: 1.5px solid rgba(255, 255, 255, 0.35);
+  overflow: hidden;
+}
+
+.prog-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #ffd400 0%, #4ade80 100%);
+  border-radius: 999px;
+  transition: width 0.14s linear;
+}
+
+.hud-weapon {
+  color: #e0f2fe;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Sub HUD strip (Stage / Squad / Score) */
+.sub-hud {
+  position: absolute;
+  top: 48px;
+  left: 10px;
+  right: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.sub-chip {
+  background: rgba(20, 16, 14, 0.72);
+  border: 1.5px solid rgba(255, 212, 0, 0.45);
+  border-radius: 999px;
+  padding: 2px 10px;
+  font-size: 0.75rem;
+  font-weight: 900;
+  color: #fff9ec;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.65);
+}
+
+.sub-chip--cats {
+  border-color: rgba(236, 72, 153, 0.7);
+  color: #fce7f3;
+}
+
+.sub-chip--score {
+  border-color: rgba(56, 189, 248, 0.7);
+  color: #ffd400;
+}
+
+/* Start & Game Over Overlays */
+.overlay-card {
+  position: absolute;
+  inset: 0;
+  background: rgba(16, 12, 10, 0.64);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  display: none;
+  place-items: center;
+  padding: 16px;
+  z-index: 10;
+  overflow-y: auto;
+}
+
+.overlay-card.is-open {
+  display: grid;
+}
+
+.card-box {
+  width: 100%;
+  max-width: 340px;
+  background: var(--cream);
+  color: var(--ink);
+  border: 3px solid var(--ink);
+  border-radius: 24px;
+  padding: 18px 16px 16px;
+  text-align: center;
+  box-shadow: 6px 6px 0 var(--ink);
+}
+
+.card-cat {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 3px solid var(--ink);
+  background: var(--yellow);
+  margin: 0 auto 8px;
+  display: block;
+}
+
+.card-tag {
+  display: inline-block;
+  font-size: 0.7rem;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  background: #fee2e2;
+  color: #b91c1c;
+  border: 1.5px solid #ef4444;
+  border-radius: 999px;
+  padding: 2px 10px;
+  margin-bottom: 6px;
+}
+
+.card-box h1,
+.card-box h2 {
+  margin: 0 0 6px;
+  font-family: "Noto Serif TC", "Songti TC", serif;
+  font-size: 1.24rem;
+  font-weight: 900;
+  line-height: 1.25;
+}
+
+.card-desc {
+  margin: 0 0 10px;
+  font-size: 0.84rem;
+  line-height: 1.5;
+  color: #463a2c;
+}
+
+.card-tips {
+  list-style: none;
+  margin: 0 0 14px;
+  padding: 8px 10px;
+  background: #f6efe0;
+  border: 1.5px solid #e2d4b7;
+  border-radius: 14px;
+  text-align: left;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: #3f3326;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.play-btn {
+  width: 100%;
+  padding: 12px 16px;
+  border-radius: 16px;
+  border: 3px solid var(--ink);
+  background: linear-gradient(180deg, #ffe24d 0%, #f5b700 100%);
+  color: var(--ink);
+  font-size: 1rem;
+  font-weight: 900;
+  box-shadow: 0 4px 0 var(--ink);
+  transition: transform 0.08s ease;
+}
+
+.play-btn:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--ink);
+}
+
+.over-score {
+  margin: 2px 0 8px;
+  font-size: 1.75rem;
+  font-weight: 900;
+  color: #c2410c;
+  font-variant-numeric: tabular-nums;
+}
+
+.over-stats {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.stat-pill {
+  background: #f3ead7;
+  border: 1.5px solid #d7c7a7;
+  border-radius: 999px;
+  padding: 3px 9px;
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: #3f3326;
+}
+
+.foot-hint {
+  margin: 0;
+  text-align: center;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #d8ccb8;
+}
+
+/* Leaderboard Modal & Shared List Styles */
+.lb-modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(12, 10, 8, 0.76);
+  display: none;
+  place-items: center;
+  padding: 18px;
+  z-index: 40;
+}
+
+.lb-modal.is-open {
+  display: grid;
+}
+
+.lb-card {
+  width: 100%;
+  max-width: 360px;
+  background: var(--cream);
+  color: var(--ink);
+  border: 3px solid var(--ink);
+  border-radius: 24px;
+  padding: 18px 16px;
+  text-align: center;
+  box-shadow: 6px 6px 0 var(--ink);
+}
+
+.lb-card h2 {
+  margin: 0 0 4px;
+  font-family: "Noto Serif TC", "Songti TC", serif;
+  font-size: 1.2rem;
+  font-weight: 900;
+}
+
+.lb-sub {
+  margin: 0 0 12px;
+  font-size: 0.78rem;
+  color: #5c4d3c;
+}
+
+.lb-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-align: left;
+}
+
+.lb-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #f5eedf;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  padding: 6px 10px;
+  font-size: 0.82rem;
+  font-weight: 800;
+}
+
+.lb-rank {
+  font-size: 1rem;
+  flex: none;
+}
+
+.lb-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lb-note {
+  font-size: 0.7rem;
+  color: #6b5b48;
+  font-weight: 700;
+}
+
+.lb-score {
+  color: #b45309;
+  font-variant-numeric: tabular-nums;
+  flex: none;
+}
+
+.lb-empty {
+  margin: 8px 0;
+  font-size: 0.82rem;
+  color: #6b5b48;
+}
+
+.lb-inline-wrap {
+  margin-top: 8px;
+}
+
+.lb-submit-box {
+  margin: 8px 0;
+  padding: 10px;
+  border-radius: 14px;
+  background: #fff3c4;
+  border: 2px solid var(--ink);
+}
+
+.lb-submit-title {
+  margin: 0 0 8px;
+  font-size: 0.78rem;
+  font-weight: 900;
+  color: var(--ink);
+}
+
+.lb-form {
+  display: flex;
+  gap: 6px;
+}
+
+.lb-input {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 10px;
+  border-radius: 10px;
+  border: 2px solid var(--ink);
+  background: #fff;
+  color: var(--ink);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.lb-msg {
+  margin: 6px 0 0;
+  font-size: 0.76rem;
+  font-weight: 800;
+  color: #15803d;
+}

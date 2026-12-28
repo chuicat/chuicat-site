@@ -4,7 +4,7 @@
    this Worker; only /api/leaderboard requests run here.
    ========================================================================== */
 
-const ALLOWED_GAMES = new Set(['xmas-match', 'coin-pusher']);
+const ALLOWED_GAMES = new Set(['xmas-match', 'coin-pusher', 'market-rush']);
 const MAX_SCORE = 999999;
 const TOP_LIMIT = 3;
 

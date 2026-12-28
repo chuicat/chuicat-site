@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="zh-Hant-HK">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <meta name="darkreader-lock">
+  <meta name="theme-color" content="#1e1510">
+  <title>🐾 《奶黃包街市大進擊》· ChuiCat 隨貓隨影</title>
+  <meta name="description" content="像素立體香港街市跑酷射擊！左右滑動帶領奶黃包貓隊穿過 +6 / ×2 霓虹傳送門，狂射魚骨擊退街市老鼠兵！chuicat.com">
+  <link rel="icon" type="image/png" href="../../assets/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <a class="pill-btn" href="../../#games">← ChuiCat</a>
+      <div class="topbar-tools">
+        <button type="button" class="pill-btn pill-btn--gold" id="openLbBtn">🏆 前3名</button>
+        <button type="button" class="pill-btn pill-btn--dark" id="restartBtn" aria-label="重開一局" title="重開一局">↻</button>
+        <button type="button" class="pill-btn icon-btn" id="soundBtn" aria-label="開關音效" title="開關音效">🔊</button>
+      </div>
+    </header>
+
+    <button type="button" class="champ-bar" id="champBar" aria-label="查看全網前 3 名排行榜">
+      <span class="champ-left">👑 <span id="champText">全網最高：載入中...</span></span>
+      <span class="champ-more">前 3 名 ›</span>
+    </button>
+
+    <section class="viewport-frame" id="viewportFrame" aria-label="奶黃包街市大進擊遊戲畫面">
+      <canvas id="gameCanvas" aria-label="立體像素香港街市跑酷遊戲"></canvas>
+
+      <!-- In-Game Floating Arcade HUD (matching voxel HK market style) -->
+      <div class="hud-overlay" aria-label="生命、進度與魚骨武器狀態">
+        <div class="hud-pill hud-hearts" id="heartsEl" aria-label="生命值">❤️❤️❤️</div>
+
+        <div class="hud-pill hud-progress" aria-label="街道進度">
+          <span class="hud-cat-ico" aria-hidden="true">🐱</span>
+          <div class="prog-track">
+            <div class="prog-fill" id="stageFill"></div>
+          </div>
+          <span class="hud-paw-ico" aria-hidden="true">🐾</span>
+        </div>
+
+        <div class="hud-pill hud-weapon" id="weaponEl" aria-label="魚骨等級">🦴 Lv.1</div>
+      </div>
+
+      <!-- Live Score & Squad Counter Strip -->
+      <div class="sub-hud" aria-label="分數與貓隊人數">
+        <span class="sub-chip" id="stageBadge">🏮 第 1 街</span>
+        <span class="sub-chip sub-chip--cats" id="squadChip">🐱 ×1</span>
+        <span class="sub-chip sub-chip--score" id="scoreChip">0 分</span>
+      </div>
+
+      <!-- Start Screen Overlay -->
+      <div class="overlay-card is-open" id="startOverlay" role="dialog" aria-modal="true">
+        <div class="card-box">
+          <picture>
+            <source srcset="../../assets/nai-wong-bao.webp" type="image/webp">
+            <img class="card-cat" src="../../assets/nai-wong-bao.jpg" alt="奶黃包" width="76" height="76">
+          </picture>
+          <span class="card-tag">香港街市 · 立體像素跑酷</span>
+          <h1>🐾 奶黃包街市大進擊</h1>
+          <p class="card-desc">左右滑動帶領奶黃包貓隊衝過 <strong>+6 / ×2 霓虹傳送門</strong>，自動連射魚骨擊退街市老鼠兵同大老鼠王！</p>
+          <ul class="card-tips">
+            <li>🩷 粉紅／藍光門：壯大奶黃包貓隊、升級魚骨散射</li>
+            <li>🎯 射擊紅色減數門可以幫佢「由負變正」！</li>
+            <li>🐭 擊退街道盡頭嘅大老鼠王即補血兼過關</li>
+          </ul>
+          <button type="button" class="play-btn" id="startBtn">🐾 即刻出發巡街市！</button>
+        </div>
+      </div>
+
+      <!-- Game Over Overlay -->
+      <div class="overlay-card" id="gameOverOverlay" role="dialog" aria-modal="true" aria-hidden="true">
+        <div class="card-box">
+          <picture>
+            <source srcset="../../assets/nai-wong-bao.webp" type="image/webp">
+            <img class="card-cat" src="../../assets/nai-wong-bao.jpg" alt="奶黃包" width="72" height="72">
+          </picture>
+          <h2 id="overTitle">巡完街市啦！🐾</h2>
+          <p class="over-score" id="overScore">0 分</p>
+          <div class="over-stats" id="overStats"></div>
+
+          <div class="lb-submit-box" id="lbSubmitBox" hidden>
+            <p class="lb-submit-title" id="lbSubmitTitle">🏆 恭喜打入全網前 3 名！輸入暱稱登榜：</p>
+            <form class="lb-form" id="lbSubmitForm">
+              <input type="text" id="lbNameInput" class="lb-input" maxlength="12" placeholder="輸入你嘅暱稱（最多12字）" required>
+              <button type="submit" class="pill-btn pill-btn--gold" id="lbSubmitBtn">登榜</button>
+            </form>
+            <p class="lb-msg" id="lbSubmitMsg" aria-live="polite"></p>
+          </div>
+
+          <div id="overTop3Wrap" class="lb-inline-wrap"></div>
+
+          <button type="button" class="play-btn" id="retryBtn" style="margin-top:10px">↻ 再帶奶黃包衝一次！</button>
+        </div>
+      </div>
+    </section>
+
+    <p class="foot-hint">👆 手指喺畫面左右拖曳控制奶黃包隊伍（電腦可用 ← → 方向鍵）</p>
+  </main>
+
+  <!-- Top-3 Leaderboard Modal -->
+  <div class="lb-modal" id="leaderboardModal" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="lb-card">
+      <picture>
+        <source srcset="../../assets/nai-wong-bao.webp" type="image/webp">
+        <img class="card-cat" src="../../assets/nai-wong-bao.jpg" alt="奶黃包" width="68" height="68">
+      </picture>
+      <h2>🏆 街市大進擊 · 前 3 名</h2>
+      <p class="lb-sub">全網最高分前 3 名街市守護貓</p>
+      <div id="lbModalBody"></div>
+      <button type="button" class="pill-btn pill-btn--dark" id="closeLbBtn" style="margin-top:12px">關閉</button>
+    </div>
+  </div>
+
+  <script src="../shared/leaderboard.js" defer></script>
+  <script src="game.js" defer></script>
+</body>
+</html>
