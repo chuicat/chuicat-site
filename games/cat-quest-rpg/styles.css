@@ -79,29 +79,44 @@ body {
   min-height: 32px;
 }
 
-.loc-tag {
-  display: inline-flex;
+.top-left {
+  display: flex;
   align-items: center;
   gap: 5px;
-  padding: 4px 10px;
+  min-width: 0;
+}
+
+.loc-tag,
+.gold-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
   border-radius: 6px;
   background: var(--dq-bg);
   border: 2px solid var(--dq-white);
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   font-weight: 900;
   color: var(--dq-gold);
-  letter-spacing: 0.04em;
+  letter-spacing: 0.02em;
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.gold-tag {
+  color: #fde68a;
+  border-color: rgba(255, 216, 77, 0.75);
 }
 
 .top-actions {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
+  flex-shrink: 0;
 }
 
 .save-toast {
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   font-weight: 900;
   color: var(--dq-green);
   opacity: 0;
@@ -116,13 +131,13 @@ body {
 }
 
 .mini-btn {
-  width: 32px;
-  height: 32px;
+  width: 31px;
+  height: 31px;
   border-radius: 7px;
   border: 2px solid var(--dq-white);
   background: var(--dq-bg);
   color: var(--dq-white);
-  font-size: 0.92rem;
+  font-size: 0.9rem;
   display: grid;
   place-items: center;
   cursor: pointer;
@@ -140,7 +155,7 @@ body {
   flex: none;
   width: 100%;
   aspect-ratio: 15 / 11;
-  max-height: 44dvh;
+  max-height: 43dvh;
   background: #020306;
   border: 3px solid var(--dq-white);
   border-radius: 10px;
@@ -170,7 +185,7 @@ body {
   min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 7px;
 }
 
 .dq-box {
@@ -182,38 +197,73 @@ body {
     0 3px 0 rgba(0, 0, 0, 0.55);
 }
 
-/* Status Row */
+/* Multi-Hero Party Status Strip */
 .dq-status {
   flex: none;
-  padding: 6px 10px;
+  padding: 5px 6px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.party-slot {
+  background: #0c1220;
+  border: 1.5px solid rgba(255, 255, 255, 0.35);
+  border-radius: 6px;
+  padding: 4px 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.party-slot.is-active {
+  border-color: var(--dq-gold);
+  background: #1c190b;
+  box-shadow: 0 0 8px rgba(255, 216, 77, 0.45);
+}
+
+.party-slot.is-ko {
+  border-color: #991b1b;
+  background: #1c0b0e;
+  opacity: 0.7;
+}
+
+.ps-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-
-.stat-hero {
-  font-size: 0.8rem;
+  gap: 3px;
+  font-size: 0.72rem;
   font-weight: 900;
   color: var(--dq-gold);
+}
+
+.ps-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.stat-cells {
+.ps-lv {
+  color: #e2e8f0;
+  font-size: 0.68rem;
+  flex: none;
+}
+
+.ps-bars {
   display: flex;
   align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-  font-size: 0.78rem;
+  justify-content: space-between;
+  gap: 4px;
+  font-size: 0.68rem;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
 
-.stat-hp strong { color: var(--dq-green); }
-.stat-hp.is-low strong { color: var(--dq-red); }
-.stat-mp strong { color: var(--dq-cyan); }
-.stat-gold strong { color: var(--dq-gold); }
+.ps-hp { color: var(--dq-green); }
+.ps-hp.is-low { color: var(--dq-red); }
+.ps-mp { color: var(--dq-cyan); }
 
 /* Typewriter Message Box */
 .dq-msg {

@@ -20,7 +20,10 @@
     <main class="rpg-device" id="rpgDevice">
       <!-- Top Retro System Strip (Safe-Area Aware) -->
       <header class="top-strip">
-        <div class="loc-tag" id="locTag">🏰 標題畫面</div>
+        <div class="top-left">
+          <div class="loc-tag" id="locTag">🏰 標題畫面</div>
+          <div class="gold-tag" id="goldTag">💰 <strong id="statGold">30</strong>G</div>
+        </div>
         <div class="top-actions">
           <span class="save-toast" id="saveToast" aria-live="polite">💾 已存檔</span>
           <button type="button" class="mini-btn" id="titleBtn" aria-label="返回標題" title="返回標題">🏠</button>
@@ -35,16 +38,8 @@
 
       <!-- Lower Half: Classic Dragon Quest Black-Box Double-White-Border UI -->
       <section class="dq-lower">
-        <!-- Status Bar -->
-        <div class="dq-box dq-status" id="statusBar" aria-label="角色狀態">
-          <div class="stat-hero" id="statHero">⚔ 奶黃包</div>
-          <div class="stat-cells">
-            <span class="stat-cell">LV <strong id="statLv">1</strong></span>
-            <span class="stat-cell stat-hp">HP <strong id="statHp">28/28</strong></span>
-            <span class="stat-cell stat-mp">MP <strong id="statMp">12/12</strong></span>
-            <span class="stat-cell stat-gold">G <strong id="statGold">25</strong></span>
-          </div>
-        </div>
+        <!-- Classic Multi-Hero Party Status Strip -->
+        <div class="dq-box dq-status" id="statusBar" aria-label="隊伍狀態"></div>
 
         <!-- Classic Message Box (Tap to Advance) -->
         <div class="dq-box dq-msg" id="msgBox" role="button" tabindex="0" aria-live="polite" aria-label="對話與戰鬥訊息">
