@@ -7,11 +7,11 @@
   --baize: #176c2a;
   --baize-dark: #10501e;
   --baize-deep: #0b3a15;
-  --tile-ivory: #f5efe0;
-  --tile-ivory-shade: #d5c8ad;
-  --tile-amber: #d46a20;
-  --tile-amber-hi: #f7be7c;
-  --tile-amber-dark: #8e3a0c;
+  --tile-ivory: #ffffff;
+  --tile-ivory-shade: #d2dcd6;
+  --tile-amber: #0e9f4c;
+  --tile-amber-hi: #34d375;
+  --tile-amber-dark: #066b32;
   --gold: #ffd400;
   --gold-deep: #d48900;
   --cream: #fff9ec;
@@ -333,9 +333,9 @@ button {
 .opp-tile-back {
   width: 17px;
   height: 24px;
-  border-radius: 3px 3px 2px 2px;
-  background: linear-gradient(180deg, var(--tile-amber-hi) 0%, var(--tile-amber) 24%, var(--tile-amber-dark) 100%);
-  border: 1px solid #4a1e06;
+  border-radius: 4px 4px 2px 2px;
+  background: linear-gradient(180deg, var(--tile-amber-hi) 0%, var(--tile-amber) 32%, var(--tile-amber-dark) 100%);
+  border: 1px solid #043d1d;
   box-shadow: 1px 3px 0 #071d0c;
   position: relative;
 }
@@ -348,7 +348,7 @@ button {
   right: 2px;
   height: 3px;
   border-radius: 1px;
-  background: rgba(255, 240, 210, 0.65);
+  background: rgba(215, 255, 232, 0.58);
 }
 
 /* Row 2: Dead Wall (寶牌山) + Opponent River */
@@ -389,9 +389,9 @@ button {
 .dw-back {
   width: 18px;
   height: 13px;
-  border-radius: 2px;
-  background: linear-gradient(180deg, var(--tile-amber-hi) 0%, var(--tile-amber) 45%, #f0e4cc 52%, var(--tile-ivory-shade) 100%);
-  border: 1px solid #3a1905;
+  border-radius: 3px;
+  background: linear-gradient(180deg, var(--tile-amber-hi) 0%, var(--tile-amber) 48%, #ffffff 55%, var(--tile-ivory-shade) 100%);
+  border: 1px solid #043d1d;
   box-shadow: 0 2px 0 #061b0b;
 }
 
@@ -582,7 +582,7 @@ button {
 }
 
 /* ==========================================================================
-   3D Retro Caramel-Backed Ivory Mahjong Tiles!
+   3D Traditional Hong Kong Milky-White Jade-Backed Mahjong Tiles!
    ========================================================================== */
 .mj-tile {
   position: relative;
@@ -590,13 +590,14 @@ button {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(180deg, #fbf7ec 0%, var(--tile-ivory) 72%, #e6dcc6 100%);
-  border: 1.5px solid #352312;
+  background: linear-gradient(180deg, #ffffff 0%, #fafcfa 68%, #e8efeb 100%);
+  border: 1.5px solid #9db3a6;
   border-top: 5px solid var(--tile-amber);
   border-bottom: 3px solid var(--tile-ivory-shade);
-  border-radius: 5px;
+  border-radius: 6px;
   box-shadow:
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.85),
+    inset 0 2px 1.5px rgba(255, 255, 255, 0.96),
+    inset 0 -1.5px 2px rgba(10, 45, 24, 0.1),
     1.5px 3px 0 rgba(4, 24, 9, 0.72);
   color: var(--ink);
   user-select: none;

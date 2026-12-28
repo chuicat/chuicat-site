@@ -426,86 +426,144 @@
     return 31 + ((indId - 31 + 1) % 3); // Red->Green->White->Red
   }
 
+  // Traditional Hong Kong hand-carved tile colors (matching classic jade-back set!)
+  var HK_BLUE = '#0c46b8';
+  var HK_RED = '#c9121a';
+  var HK_GREEN = '#0b8a3e';
+  var HK_FONT = 'Kaiti TC, STKaiti, LXGW WenKai TC, DFKai-SB, BiauKai, Noto Serif TC, serif';
+
   var PIN_LAYOUTS = {
-    1: [[20, 27, 10.5, '#dc2626']],
-    2: [[20, 15, 6.2, '#1d4ed8'], [20, 39, 6.2, '#15803d']],
-    3: [[11, 13, 5.2, '#1d4ed8'], [20, 27, 5.2, '#dc2626'], [29, 41, 5.2, '#15803d']],
-    4: [[12, 15, 5.5, '#1d4ed8'], [28, 15, 5.5, '#15803d'], [12, 39, 5.5, '#15803d'], [28, 39, 5.5, '#1d4ed8']],
-    5: [[11, 14, 5.0, '#1d4ed8'], [29, 14, 5.0, '#15803d'], [20, 27, 5.2, '#dc2626'], [11, 40, 5.0, '#15803d'], [29, 40, 5.0, '#1d4ed8']],
-    6: [[12, 12, 4.9, '#15803d'], [28, 12, 4.9, '#15803d'], [12, 28, 4.9, '#dc2626'], [28, 28, 4.9, '#dc2626'], [12, 41, 4.9, '#dc2626'], [28, 41, 4.9, '#dc2626']],
-    7: [[10, 10, 4.2, '#15803d'], [20, 14, 4.2, '#15803d'], [30, 18, 4.2, '#15803d'], [12, 30, 4.6, '#dc2626'], [28, 30, 4.6, '#dc2626'], [12, 42, 4.6, '#dc2626'], [28, 42, 4.6, '#dc2626']],
-    8: [[12, 10, 4.3, '#1d4ed8'], [28, 10, 4.3, '#1d4ed8'], [12, 21, 4.3, '#1d4ed8'], [28, 21, 4.3, '#1d4ed8'], [12, 33, 4.3, '#1d4ed8'], [28, 33, 4.3, '#1d4ed8'], [12, 44, 4.3, '#1d4ed8'], [28, 44, 4.3, '#1d4ed8']],
-    9: [[10, 11, 4.4, '#15803d'], [20, 11, 4.4, '#15803d'], [30, 11, 4.4, '#15803d'], [10, 27, 4.4, '#dc2626'], [20, 27, 4.4, '#dc2626'], [30, 27, 4.4, '#dc2626'], [10, 43, 4.4, '#1d4ed8'], [20, 43, 4.4, '#1d4ed8'], [30, 43, 4.4, '#1d4ed8']],
+    2: [[20, 15, 6.4, HK_BLUE], [20, 39, 6.4, HK_GREEN]],
+    3: [[11, 13, 5.2, HK_GREEN], [20, 27, 5.2, HK_RED], [29, 41, 5.2, HK_BLUE]],
+    4: [[12, 15, 5.6, HK_GREEN], [28, 15, 5.6, HK_BLUE], [12, 39, 5.6, HK_BLUE], [28, 39, 5.6, HK_GREEN]],
+    5: [[11, 14, 5.0, HK_GREEN], [29, 14, 5.0, HK_BLUE], [20, 27, 5.2, HK_RED], [11, 40, 5.0, HK_BLUE], [29, 40, 5.0, HK_GREEN]],
+    6: [[12, 12, 5.0, HK_GREEN], [28, 12, 5.0, HK_GREEN], [12, 29, 5.0, HK_RED], [28, 29, 5.0, HK_RED], [12, 42, 5.0, HK_RED], [28, 42, 5.0, HK_RED]],
+    7: [[10, 10, 4.3, HK_GREEN], [20, 14.5, 4.3, HK_GREEN], [30, 19, 4.3, HK_GREEN], [12, 31, 4.7, HK_RED], [28, 31, 4.7, HK_RED], [12, 43, 4.7, HK_RED], [28, 43, 4.7, HK_RED]],
+    8: [[12, 10, 4.4, HK_BLUE], [28, 10, 4.4, HK_BLUE], [12, 21, 4.4, HK_BLUE], [28, 21, 4.4, HK_BLUE], [12, 33, 4.4, HK_BLUE], [28, 33, 4.4, HK_BLUE], [12, 44, 4.4, HK_BLUE], [28, 44, 4.4, HK_BLUE]],
+    9: [[10, 11, 4.4, HK_GREEN], [20, 11, 4.4, HK_GREEN], [30, 11, 4.4, HK_GREEN], [10, 27, 4.4, HK_RED], [20, 27, 4.4, HK_RED], [30, 27, 4.4, HK_RED], [10, 43, 4.4, HK_BLUE], [20, 43, 4.4, HK_BLUE], [30, 43, 4.4, HK_BLUE]],
   };
 
   var SOU_LAYOUTS = {
-    2: [[20, 15, '#15803d'], [20, 39, '#1d4ed8']],
-    3: [[20, 14, '#1d4ed8'], [12, 38, '#15803d'], [28, 38, '#15803d']],
-    4: [[12, 15, '#1d4ed8'], [28, 15, '#15803d'], [12, 39, '#15803d'], [28, 39, '#1d4ed8']],
-    5: [[10, 15, '#15803d'], [30, 15, '#1d4ed8'], [20, 27, '#dc2626'], [10, 39, '#1d4ed8'], [30, 39, '#15803d']],
-    6: [[10, 15, '#15803d'], [20, 15, '#15803d'], [30, 15, '#15803d'], [10, 39, '#1d4ed8'], [20, 39, '#1d4ed8'], [30, 39, '#1d4ed8']],
-    7: [[20, 10, '#dc2626'], [10, 25, '#15803d'], [20, 25, '#1d4ed8'], [30, 25, '#15803d'], [10, 41, '#15803d'], [20, 41, '#1d4ed8'], [30, 41, '#15803d']],
-    8: [[10, 11, '#15803d'], [20, 11, '#15803d'], [30, 11, '#15803d'], [14, 27, '#dc2626'], [26, 27, '#dc2626'], [10, 43, '#1d4ed8'], [20, 43, '#1d4ed8'], [30, 43, '#1d4ed8']],
-    9: [[10, 11, '#15803d'], [20, 11, '#dc2626'], [30, 11, '#15803d'], [10, 27, '#15803d'], [20, 27, '#dc2626'], [30, 27, '#15803d'], [10, 43, '#1d4ed8'], [20, 43, '#dc2626'], [30, 43, '#1d4ed8']],
+    2: [[20, 15, HK_GREEN], [20, 39, HK_GREEN]],
+    3: [[20, 14, HK_GREEN], [12, 38, HK_GREEN], [28, 38, HK_GREEN]],
+    4: [[12, 15, HK_GREEN], [28, 15, HK_GREEN], [12, 39, HK_GREEN], [28, 39, HK_GREEN]],
+    5: [[10, 15, HK_GREEN], [30, 15, HK_GREEN], [20, 27, HK_RED], [10, 39, HK_GREEN], [30, 39, HK_GREEN]],
+    6: [[10, 15, HK_GREEN], [20, 15, HK_GREEN], [30, 15, HK_GREEN], [10, 39, HK_GREEN], [20, 39, HK_GREEN], [30, 39, HK_GREEN]],
+    7: [[20, 10, HK_RED], [10, 26, HK_BLUE], [20, 26, HK_GREEN], [30, 26, HK_BLUE], [10, 42, HK_BLUE], [20, 42, HK_GREEN], [30, 42, HK_BLUE]],
+    9: [[10, 11, HK_GREEN], [20, 11, HK_RED], [30, 11, HK_GREEN], [10, 27, HK_GREEN], [20, 27, HK_RED], [30, 27, HK_GREEN], [10, 43, HK_GREEN], [20, 43, HK_RED], [30, 43, HK_GREEN]],
   };
 
+  function drawCarvedPin(cx, cy, r, col) {
+    return '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="' + col + '"/>' +
+      '<circle cx="' + cx + '" cy="' + cy + '" r="' + (r * 0.72).toFixed(2) + '" fill="none" stroke="#ffffff" stroke-width="' + Math.max(0.85, r * 0.16).toFixed(2) + '"/>' +
+      '<circle cx="' + cx + '" cy="' + cy + '" r="' + (r * 0.44).toFixed(2) + '" fill="none" stroke="#ffffff" stroke-width="' + Math.max(0.75, r * 0.14).toFixed(2) + '" stroke-dasharray="' + (r * 0.42).toFixed(2) + ' ' + (r * 0.28).toFixed(2) + '"/>' +
+      '<circle cx="' + cx + '" cy="' + cy + '" r="' + Math.max(0.9, r * 0.16).toFixed(2) + '" fill="#ffffff"/>';
+  }
+
+  function drawBambooStalk(cx, cy, h, col) {
+    var top = cy - h / 2;
+    var seg = h / 3;
+    var w = h >= 13 ? 4.8 : 4.2;
+    var hw = w / 2;
+    return '<g>' +
+      '<rect x="' + (cx - hw).toFixed(1) + '" y="' + top.toFixed(1) + '" width="' + w.toFixed(1) + '" height="' + (seg + 0.6).toFixed(1) + '" rx="2.1" fill="' + col + '"/>' +
+      '<rect x="' + (cx - hw * 0.88).toFixed(1) + '" y="' + (top + seg - 0.3).toFixed(1) + '" width="' + (w * 0.88).toFixed(1) + '" height="' + (seg + 0.6).toFixed(1) + '" rx="1.8" fill="' + col + '"/>' +
+      '<rect x="' + (cx - hw).toFixed(1) + '" y="' + (top + seg * 2 - 0.6).toFixed(1) + '" width="' + w.toFixed(1) + '" height="' + (seg + 0.6).toFixed(1) + '" rx="2.1" fill="' + col + '"/>' +
+      '<line x1="' + cx + '" y1="' + (top + 1.4).toFixed(1) + '" x2="' + cx + '" y2="' + (top + h - 1.4).toFixed(1) + '" stroke="#ffffff" stroke-width="1.05" stroke-linecap="round"/>' +
+      '<line x1="' + (cx - hw * 0.72).toFixed(1) + '" y1="' + (top + seg).toFixed(1) + '" x2="' + (cx + hw * 0.72).toFixed(1) + '" y2="' + (top + seg).toFixed(1) + '" stroke="#ffffff" stroke-width="0.9"/>' +
+      '<line x1="' + (cx - hw * 0.72).toFixed(1) + '" y1="' + (top + seg * 2).toFixed(1) + '" x2="' + (cx + hw * 0.72).toFixed(1) + '" y2="' + (top + seg * 2).toFixed(1) + '" stroke="#ffffff" stroke-width="0.9"/>' +
+      '</g>';
+  }
+
   function renderTileSvg(id) {
-    // 萬子 (0..8)
+    // 萬子 (0..8) — Classic HK Cobalt Blue Numeral + Vermilion Red 萬
     if (id < 9) {
       return '<svg viewBox="0 0 40 54" aria-hidden="true">' +
-        '<text x="20" y="22" text-anchor="middle" font-family="Noto Serif TC, Songti TC, serif" font-weight="900" font-size="18" fill="#181410">' + CN_NUMS[id] + '</text>' +
-        '<text x="20" y="46" text-anchor="middle" font-family="Noto Serif TC, Songti TC, serif" font-weight="900" font-size="20" fill="#c81e1e">萬</text>' +
+        '<text x="20" y="23" text-anchor="middle" font-family="' + HK_FONT + '" font-weight="900" font-size="19" fill="' + HK_BLUE + '">' + CN_NUMS[id] + '</text>' +
+        '<text x="20" y="46.5" text-anchor="middle" font-family="' + HK_FONT + '" font-weight="900" font-size="21" fill="' + HK_RED + '">萬</text>' +
         '</svg>';
     }
-    // 筒子 (9..17)
+    // 筒子 (9..17) — Traditional Carved Concentric Flower Circles
     if (id < 18) {
       var n = id - 8;
+      if (n === 1) {
+        // Ornate 1-Pin Flower Medallion (大餅) matching classic HK set!
+        var petals = '';
+        for (var a = 0; a < 8; a++) {
+          var rad = (a * Math.PI) / 4;
+          var px = (20 + Math.cos(rad) * 8.2).toFixed(1);
+          var py = (27 + Math.sin(rad) * 8.2).toFixed(1);
+          petals += '<circle cx="' + px + '" cy="' + py + '" r="2.2" fill="' + HK_GREEN + '" stroke="#ffffff" stroke-width="0.8"/>';
+        }
+        return '<svg viewBox="0 0 40 54" aria-hidden="true">' +
+          '<circle cx="20" cy="27" r="13.2" fill="none" stroke="' + HK_BLUE + '" stroke-width="2.4"/>' +
+          '<circle cx="20" cy="27" r="10.8" fill="none" stroke="' + HK_GREEN + '" stroke-width="1.3" stroke-dasharray="3.2 1.8"/>' +
+          petals +
+          '<circle cx="20" cy="27" r="5.6" fill="' + HK_RED + '"/>' +
+          '<circle cx="20" cy="27" r="3.4" fill="none" stroke="#ffffff" stroke-width="1.1"/>' +
+          '<circle cx="20" cy="27" r="1.4" fill="#ffffff"/>' +
+          '</svg>';
+      }
       var pts = PIN_LAYOUTS[n];
       var out = '<svg viewBox="0 0 40 54" aria-hidden="true">';
       for (var i = 0; i < pts.length; i++) {
-        var p = pts[i];
-        out += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="' + p[2] + '" fill="' + p[3] + '" stroke="#1a1410" stroke-width="1.2"/>' +
-          '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="' + (p[2] * 0.48) + '" fill="none" stroke="#fff8e7" stroke-width="1.2"/>' +
-          '<circle cx="' + (p[0] - p[2] * 0.25) + '" cy="' + (p[1] - p[2] * 0.25) + '" r="' + Math.max(1, p[2] * 0.18) + '" fill="#ffffff"/>';
+        out += drawCarvedPin(pts[i][0], pts[i][1], pts[i][2], pts[i][3]);
       }
       return out + '</svg>';
     }
-    // 索子 (18..26)
+    // 索子 (18..26) — Traditional Carved Segmented Bamboo
     if (id < 27) {
       var sn = id - 17;
       if (sn === 1) {
-        // Classic 1-Sou Sparrow/Peacock Bird Emblem!
+        // Traditional HK 1-Sou Sparrow Perched on Branch (么雞)!
         return '<svg viewBox="0 0 40 54" aria-hidden="true">' +
-          '<circle cx="20" cy="14" r="6" fill="#15803d" stroke="#14120d" stroke-width="1.3"/>' +
-          '<polygon points="25,12 31,14 25,16" fill="#f59e0b"/>' +
-          '<circle cx="21.5" cy="12.5" r="1.4" fill="#fff"/>' +
-          '<ellipse cx="20" cy="30" rx="9" ry="11" fill="#16a34a" stroke="#14120d" stroke-width="1.3"/>' +
-          '<ellipse cx="20" cy="30" rx="4.5" ry="6" fill="#dc2626"/>' +
-          '<path d="M13 41 L20 48 L27 41 Z" fill="#1d4ed8" stroke="#14120d" stroke-width="1.1"/>' +
+          '<path d="M9 44 Q20 40 31 46" fill="none" stroke="#4b2c15" stroke-width="2.2" stroke-linecap="round"/>' +
+          '<path d="M21 31 L33 11 L35 14 L24 34 Z" fill="' + HK_GREEN + '"/>' +
+          '<path d="M22 33 L35 17 L36 20 L24 36 Z" fill="' + HK_GREEN + '" opacity="0.9"/>' +
+          '<ellipse cx="18" cy="30" rx="7.2" ry="8.5" transform="rotate(-18 18 30)" fill="' + HK_BLUE + '"/>' +
+          '<ellipse cx="16.5" cy="31" rx="4.2" ry="5.5" transform="rotate(-18 16.5 31)" fill="#93c5fd"/>' +
+          '<path d="M13 24 C17 24 22 28 21 34 C17 34 13 30 13 24 Z" fill="' + HK_GREEN + '"/>' +
+          '<circle cx="15" cy="18" r="5" fill="' + HK_GREEN + '"/>' +
+          '<path d="M13 13 Q16 10 19 13" fill="none" stroke="' + HK_RED + '" stroke-width="2.2" stroke-linecap="round"/>' +
+          '<polygon points="10.5,17 5.5,19 10.5,20.5" fill="' + HK_RED + '"/>' +
+          '<circle cx="13.5" cy="17.2" r="1.2" fill="#ffffff"/>' +
+          '<line x1="17" y1="38" x2="16" y2="43" stroke="' + HK_RED + '" stroke-width="1.5" stroke-linecap="round"/>' +
+          '<line x1="21" y1="38" x2="21.5" y2="43" stroke="' + HK_RED + '" stroke-width="1.5" stroke-linecap="round"/>' +
+          '</svg>';
+      }
+      if (sn === 8) {
+        // Iconic Traditional HK Zigzag W + M Emerald Green 8-Sou (八索)!
+        return '<svg viewBox="0 0 40 54" aria-hidden="true">' +
+          '<polyline points="8,9 14,23 20,12 26,23 32,9" fill="none" stroke="' + HK_GREEN + '" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>' +
+          '<polyline points="8,9 14,23 20,12 26,23 32,9" fill="none" stroke="#ffffff" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"/>' +
+          '<polyline points="8,45 14,31 20,42 26,31 32,45" fill="none" stroke="' + HK_GREEN + '" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>' +
+          '<polyline points="8,45 14,31 20,42 26,31 32,45" fill="none" stroke="#ffffff" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"/>' +
           '</svg>';
       }
       var stalks = SOU_LAYOUTS[sn];
       var sout = '<svg viewBox="0 0 40 54" aria-hidden="true">';
-      var h = sn >= 7 ? 11 : 14;
+      var h = sn >= 7 ? 12.2 : 16;
       for (var k = 0; k < stalks.length; k++) {
-        var st = stalks[k];
-        sout += '<rect x="' + (st[0] - 2.6) + '" y="' + (st[1] - h / 2) + '" width="5.2" height="' + h + '" rx="2.4" fill="' + st[2] + '" stroke="#14120d" stroke-width="1"/>' +
-          '<line x1="' + (st[0] - 2.2) + '" y1="' + st[1] + '" x2="' + (st[0] + 2.2) + '" y2="' + st[1] + '" stroke="#fff8e7" stroke-width="1.3"/>';
+        sout += drawBambooStalk(stalks[k][0], stalks[k][1], h, stalks[k][2]);
       }
       return sout + '</svg>';
     }
-    // 字牌 (27..33)
+    // 字牌 (27..33) — Traditional HK Cobalt Blue Winds, Crimson 中, Emerald 發, Ornate Blue Frame 白板
     var hIdx = id - 27;
     if (hIdx === 6) {
-      // 白板 (Crisp Blue Frame)
+      // Ornate Traditional HK Blue Frame 白板!
       return '<svg viewBox="0 0 40 54" aria-hidden="true">' +
-        '<rect x="7" y="9" width="26" height="36" rx="3" fill="none" stroke="#1d4ed8" stroke-width="3.2"/>' +
-        '<rect x="11" y="13" width="18" height="28" rx="1.5" fill="none" stroke="#60a5fa" stroke-width="1.2"/>' +
+        '<rect x="6.5" y="7.5" width="27" height="39" rx="3.2" fill="none" stroke="' + HK_BLUE + '" stroke-width="2.6"/>' +
+        '<path d="M12.5 11 H27.5 L30 13.5 V40.5 L27.5 43 H12.5 L10 40.5 V13.5 Z" fill="none" stroke="' + HK_BLUE + '" stroke-width="1.35"/>' +
+        '<circle cx="10.2" cy="11.2" r="1.1" fill="' + HK_BLUE + '"/>' +
+        '<circle cx="29.8" cy="11.2" r="1.1" fill="' + HK_BLUE + '"/>' +
+        '<circle cx="10.2" cy="42.8" r="1.1" fill="' + HK_BLUE + '"/>' +
+        '<circle cx="29.8" cy="42.8" r="1.1" fill="' + HK_BLUE + '"/>' +
         '</svg>';
     }
-    var fill = hIdx === 4 ? '#c81e1e' : (hIdx === 5 ? '#15803d' : '#181410');
+    var fill = hIdx === 4 ? HK_RED : (hIdx === 5 ? HK_GREEN : HK_BLUE);
     return '<svg viewBox="0 0 40 54" aria-hidden="true">' +
-      '<text x="20" y="36" text-anchor="middle" font-family="Noto Serif TC, Songti TC, serif" font-weight="900" font-size="27" fill="' + fill + '">' + HONOR_CHARS[hIdx] + '</text>' +
+      '<text x="20" y="37" text-anchor="middle" font-family="' + HK_FONT + '" font-weight="900" font-size="29" fill="' + fill + '">' + HONOR_CHARS[hIdx] + '</text>' +
       '</svg>';
   }
 
