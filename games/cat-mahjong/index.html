@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="zh-Hant-HK">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="color-scheme" content="dark">
+  <meta name="darkreader-lock">
+  <meta name="theme-color" content="#0d4a1b">
+  <title>🀄 貓咪麻雀學園 · ChuiCat 隨貓隨影</title>
+  <meta name="description" content="懷舊街機風格 1v1 麻雀對戰！贏夠每關目標分數（1,000 至 10,000 分）即解鎖 10 位貓咪對手寫真。">
+  <link rel="icon" type="image/png" href="../../assets/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="app">
+    <!-- Top Arcade Cabinet Bar -->
+    <header class="topbar">
+      <div class="brand-pill">🀄 貓咪麻雀學園</div>
+      <div class="topbar-tools">
+        <button type="button" class="pill-btn pill-btn--gold" id="openAlbumBtn">📸 相簿 <span id="albumCount">0/10</span></button>
+        <button type="button" class="pill-btn" id="openStagesBtn">🏫 1–10關</button>
+        <button type="button" class="pill-btn icon-btn" id="helpBtn" aria-label="玩法說明" title="玩法說明">?</button>
+        <button type="button" class="pill-btn icon-btn" id="soundBtn" aria-label="開關音效" title="開關音效">🔊</button>
+      </div>
+    </header>
+
+    <!-- Cat Opponent Banner (compact retro cabinet header) -->
+    <section class="opp-banner" aria-label="今關對戰貓咪">
+      <div class="opp-avatar-wrap">
+        <div class="opp-avatar" id="oppAvatarBox"></div>
+        <span class="opp-stage-tag" id="oppStageTag">第1關</span>
+      </div>
+      <div class="opp-info">
+        <div class="opp-title-row">
+          <h1 class="opp-name" id="oppName">奶黃包班長</h1>
+          <span class="opp-deck-tag" id="deckTag">萬・筒・字</span>
+        </div>
+        <p class="opp-speech" id="oppSpeech">喵～準備好同我打返鋪麻雀未呀？</p>
+        <div class="goal-bar-row">
+          <div class="goal-track"><div class="goal-fill" id="goalFill"></div></div>
+          <span class="goal-text" id="goalVal">0 / 1,000</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Classic Retro Arcade Green Baize Mahjong Table (inspired by Mahjong Gakuen!) -->
+    <section class="arcade-table" aria-label="街機麻雀對戰枱">
+      <!-- Row 1: Opponent Standing Caramel-Backed Rack + Exposed Melds -->
+      <div class="opp-row">
+        <div class="opp-closed" id="oppClosed" aria-label="對手手牌"></div>
+        <div class="meld-row meld-row--opp" id="oppMelds" aria-label="對手副露"></div>
+      </div>
+
+      <!-- Row 2: Wind Badge + Classic 2-Tier Dead Wall (寶牌山) + Round Wind東 + Opponent Discards -->
+      <div class="mid-upper">
+        <div class="deadwall-zone">
+          <span class="wind-badge wind-badge--sm" title="對手風位">南</span>
+          <div class="deadwall-wrap" aria-label="寶牌指示山">
+            <div class="deadwall-stack" id="deadWall"></div>
+            <span class="deadwall-cap" id="doraHint">寶牌提示</span>
+          </div>
+        </div>
+        <div class="opp-river-zone">
+          <div class="round-wind-row">
+            <span class="status-chip" id="turnChip">輪到你出牌</span>
+            <span class="status-chip status-chip--wall" id="wallChip">餘 70 張</span>
+            <span class="wind-badge wind-badge--lg" id="roundWindBadge" title="場風">東</span>
+          </div>
+          <div class="river river--opp" id="oppRiver" aria-label="對手捨牌"></div>
+        </div>
+      </div>
+
+      <!-- Row 3: Classic Arcade White-Bordered Score Box (CAT / PLAYER / POWER) + Player Discards -->
+      <div class="mid-lower">
+        <div class="arcade-scorebox" aria-label="街機分數與必殺技量表">
+          <div class="sb-line">
+            <span class="sb-key">TARGET:</span>
+            <span class="sb-num sb-num--target" id="sbTarget">1000</span>
+          </div>
+          <div class="sb-line">
+            <span class="sb-key">PLAYER:</span>
+            <span class="sb-num sb-num--player" id="sbPlayer">0</span>
+          </div>
+          <div class="sb-line">
+            <span class="sb-key">CAT   :</span>
+            <span class="sb-num sb-num--cat" id="sbCat">0</span>
+          </div>
+          <div class="sb-line sb-line--power">
+            <span class="sb-key">POWER :</span>
+            <span class="sb-num sb-num--power" id="sbPower">0%</span>
+          </div>
+          <button type="button" class="power-btn" id="powerBtn" disabled>⚡ 必殺換靚牌</button>
+        </div>
+
+        <div class="player-river-zone">
+          <div class="river river--player" id="playerRiver" aria-label="你嘅捨牌"></div>
+          <span class="wind-badge wind-badge--sm wind-badge--self" title="自家風位">東</span>
+        </div>
+      </div>
+
+      <!-- Action Call Prompt Bar (食糊 / 自摸 / 碰 / 槓 / 上 / 過) -->
+      <div class="action-bar" id="actionBar" hidden aria-live="polite"></div>
+
+      <!-- Tenpai / Waiting Tile Helper -->
+      <div class="tenpai-bar" id="tenpaiBar" hidden>
+        <span class="tenpai-tag">🔥 聽牌叫糊</span>
+        <div class="tenpai-tiles" id="tenpaiTiles"></div>
+      </div>
+
+      <!-- Player Exposed Melds -->
+      <div class="player-melds-wrap" id="playerMeldsWrap" hidden>
+        <span class="meld-label">已副露：</span>
+        <div class="meld-row meld-row--player" id="playerMelds"></div>
+      </div>
+
+      <!-- Bottom Player 13+1 Tile Hand with Iconic Retro A–N Keys -->
+      <div class="player-rack-wrap">
+        <div class="player-hand" id="playerHand" aria-label="你嘅麻雀手牌"></div>
+        <p class="rack-hint" id="rackHint">👆 撳一下揀牌，再撳一下打出（電腦可用 A–N 鍵）</p>
+      </div>
+    </section>
+  </main>
+
+  <!-- Round Result Modal (Win / Lose / Draw) -->
+  <div class="modal-backdrop" id="roundModal" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="modal-card">
+      <div class="modal-badge" id="roundBadge">🀄 食糊！</div>
+      <h2 id="roundTitle">自摸大勝！</h2>
+      <div class="win-hand-preview" id="winHandPreview"></div>
+      <ul class="fan-list" id="fanList"></ul>
+      <p class="round-pts" id="roundPts">+1,050 分</p>
+      <p class="round-sub" id="roundSub"></p>
+      <button type="button" class="main-btn" id="roundNextBtn">繼續下一局 →</button>
+    </div>
+  </div>
+
+  <!-- Stage Clear & Cat Photo Reward Modal -->
+  <div class="modal-backdrop" id="unlockModal" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="modal-card modal-card--polaroid">
+      <span class="unlock-ribbon">🎉 過關成功 · 寫真解鎖</span>
+      <h2 id="unlockTitle">贏咗第 1 關！</h2>
+      <figure class="polaroid">
+        <div class="polaroid-frame" id="unlockPhotoFrame"></div>
+        <figcaption class="polaroid-cap" id="unlockCaption"></figcaption>
+      </figure>
+      <p class="unlock-note" id="unlockNote"></p>
+      <div class="modal-actions">
+        <button type="button" class="pill-btn" id="unlockAlbumBtn">📸 睇相簿</button>
+        <button type="button" class="main-btn" id="unlockNextStageBtn">挑戰下一關 →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 10-Stage Cat Photo Album Modal -->
+  <div class="modal-backdrop" id="albumModal" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="modal-card modal-card--wide">
+      <h2>📸 貓咪寫真相簿</h2>
+      <p class="modal-desc">每關贏夠目標分數即獲得對戰貓咪專屬寫真（共 10 關 10 張）</p>
+      <div class="album-grid" id="albumGrid"></div>
+      <div class="album-viewer" id="albumViewer" hidden>
+        <figure class="polaroid">
+          <div class="polaroid-frame" id="viewerPhotoFrame"></div>
+          <figcaption class="polaroid-cap" id="viewerCaption"></figcaption>
+        </figure>
+        <button type="button" class="pill-btn" id="closeViewerBtn" style="margin-top:8px">← 返回相簿</button>
+      </div>
+      <button type="button" class="pill-btn pill-btn--dark" id="closeAlbumBtn" style="margin-top:14px">關閉</button>
+    </div>
+  </div>
+
+  <!-- 10-Stage Selector Modal -->
+  <div class="modal-backdrop" id="stagesModal" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="modal-card modal-card--wide">
+      <h2>🏫 貓咪麻雀學園 · 10 關挑戰</h2>
+      <p class="modal-desc">第 1 關贏夠 1,000 分、第 2 關 2,000 分… 直至第 10 關 10,000 分！</p>
+      <div class="stage-list" id="stageList"></div>
+      <button type="button" class="pill-btn pill-btn--dark" id="closeStagesBtn" style="margin-top:12px">關閉</button>
+    </div>
+  </div>
+
+  <!-- Quick How-to-Play Modal -->
+  <div class="modal-backdrop" id="helpModal" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="modal-card">
+      <h2>🀄 學園麻雀對戰玩法</h2>
+      <ul class="help-list">
+        <li><strong>贏牌規則：</strong>集齊 4 組「刻子（三隻相同）或順子（三隻連號）」＋ 1 對「眼（兩隻相同）」，或「七對子」即可食糊！</li>
+        <li><strong>簡單操控：</strong>撳一下手牌升起揀選，再撳一下打出；可以碰、上、槓、食糊／自摸時會自動彈掣。</li>
+        <li><strong>街機 POWER 必殺技：</strong>每次出牌都會儲氣，儲滿 100% 按「⚡ 必殺換靚牌」即可換走最唔啱用嘅牌、直接摸一張聽牌／組搭靚牌！</li>
+        <li><strong>過關獎貓相：</strong>第 1 關贏夠 1,000 分、第 2 關 2,000 分… 第 10 關 10,000 分，每贏一關就解鎖一張對手貓咪寫真！</li>
+      </ul>
+      <button type="button" class="main-btn" id="closeHelpBtn">明白，開枱！</button>
+    </div>
+  </div>
+
+  <script src="game.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,1165 @@
+/* ==========================================================================
+   🀄 《貓咪麻雀學園》 — 經典街機麻雀學園風格 (Retro Arcade Mahjong Gakuen)
+   ChuiCat.com Pure Static Unlisted Preview
+   ========================================================================== */
+
+:root {
+  --baize: #176c2a;
+  --baize-dark: #10501e;
+  --baize-deep: #0b3a15;
+  --tile-ivory: #f5efe0;
+  --tile-ivory-shade: #d5c8ad;
+  --tile-amber: #d46a20;
+  --tile-amber-hi: #f7be7c;
+  --tile-amber-dark: #8e3a0c;
+  --gold: #ffd400;
+  --gold-deep: #d48900;
+  --cream: #fff9ec;
+  --ink: #14120d;
+  --crimson: #d92626;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100svh;
+  font-family: "Noto Sans TC", "PingFang HK", "Microsoft JhengHei", sans-serif;
+  color: var(--cream);
+  background: radial-gradient(circle at 50% 0%, #174c25 0%, #0b2613 60%, #07170b 100%);
+  overflow-x: hidden;
+  overscroll-behavior: none;
+  touch-action: manipulation;
+  -webkit-text-size-adjust: 100%;
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+a,
+input {
+  font: inherit;
+  color: inherit;
+  touch-action: manipulation;
+}
+
+button {
+  cursor: pointer;
+}
+
+.app {
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 8px 10px calc(20px + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Top Bar */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.brand-pill {
+  font-family: "Noto Serif TC", "Songti TC", serif;
+  font-weight: 900;
+  font-size: 0.96rem;
+  color: var(--gold);
+  background: #102b18;
+  border: 2px solid var(--gold);
+  border-radius: 999px;
+  padding: 5px 12px;
+  box-shadow: 2px 2px 0 #061209;
+  white-space: nowrap;
+}
+
+.topbar-tools {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.pill-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 34px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 2px solid var(--ink);
+  background: var(--cream);
+  color: var(--ink);
+  font-weight: 800;
+  font-size: 0.78rem;
+  box-shadow: 2px 2px 0 var(--ink);
+  transition: transform 0.08s ease;
+  white-space: nowrap;
+}
+
+.pill-btn:active {
+  transform: translate(1.5px, 1.5px);
+  box-shadow: 0.5px 0.5px 0 var(--ink);
+}
+
+.pill-btn--gold {
+  background: var(--gold);
+}
+
+.pill-btn--dark {
+  background: #163b21;
+  color: var(--gold);
+  border-color: var(--gold);
+}
+
+.icon-btn {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  font-size: 0.92rem;
+}
+
+/* Cat Opponent Compact Cabinet Header */
+.opp-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: linear-gradient(180deg, #1b3d24 0%, #102817 100%);
+  border: 2.5px solid #e6b84c;
+  border-radius: 16px;
+  padding: 8px 10px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 240, 180, 0.35);
+}
+
+.opp-avatar-wrap {
+  position: relative;
+  flex: none;
+}
+
+.opp-avatar {
+  width: 54px;
+  height: 54px;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 2.5px solid var(--gold);
+  background: #224d2d;
+  box-shadow: 2px 2px 0 #07170b;
+  display: grid;
+  place-items: center;
+}
+
+.opp-avatar img,
+.opp-avatar svg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.opp-stage-tag {
+  position: absolute;
+  bottom: -5px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--crimson);
+  color: #fff;
+  border: 1.5px solid #fff;
+  border-radius: 999px;
+  padding: 0 6px;
+  font-size: 0.64rem;
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+.opp-info {
+  min-width: 0;
+  flex: 1;
+}
+
+.opp-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.opp-name {
+  margin: 0;
+  font-family: "Noto Serif TC", "Songti TC", serif;
+  font-size: 1rem;
+  font-weight: 900;
+  color: #fff9db;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.opp-deck-tag {
+  flex: none;
+  font-size: 0.66rem;
+  font-weight: 800;
+  color: #bbf7d0;
+  background: rgba(8, 34, 15, 0.78);
+  border: 1px solid rgba(134, 239, 172, 0.45);
+  border-radius: 999px;
+  padding: 1px 7px;
+}
+
+.opp-speech {
+  margin: 2px 0 5px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #fde68a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.goal-bar-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.goal-track {
+  flex: 1;
+  height: 8px;
+  background: #081c0d;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 212, 0, 0.5);
+  overflow: hidden;
+}
+
+.goal-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #ffd400 0%, #4ade80 100%);
+  border-radius: 999px;
+  transition: width 0.35s ease;
+}
+
+.goal-text {
+  flex: none;
+  font-size: 0.7rem;
+  font-weight: 900;
+  color: var(--gold);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ==========================================================================
+   Classic Retro Arcade Mahjong Baize Table (matching sample screenshot!)
+   ========================================================================== */
+.arcade-table {
+  background:
+    radial-gradient(ellipse at 50% 45%, #1d7d33 0%, var(--baize) 56%, var(--baize-dark) 100%);
+  border: 3px solid #c99438;
+  border-radius: 18px;
+  padding: 10px 8px 10px;
+  box-shadow:
+    0 14px 36px rgba(0, 0, 0, 0.6),
+    0 0 0 3px #091c0e,
+    inset 0 0 32px rgba(4, 26, 10, 0.45);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  position: relative;
+}
+
+/* Row 1: Opponent Standing Caramel-Backed Tiles */
+.opp-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.opp-closed {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.opp-tile-back {
+  width: 19px;
+  height: 26px;
+  border-radius: 3px 3px 2px 2px;
+  background: linear-gradient(180deg, var(--tile-amber-hi) 0%, var(--tile-amber) 24%, var(--tile-amber-dark) 100%);
+  border: 1px solid #4a1e06;
+  box-shadow: 1px 3px 0 #071d0c;
+  position: relative;
+}
+
+.opp-tile-back::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  right: 2px;
+  height: 3px;
+  border-radius: 1px;
+  background: rgba(255, 240, 210, 0.65);
+}
+
+/* Row 2: Dead Wall (寶牌山) + Opponent River */
+.mid-upper {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.deadwall-zone {
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+  flex: none;
+}
+
+.deadwall-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.deadwall-stack {
+  display: flex;
+  gap: 1.5px;
+  align-items: flex-end;
+}
+
+.dw-col {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.dw-back {
+  width: 22px;
+  height: 15px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, var(--tile-amber-hi) 0%, var(--tile-amber) 45%, #f0e4cc 52%, var(--tile-ivory-shade) 100%);
+  border: 1px solid #3a1905;
+  box-shadow: 0 2px 0 #061b0b;
+}
+
+.dw-dora {
+  width: 24px;
+  height: 31px;
+}
+
+.deadwall-cap {
+  font-size: 0.64rem;
+  font-weight: 800;
+  color: #fde68a;
+  text-shadow: 1px 1px 0 #071e0c;
+}
+
+/* Classic Golden Square Wind Plaques (東 / 南) */
+.wind-badge {
+  display: inline-grid;
+  place-items: center;
+  font-family: "Noto Serif TC", "Songti TC", serif;
+  font-weight: 900;
+  color: #161108;
+  background: linear-gradient(180deg, #fff176 0%, var(--gold) 55%, var(--gold-deep) 100%);
+  border: 2px solid #4a2a04;
+  border-radius: 4px;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.7),
+    inset 0 -2px 0 rgba(160, 82, 0, 0.45),
+    2px 2px 0 #061b0b;
+  flex: none;
+  line-height: 1;
+}
+
+.wind-badge--sm {
+  width: 22px;
+  height: 24px;
+  font-size: 0.78rem;
+}
+
+.wind-badge--lg {
+  width: 32px;
+  height: 30px;
+  font-size: 1.05rem;
+}
+
+.opp-river-zone {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 5px;
+}
+
+.round-wind-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.status-chip {
+  font-size: 0.7rem;
+  font-weight: 900;
+  color: #fff;
+  background: rgba(8, 34, 15, 0.78);
+  border: 1.5px solid rgba(255, 255, 255, 0.45);
+  border-radius: 999px;
+  padding: 2px 8px;
+  text-shadow: 1px 1px 0 #06180a;
+}
+
+.status-chip--wall {
+  color: #fef08a;
+  border-color: rgba(255, 212, 0, 0.6);
+}
+
+/* Row 3: Classic Arcade Score Box (Left) + Player Discards (Right) */
+.mid-lower {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.arcade-scorebox {
+  flex: none;
+  width: 128px;
+  background: #0f5620;
+  border: 2.5px solid #ffffff;
+  border-radius: 8px;
+  padding: 6px 7px;
+  box-shadow:
+    0 0 0 2px #091c0e,
+    3px 3px 0 rgba(0, 0, 0, 0.58);
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+}
+
+.sb-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px;
+  font-size: 0.72rem;
+  font-weight: 900;
+  line-height: 1.35;
+  text-shadow: 1.5px 1.5px 0 #051c0a;
+}
+
+.sb-key {
+  color: #eefbf0;
+  white-space: pre;
+}
+
+.sb-num {
+  font-variant-numeric: tabular-nums;
+}
+
+.sb-num--target {
+  color: #fde047;
+}
+
+.sb-num--player {
+  color: #ffffff;
+}
+
+.sb-num--cat {
+  color: #fda4af;
+}
+
+.sb-num--power {
+  color: #7dd3fc;
+}
+
+.power-btn {
+  margin-top: 5px;
+  width: 100%;
+  padding: 4px 4px;
+  border-radius: 6px;
+  border: 2px solid #091c0e;
+  background: #1d4e2a;
+  color: #86efac;
+  font-family: "Noto Sans TC", sans-serif;
+  font-size: 0.66rem;
+  font-weight: 900;
+  opacity: 0.58;
+  transition: transform 0.1s ease, background-color 0.2s ease;
+}
+
+.power-btn:not(:disabled) {
+  opacity: 1;
+  background: linear-gradient(180deg, #ffe34d 0%, #f59e0b 100%);
+  color: #1a1206;
+  box-shadow: 0 2px 0 #091c0e, 0 0 12px rgba(255, 212, 0, 0.7);
+  animation: powerPulse 0.7s ease-in-out infinite alternate;
+}
+
+@keyframes powerPulse {
+  from { transform: scale(1); }
+  to { transform: scale(1.04); }
+}
+
+.player-river-zone {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 5px;
+}
+
+/* Discard Rivers */
+.river {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  align-content: flex-start;
+  min-height: 36px;
+}
+
+.river--opp {
+  justify-content: flex-end;
+}
+
+.river--player {
+  flex: 1;
+}
+
+/* ==========================================================================
+   3D Retro Caramel-Backed Ivory Mahjong Tiles!
+   ========================================================================== */
+.mj-tile {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(180deg, #fbf7ec 0%, var(--tile-ivory) 72%, #e6dcc6 100%);
+  border: 1.5px solid #352312;
+  border-top: 5px solid var(--tile-amber);
+  border-bottom: 3px solid var(--tile-ivory-shade);
+  border-radius: 5px;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.85),
+    1.5px 3px 0 rgba(4, 24, 9, 0.72);
+  color: var(--ink);
+  user-select: none;
+  -webkit-user-select: none;
+  padding: 1px;
+  overflow: hidden;
+  transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.12s ease;
+}
+
+.mj-tile--sm {
+  width: 26px;
+  height: 34px;
+  border-top-width: 4px;
+  border-bottom-width: 2px;
+}
+
+.mj-tile--xs {
+  width: 23px;
+  height: 30px;
+  border-top-width: 3px;
+  border-bottom-width: 2px;
+}
+
+.mj-tile--last {
+  box-shadow:
+    0 0 0 2px var(--gold),
+    0 0 12px rgba(255, 212, 0, 0.85),
+    1.5px 3px 0 rgba(4, 24, 9, 0.72);
+}
+
+.mj-tile--dora-glow {
+  box-shadow:
+    0 0 0 1.5px #fb7185,
+    1.5px 3px 0 rgba(4, 24, 9, 0.72);
+}
+
+.mj-tile svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+
+/* Exposed Melds */
+.meld-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  align-items: center;
+}
+
+.meld-group {
+  display: inline-flex;
+  gap: 1.5px;
+  padding: 2px 3px;
+  background: rgba(6, 30, 12, 0.42);
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.player-melds-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.player-melds-wrap[hidden] {
+  display: none;
+}
+
+.meld-label {
+  font-size: 0.7rem;
+  font-weight: 800;
+  color: #bbf7d0;
+}
+
+/* Action Call Prompt Bar (食糊 / 自摸 / 碰 / 上 / 槓 / 過) */
+.action-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  padding: 6px 8px;
+  border-radius: 12px;
+  background: rgba(7, 29, 12, 0.86);
+  border: 2px solid var(--gold);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+}
+
+.action-bar[hidden] {
+  display: none;
+}
+
+.call-btn {
+  min-height: 38px;
+  padding: 6px 14px;
+  border-radius: 10px;
+  border: 2.5px solid var(--ink);
+  font-size: 0.88rem;
+  font-weight: 900;
+  box-shadow: 0 3px 0 var(--ink);
+  transition: transform 0.08s ease;
+}
+
+.call-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--ink);
+}
+
+.call-btn--win {
+  background: linear-gradient(180deg, #ff5f5f 0%, #c81e1e 100%);
+  color: #fff;
+  box-shadow: 0 3px 0 var(--ink), 0 0 16px rgba(255, 80, 80, 0.8);
+  animation: powerPulse 0.55s ease-in-out infinite alternate;
+}
+
+.call-btn--pong {
+  background: linear-gradient(180deg, #ffe24d 0%, #f59e0b 100%);
+  color: var(--ink);
+}
+
+.call-btn--chow {
+  background: linear-gradient(180deg, #7dd3fc 0%, #0284c7 100%);
+  color: #fff;
+}
+
+.call-btn--kong {
+  background: linear-gradient(180deg, #d8b4fe 0%, #7c3aed 100%);
+  color: #fff;
+}
+
+.call-btn--pass {
+  background: #e2e8f0;
+  color: var(--ink);
+}
+
+/* Tenpai Waiting Bar */
+.tenpai-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  background: rgba(11, 36, 17, 0.84);
+  border: 1.5px solid #fb7185;
+  border-radius: 10px;
+  padding: 4px 8px;
+}
+
+.tenpai-bar[hidden] {
+  display: none;
+}
+
+.tenpai-tag {
+  font-size: 0.72rem;
+  font-weight: 900;
+  color: #fda4af;
+}
+
+.tenpai-tiles {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+/* ==========================================================================
+   Bottom Player Hand Rack with Iconic Retro A–N Keys!
+   ========================================================================== */
+.player-rack-wrap {
+  padding-top: 6px;
+  border-top: 1.5px solid rgba(255, 255, 255, 0.16);
+}
+
+.player-hand {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px 4px;
+  align-items: end;
+}
+
+@media (min-width: 560px) {
+  .player-hand {
+    grid-template-columns: repeat(14, minmax(0, 1fr));
+    gap: 4px 3px;
+  }
+}
+
+.hand-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  background: none;
+  border: 0;
+  padding: 0;
+  width: 100%;
+  position: relative;
+}
+
+.hand-slot .mj-tile {
+  width: 100%;
+  aspect-ratio: 3 / 4.1;
+  border-top-width: 6px;
+  border-bottom-width: 3px;
+}
+
+.hand-slot.is-drawn .mj-tile {
+  border-top-color: #f59e0b;
+  box-shadow:
+    0 0 0 1.5px rgba(255, 212, 0, 0.8),
+    1.5px 3px 0 rgba(4, 24, 9, 0.75);
+}
+
+.hand-slot.is-selected .mj-tile {
+  transform: translateY(-9px);
+  box-shadow:
+    0 0 0 2.5px var(--gold),
+    0 8px 14px rgba(0, 0, 0, 0.55);
+}
+
+.hand-slot.is-tenpai-discard .mj-tile::after {
+  content: "聽";
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  background: #e11d48;
+  color: #fff;
+  font-size: 0.52rem;
+  font-weight: 900;
+  line-height: 1;
+  padding: 1px 2.5px;
+  border-radius: 3px;
+}
+
+.slot-key {
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-size: 0.72rem;
+  font-weight: 900;
+  color: #ffffff;
+  text-shadow: 1.5px 1.5px 0 #051c0a;
+  line-height: 1;
+}
+
+.hand-slot.is-drawn .slot-key {
+  color: var(--gold);
+}
+
+.rack-hint {
+  margin: 6px 0 0;
+  text-align: center;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #bbf7d0;
+  text-shadow: 1px 1px 0 #071e0c;
+}
+
+/* ==========================================================================
+   Modals, Polaroid Cat Photo Reward & 10-Stage Album
+   ========================================================================== */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(5, 18, 8, 0.78);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  display: none;
+  place-items: center;
+  padding: 14px;
+  z-index: 40;
+  overflow-y: auto;
+}
+
+.modal-backdrop.is-open {
+  display: grid;
+}
+
+.modal-card {
+  width: 100%;
+  max-width: 380px;
+  background: var(--cream);
+  color: var(--ink);
+  border: 3px solid var(--ink);
+  border-radius: 22px;
+  padding: 18px 16px;
+  text-align: center;
+  box-shadow: 6px 6px 0 var(--ink);
+  max-height: 90svh;
+  overflow-y: auto;
+}
+
+.modal-card--wide {
+  max-width: 460px;
+}
+
+.modal-card h2 {
+  margin: 4px 0 6px;
+  font-family: "Noto Serif TC", "Songti TC", serif;
+  font-size: 1.24rem;
+  font-weight: 900;
+}
+
+.modal-desc {
+  margin: 0 0 12px;
+  font-size: 0.8rem;
+  color: #4f4434;
+}
+
+.modal-badge {
+  display: inline-block;
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: var(--crimson);
+  color: #fff;
+  font-size: 0.76rem;
+  font-weight: 900;
+  border: 2px solid var(--ink);
+}
+
+.win-hand-preview {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2.5px;
+  margin: 10px 0;
+  padding: 8px 6px;
+  background: var(--baize);
+  border-radius: 12px;
+  border: 2px solid var(--ink);
+}
+
+.fan-list {
+  list-style: none;
+  margin: 8px 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 5px;
+}
+
+.fan-list li {
+  background: #fff3c4;
+  border: 1.5px solid #d97706;
+  border-radius: 999px;
+  padding: 2px 9px;
+  font-size: 0.76rem;
+  font-weight: 800;
+  color: #78350f;
+}
+
+.round-pts {
+  margin: 8px 0 4px;
+  font-size: 1.6rem;
+  font-weight: 900;
+  color: #b91c1c;
+  font-variant-numeric: tabular-nums;
+}
+
+.round-sub {
+  margin: 0 0 14px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #4f4434;
+}
+
+.main-btn {
+  width: 100%;
+  padding: 11px 16px;
+  border-radius: 14px;
+  border: 2.5px solid var(--ink);
+  background: linear-gradient(180deg, #ffe34d 0%, #f5b700 100%);
+  color: var(--ink);
+  font-size: 0.96rem;
+  font-weight: 900;
+  box-shadow: 0 4px 0 var(--ink);
+  transition: transform 0.08s ease;
+}
+
+.main-btn:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--ink);
+}
+
+.modal-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.modal-actions .main-btn {
+  flex: 1;
+}
+
+/* Polaroid Cat Photo Reward Card */
+.unlock-ribbon {
+  display: inline-block;
+  background: linear-gradient(90deg, #d97706, #ef4444);
+  color: #fff;
+  font-size: 0.74rem;
+  font-weight: 900;
+  padding: 3px 12px;
+  border-radius: 999px;
+  border: 2px solid var(--ink);
+}
+
+.polaroid {
+  margin: 10px auto;
+  padding: 10px 10px 14px;
+  background: #ffffff;
+  border: 2.5px solid var(--ink);
+  border-radius: 10px;
+  box-shadow: 4px 5px 0 rgba(20, 18, 13, 0.25);
+  max-width: 280px;
+}
+
+.polaroid-frame {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 1.5px solid #d6cbb5;
+  background: #f5efe0;
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+
+.polaroid-frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.polaroid-placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 10px;
+  text-align: center;
+}
+
+.polaroid-placeholder svg {
+  width: 88px;
+  height: 88px;
+}
+
+.placeholder-tag {
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: #5c4b34;
+  background: rgba(255, 255, 255, 0.82);
+  border: 1px dashed #b09874;
+  border-radius: 999px;
+  padding: 2px 8px;
+}
+
+.polaroid-cap {
+  margin-top: 8px;
+  font-family: "Noto Serif TC", "Songti TC", serif;
+  font-size: 0.9rem;
+  font-weight: 900;
+  color: var(--ink);
+}
+
+.unlock-note {
+  margin: 6px 0 0;
+  font-size: 0.78rem;
+  color: #554838;
+  font-weight: 700;
+}
+
+/* Album Grid (10 Cat Photos) */
+.album-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+@media (min-width: 440px) {
+  .album-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.album-item {
+  background: #ffffff;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  padding: 6px;
+  text-align: center;
+  box-shadow: 2px 2px 0 var(--ink);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.album-item.is-locked {
+  background: #e9e2d2;
+  opacity: 0.78;
+  cursor: default;
+}
+
+.album-thumb {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: 7px;
+  overflow: hidden;
+  background: #233326;
+  display: grid;
+  place-items: center;
+  position: relative;
+}
+
+.album-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.album-lock-ico {
+  font-size: 1.45rem;
+}
+
+.album-title {
+  font-size: 0.74rem;
+  font-weight: 900;
+  color: var(--ink);
+  line-height: 1.2;
+}
+
+.album-sub {
+  font-size: 0.66rem;
+  font-weight: 700;
+  color: #6b5b47;
+}
+
+.album-viewer[hidden] {
+  display: none;
+}
+
+/* 10-Stage Selector List */
+.stage-list {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 6px;
+  text-align: left;
+}
+
+.stage-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  border: 2px solid var(--ink);
+  background: #f5eedf;
+  color: var(--ink);
+  font-weight: 800;
+  font-size: 0.82rem;
+}
+
+.stage-btn.is-current {
+  background: #fff3c4;
+  border-color: #d97706;
+  box-shadow: 2px 2px 0 #d97706;
+}
+
+.stage-btn.is-cleared {
+  background: #dcfce7;
+}
+
+.stage-btn.is-locked {
+  background: #e5dfd1;
+  color: #7c7160;
+  opacity: 0.75;
+}
+
+.stage-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.stage-goal-tag {
+  font-size: 0.72rem;
+  font-weight: 900;
+  color: #b45309;
+  font-variant-numeric: tabular-nums;
+}
+
+.help-list {
+  list-style: none;
+  margin: 10px 0 14px;
+  padding: 0;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 0.82rem;
+  line-height: 1.48;
+  color: #3d3326;
+}
