@@ -1142,6 +1142,10 @@
     }
   });
 
+  document.addEventListener('gesturestart', function (e) {
+    e.preventDefault();
+  });
+
   initChampionBar();
   window.addEventListener('resize', resizeCanvas);
   resizeCanvas();

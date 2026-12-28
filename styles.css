@@ -718,6 +718,18 @@ section {
   flex: none;
 }
 
+.pusher-card {
+  margin-top: 22px;
+  background:
+    radial-gradient(circle, rgba(255, 212, 0, 0.16) 2.5px, transparent 3.5px) 0 0 / 26px 26px,
+    linear-gradient(150deg, #473311 0%, #2b1e0a 60%, #1a1206 100%);
+}
+
+.pusher-badge {
+  background: var(--yellow);
+  color: #17150c;
+}
+
 .game-card {
   display: grid;
   grid-template-columns: 1.15fr 0.85fr;

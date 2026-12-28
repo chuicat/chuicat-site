@@ -30,12 +30,20 @@ body {
   background:
     radial-gradient(circle at 50% 0%, #3d3115 0%, #1c170d 55%, #110e08 100%);
   overflow-x: hidden;
+  touch-action: manipulation;
+  -webkit-text-size-adjust: 100%;
   -webkit-font-smoothing: antialiased;
 }
 
-button {
+button,
+a,
+input {
   font: inherit;
   color: inherit;
+  touch-action: manipulation;
+}
+
+button {
   cursor: pointer;
 }
 
@@ -418,18 +426,19 @@ a {
 }
 
 .arcade-btn {
-  min-height: 48px;
+  min-height: 46px;
   border-radius: 14px;
   border: 3px solid var(--ink);
   font-weight: 900;
-  font-size: 0.9rem;
-  padding: 8px 10px;
+  font-size: 0.88rem;
+  white-space: nowrap;
+  padding: 8px 8px;
   box-shadow: 0 4px 0 var(--ink);
   transition: transform 0.09s ease, box-shadow 0.09s ease;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 5px;
+  gap: 4px;
 }
 
 .arcade-btn:active {
