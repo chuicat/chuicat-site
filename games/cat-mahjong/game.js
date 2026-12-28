@@ -1760,6 +1760,8 @@
           albumViewer.hidden = false;
           renderCatPhotoInto(viewerPhotoFrame, st, true);
           viewerCaption.textContent = st.caption;
+          var card = albumModal.querySelector('.modal-card');
+          if (card) card.scrollTop = 0;
         });
       }
       albumGrid.appendChild(btn);
