@@ -148,13 +148,12 @@
     var scale = 24.0 / dz;
     var ang = cameraAngle;
     var absA = Math.abs(ang);
-    // True 3D projective camera offset (|camX| < 1.0 keeps camera strictly inside the alley!)
-    // Guarantees road (|x| < 1) and side walls/awnings (|x| >= 1) NEVER intersect at any depth z!
-    var vanishX = W * (0.5 + ang * 0.24);
-    var camX = ang * 0.86;
-    var roadSpan = W * (0.365 - absA * 0.032);
-    var sx = vanishX + (x - camX) * roadSpan * scale;
-    var crossTiltY = x * ang * (H * 0.034) * scale;
+    // Smooth Hong Kong wet-market corner bend (彎角道) on even stages; straight alley on odd stages!
+    var u = Math.max(0, Math.min(1.25, (z - PLAYER_Z) / 86.0));
+    var curveX = ang * W * (-0.08 + 0.34 * u * u);
+    var roadSpan = W * (0.365 - absA * 0.03);
+    var sx = W * 0.5 + curveX + x * roadSpan * scale;
+    var crossTiltY = x * ang * (H * 0.036) * scale;
     var sy = H * 0.265 + (2.55 - (y || 0)) * (H * 0.222) * scale + crossTiltY;
     return { x: sx, y: sy, s: scale };
   }
@@ -902,27 +901,16 @@
     });
   }
 
-  function drawStreetAndStalls() {
+  var BUILDING_PALETTE = ['#e8836b', '#f2b880', '#d97762', '#64a6a6', '#e6c28b', '#c96f5b'];
+  var BANNER_COLORS = ['#dc2626', '#0d9488', '#eab308', '#b91c1c'];
+
+  function drawRoadFloor() {
     var segLen = 10.5;
     var baseIdx = Math.floor(scrollZ / segLen);
     var frac = scrollZ % segLen;
+    var segs = [];
 
-    // 1. Base Cobblestone Street Surface
-    var farL = project(-1.05, 112, 0);
-    var farR = project(1.05, 112, 0);
-    var nearR = project(1.05, -2, 0);
-    var nearL = project(-1.05, -2, 0);
-
-    var roadGrad = ctx.createLinearGradient(0, farL.y, 0, H);
-    roadGrad.addColorStop(0, '#c8b9a6');
-    roadGrad.addColorStop(0.45, '#a89f94');
-    roadGrad.addColorStop(1, '#7c746c');
-    drawQuad(farL, farR, nearR, nearL, roadGrad, null);
-
-    // 2. Scrolling Voxel Street Segments (Far -> Near Painter's Order!)
-    var buildingPalette = ['#e8836b', '#f2b880', '#d97762', '#64a6a6', '#e6c28b', '#c96f5b'];
-    var bannerColors = ['#dc2626', '#0d9488', '#eab308', '#b91c1c'];
-
+    // Draw curving cobblestone road & sidewalks cleanly segment-by-segment (far -> near)
     for (var i = 10; i >= 0; i--) {
       var zFar = (i + 1) * segLen - frac;
       var zNear = i * segLen - frac;
@@ -930,15 +918,21 @@
       var zN = Math.max(-2, zNear);
       var segId = baseIdx + i;
 
-      // Cobblestone tile rows & brick joints
-      var pFL = project(-1.0, zFar, 0);
-      var pFR = project(1.0, zFar, 0);
-      var pNR = project(1.0, zN, 0);
-      var pNL = project(-1.0, zN, 0);
+      var pFL = project(-1.04, zFar, 0);
+      var pFR = project(1.04, zFar, 0);
+      var pNR = project(1.04, zN, 0);
+      var pNL = project(-1.04, zN, 0);
 
-      // Alternating sunlit flagstone bands
-      var bandColor = segId % 2 === 0 ? 'rgba(255, 245, 224, 0.14)' : 'rgba(42, 34, 28, 0.10)';
-      drawQuad(pFL, pFR, pNR, pNL, bandColor, 'rgba(65, 56, 48, 0.24)', 1);
+      // Solid curving cobblestone segment shading (warm sunlit haze in distance -> stone foreground)
+      var shade = i / 10;
+      var rCol = Math.round(132 + shade * 68);
+      var gCol = Math.round(123 + shade * 62);
+      var bCol = Math.round(114 + shade * 52);
+      var baseStone = 'rgb(' + rCol + ',' + gCol + ',' + bCol + ')';
+      drawQuad(pFL, pFR, pNR, pNL, baseStone, 'rgba(65, 56, 48, 0.24)', 1);
+
+      var bandColor = segId % 2 === 0 ? 'rgba(255, 245, 224, 0.14)' : 'rgba(42, 34, 28, 0.08)';
+      drawQuad(pFL, pFR, pNR, pNL, bandColor, null);
 
       // Cobblestone longitudinal joints
       ctx.strokeStyle = 'rgba(65, 56, 48, 0.18)';
@@ -952,7 +946,7 @@
         ctx.stroke();
       });
 
-      // Warm afternoon sunlight beam across cobblestones (like photo-1.png!)
+      // Warm afternoon sunlight beam across cobblestones
       if (segId % 2 === 0) {
         var s1 = project(-0.9, zFar, 0);
         var s2 = project(0.35, zFar, 0);
@@ -961,144 +955,157 @@
         drawQuad(s1, s2, s3, s4, 'rgba(255, 232, 165, 0.16)', null);
       }
 
-      // Raised Market Curbs (Left & Right)
+      // Sidewalk curb platforms on both sides
       for (var side = -1; side <= 1; side += 2) {
-        var innerX = side * 1.02;
-        var outerX = side * 2.95;
-        var wallX = side * 1.62;
-
-        // Sidewalk platform
         drawQuad(
-          project(innerX, zFar, 0.12), project(outerX, zFar, 0.12),
-          project(outerX, zN, 0.12), project(innerX, zN, 0.12),
+          project(side * 1.02, zFar, 0.12), project(side * 2.95, zFar, 0.12),
+          project(side * 2.95, zN, 0.12), project(side * 1.02, zN, 0.12),
           '#8a7968', 'rgba(30,22,16,0.28)', 1
         );
-
-        // Tenement Building Wall (唐樓)
-        var bColor = buildingPalette[Math.abs(segId * 3 + (side < 0 ? 1 : 2)) % buildingPalette.length];
-        var wTF = project(wallX, zFar, 5.4);
-        var wTN = project(wallX, zN, 5.4);
-        var wBN = project(wallX, zN, 0.12);
-        var wBF = project(wallX, zFar, 0.12);
-        drawQuad(wTF, wTN, wBN, wBF, bColor, 'rgba(35, 24, 18, 0.32)', 1);
-
-        // Voxel Windows on Tenement Facade
-        var winZ = (zFar + zN) * 0.5;
-        for (var wy = 2.6; wy <= 4.3; wy += 1.2) {
-          var w1 = project(wallX, winZ + 2.4, wy + 0.65);
-          var w2 = project(wallX, winZ - 2.4, wy + 0.65);
-          var w3 = project(wallX, winZ - 2.4, wy);
-          var w4 = project(wallX, winZ + 2.4, wy);
-          drawQuad(w1, w2, w3, w4, '#24354a', '#fde68a', 1);
-        }
-
-        // Market Stall Wooden Counter & Fruit/Veg Crates!
-        var crateIn = side * 1.06;
-        var crateOut = side * 1.58;
-        drawQuad(
-          project(crateIn, zFar, 0.72), project(crateIn, zN, 0.72),
-          project(crateIn, zN, 0.12), project(crateIn, zFar, 0.12),
-          side < 0 ? '#7c4a26' : '#6b3e1f', '#3b2110', 1
-        );
-        // Colorful 3D Produce Piles (Oranges, Red Apples, Bok Choy Greens, Yellow Mangoes!)
-        var produceColors = side < 0
-          ? ['#f97316', '#ef4444', '#22c55e', '#facc15']
-          : ['#22c55e', '#ef4444', '#fb923c', '#eab308'];
-        var produceTops = side < 0
-          ? ['#fdba74', '#fca5a5', '#86efac', '#fef08a']
-          : ['#86efac', '#fca5a5', '#fed7aa', '#fef08a'];
-        var pIdx = Math.abs(segId) % produceColors.length;
-        var pCol = produceColors[pIdx];
-        drawQuad(
-          project(crateIn, zFar, 0.74), project(crateOut, zFar, 0.96),
-          project(crateOut, zN, 0.96), project(crateIn, zN, 0.74),
-          pCol, 'rgba(20, 14, 10, 0.22)', 1
-        );
-        // Stacked 3D voxel fruit blocks sitting on top of stall!
-        if (zNear > 2 && zNear < 75) {
-          var fz = (zFar + zN) * 0.5;
-          var fp = project(side * 1.24, fz, 0.85);
-          var fu = Math.max(3, 12 * fp.s);
-          drawVoxelBox(fp.x - fu * 0.6, fp.y - fu * 0.7, fu * 1.2, fu * 0.75, -side * fu * 0.35, -fu * 0.28, pCol, produceTops[pIdx], 'rgba(20,14,10,0.28)', null);
-        }
-
-        // Wooden Awning Support Post (gives crisp 3D depth under every market awning!)
-        var postBot = project(side * 1.03, zFar, 0.12);
-        var postTop = project(side * 1.03, zFar, 1.78);
-        ctx.strokeStyle = '#451a03';
-        ctx.lineWidth = Math.max(1.2, 4.2 * postBot.s);
-        ctx.beginPath();
-        ctx.moveTo(postBot.x, postBot.y);
-        ctx.lineTo(postTop.x, postTop.y);
-        ctx.stroke();
-
-        // Striped Voxel Market Awning (Coral-Orange Left / Teal-Turquoise Right!)
-        var awnIn = side * 1.02;
-        var awnOut = side * 1.62;
-        var awnColor = side < 0
-          ? (segId % 2 === 0 ? '#ea580c' : '#f97316')
-          : (segId % 2 === 0 ? '#0d9488' : '#14b8a6');
-        drawQuad(
-          project(awnIn, zFar, 1.82), project(awnOut, zFar, 2.28),
-          project(awnOut, zN, 2.28), project(awnIn, zN, 1.82),
-          awnColor, 'rgba(255, 245, 224, 0.45)', 1
-        );
-        // Awning front valence flap
-        drawQuad(
-          project(awnIn, zFar, 1.82), project(awnIn, zN, 1.82),
-          project(awnIn, zN, 1.62), project(awnIn, zFar, 1.62),
-          side < 0 ? '#c2410c' : '#0f766e', null
-        );
-
-        // Hanging Voxel Street Banners (招牌旗)
-        if (segId % 2 === (side < 0 ? 0 : 1) && zNear > 4) {
-          var banZ = zFar - 2.2;
-          var banX = side * 1.15;
-          var bTop = project(banX, banZ, 4.15);
-          var bBot = project(banX, banZ, 2.85);
-          var bw = Math.max(6, 26 * bTop.s);
-          var bh = Math.max(10, bBot.y - bTop.y);
-          var bCol = bannerColors[Math.abs(segId + (side < 0 ? 0 : 2)) % bannerColors.length];
-          drawVoxelBox(bTop.x - bw * 0.5, bTop.y, bw, bh, -side * bw * 0.16, -bw * 0.08, bCol, '#fef08a', 'rgba(20,12,8,0.35)', '#fef08a');
-          // Tiny pixel emblem inside banner
-          ctx.fillStyle = '#fff9e6';
-          ctx.fillRect(bTop.x - bw * 0.18, bTop.y + bh * 0.34, bw * 0.36, bh * 0.3);
-        }
       }
 
-      // Overhead Festoon Fairy Lights & 3D Glowing Red Lanterns across the alley!
-      if (segId % 2 === 0 && zFar > 10 && zFar < 95) {
-        var wireL = project(-1.42, zFar, 3.35);
-        var wireR = project(1.42, zFar, 3.35);
-        var sag = 18 * wireL.s;
-        ctx.strokeStyle = 'rgba(40, 28, 20, 0.55)';
-        ctx.lineWidth = Math.max(0.8, 1.4 * wireL.s);
-        ctx.beginPath();
-        ctx.moveTo(wireL.x, wireL.y);
-        ctx.quadraticCurveTo((wireL.x + wireR.x) * 0.5, wireL.y + sag, wireR.x, wireR.y);
-        ctx.stroke();
-
-        // Warm fairy bulbs
-        for (var bIdx = 1; bIdx <= 5; bIdx++) {
-          var t = bIdx / 6;
-          var bx = wireL.x + (wireR.x - wireL.x) * t;
-          var by = wireL.y + 4 * t * (1 - t) * sag;
-          var br = Math.max(1.5, 3.2 * wireL.s);
-          ctx.fillStyle = '#fef08a';
-          ctx.beginPath();
-          ctx.arc(bx, by, br, 0, Math.PI * 2);
-          ctx.fill();
-        }
-        // Hanging 3D red voxel lantern near left or right awning
-        var lanSide = segId % 4 === 0 ? -0.92 : 0.92;
-        var lanPt = project(lanSide, zFar, 2.32);
-        var lr = Math.max(3, 9 * lanPt.s);
-        drawVoxelBox(lanPt.x - lr * 0.7, lanPt.y, lr * 1.4, lr * 1.5, -lanSide * lr * 0.35, -lr * 0.25, '#ef4444', '#fca5a5', '#991b1b', null);
-        ctx.fillStyle = '#ffd400';
-        ctx.fillRect(lanPt.x - lr * 0.4, lanPt.y - lr * 0.2, lr * 0.8, lr * 0.25);
-        ctx.fillRect(lanPt.x - lr * 0.4, lanPt.y + lr * 1.45, lr * 0.8, lr * 0.25);
-      }
+      segs.push({ zFar: zFar, zNear: zNear, zN: zN, segId: segId });
     }
+    return segs;
+  }
+
+  function drawStallSide(seg, side) {
+    var zFar = seg.zFar;
+    var zNear = seg.zNear;
+    var zN = seg.zN;
+    var segId = seg.segId;
+
+    var wallX = side * 1.62;
+    var outerBgX = side * 3.2;
+
+    // Solid side-block backing behind tenement wall so corner curves cleanly occlude distant road/entities!
+    var bColor = BUILDING_PALETTE[Math.abs(segId * 3 + (side < 0 ? 1 : 2)) % BUILDING_PALETTE.length];
+    drawQuad(
+      project(wallX, zFar, 5.4), project(outerBgX, zFar, 5.4),
+      project(outerBgX, zN, 0.12), project(wallX, zN, 0.12),
+      bColor, null
+    );
+
+    // Tenement Building Wall (唐樓)
+    var wTF = project(wallX, zFar, 5.4);
+    var wTN = project(wallX, zN, 5.4);
+    var wBN = project(wallX, zN, 0.12);
+    var wBF = project(wallX, zFar, 0.12);
+    drawQuad(wTF, wTN, wBN, wBF, bColor, 'rgba(35, 24, 18, 0.32)', 1);
+
+    // Voxel Windows on Tenement Facade
+    var winZ = (zFar + zN) * 0.5;
+    for (var wy = 2.6; wy <= 4.3; wy += 1.2) {
+      var w1 = project(wallX, winZ + 2.4, wy + 0.65);
+      var w2 = project(wallX, winZ - 2.4, wy + 0.65);
+      var w3 = project(wallX, winZ - 2.4, wy);
+      var w4 = project(wallX, winZ + 2.4, wy);
+      drawQuad(w1, w2, w3, w4, '#24354a', '#fde68a', 1);
+    }
+
+    // Market Stall Wooden Counter & Fruit/Veg Crates!
+    var crateIn = side * 1.06;
+    var crateOut = side * 1.58;
+    drawQuad(
+      project(crateIn, zFar, 0.72), project(crateIn, zN, 0.72),
+      project(crateIn, zN, 0.12), project(crateIn, zFar, 0.12),
+      side < 0 ? '#7c4a26' : '#6b3e1f', '#3b2110', 1
+    );
+    var produceColors = side < 0
+      ? ['#f97316', '#ef4444', '#22c55e', '#facc15']
+      : ['#22c55e', '#ef4444', '#fb923c', '#eab308'];
+    var produceTops = side < 0
+      ? ['#fdba74', '#fca5a5', '#86efac', '#fef08a']
+      : ['#86efac', '#fca5a5', '#fed7aa', '#fef08a'];
+    var pIdx = Math.abs(segId) % produceColors.length;
+    var pCol = produceColors[pIdx];
+    drawQuad(
+      project(crateIn, zFar, 0.74), project(crateOut, zFar, 0.96),
+      project(crateOut, zN, 0.96), project(crateIn, zN, 0.74),
+      pCol, 'rgba(20, 14, 10, 0.22)', 1
+    );
+    // Stacked 3D voxel fruit blocks sitting on top of stall!
+    if (zNear > 2 && zNear < 75) {
+      var fz = (zFar + zN) * 0.5;
+      var fp = project(side * 1.24, fz, 0.85);
+      var fu = Math.max(3, 12 * fp.s);
+      drawVoxelBox(fp.x - fu * 0.6, fp.y - fu * 0.7, fu * 1.2, fu * 0.75, -side * fu * 0.35, -fu * 0.28, pCol, produceTops[pIdx], 'rgba(20,14,10,0.28)', null);
+    }
+
+    // Wooden Awning Support Post
+    var postBot = project(side * 1.03, zFar, 0.12);
+    var postTop = project(side * 1.03, zFar, 1.78);
+    ctx.strokeStyle = '#451a03';
+    ctx.lineWidth = Math.max(1.2, 4.2 * postBot.s);
+    ctx.beginPath();
+    ctx.moveTo(postBot.x, postBot.y);
+    ctx.lineTo(postTop.x, postTop.y);
+    ctx.stroke();
+
+    // Striped Voxel Market Awning (Coral-Orange Left / Teal-Turquoise Right!)
+    var awnIn = side * 1.02;
+    var awnOut = side * 1.62;
+    var awnColor = side < 0
+      ? (segId % 2 === 0 ? '#ea580c' : '#f97316')
+      : (segId % 2 === 0 ? '#0d9488' : '#14b8a6');
+    drawQuad(
+      project(awnIn, zFar, 1.82), project(awnOut, zFar, 2.28),
+      project(awnOut, zN, 2.28), project(awnIn, zN, 1.82),
+      awnColor, 'rgba(255, 245, 224, 0.45)', 1
+    );
+    drawQuad(
+      project(awnIn, zFar, 1.82), project(awnIn, zN, 1.82),
+      project(awnIn, zN, 1.62), project(awnIn, zFar, 1.62),
+      side < 0 ? '#c2410c' : '#0f766e', null
+    );
+
+    // Hanging Voxel Street Banners (招牌旗)
+    if (segId % 2 === (side < 0 ? 0 : 1) && zNear > 4) {
+      var banZ = zFar - 2.2;
+      var banX = side * 1.15;
+      var bTop = project(banX, banZ, 4.15);
+      var bBot = project(banX, banZ, 2.85);
+      var bw = Math.max(6, 26 * bTop.s);
+      var bh = Math.max(10, bBot.y - bTop.y);
+      var bCol = BANNER_COLORS[Math.abs(segId + (side < 0 ? 0 : 2)) % BANNER_COLORS.length];
+      drawVoxelBox(bTop.x - bw * 0.5, bTop.y, bw, bh, -side * bw * 0.16, -bw * 0.08, bCol, '#fef08a', 'rgba(20,12,8,0.35)', '#fef08a');
+      ctx.fillStyle = '#fff9e6';
+      ctx.fillRect(bTop.x - bw * 0.18, bTop.y + bh * 0.34, bw * 0.36, bh * 0.3);
+    }
+  }
+
+  function drawOverheadWire(seg) {
+    var zFar = seg.zFar;
+    var segId = seg.segId;
+    if (segId % 2 !== 0 || zFar <= 10 || zFar >= 95) return;
+
+    var wireL = project(-1.42, zFar, 3.35);
+    var wireR = project(1.42, zFar, 3.35);
+    var sag = 18 * wireL.s;
+    ctx.strokeStyle = 'rgba(40, 28, 20, 0.55)';
+    ctx.lineWidth = Math.max(0.8, 1.4 * wireL.s);
+    ctx.beginPath();
+    ctx.moveTo(wireL.x, wireL.y);
+    ctx.quadraticCurveTo((wireL.x + wireR.x) * 0.5, wireL.y + sag, wireR.x, wireR.y);
+    ctx.stroke();
+
+    for (var bIdx = 1; bIdx <= 5; bIdx++) {
+      var t = bIdx / 6;
+      var bx = wireL.x + (wireR.x - wireL.x) * t;
+      var by = wireL.y + 4 * t * (1 - t) * sag;
+      var br = Math.max(1.5, 3.2 * wireL.s);
+      ctx.fillStyle = '#fef08a';
+      ctx.beginPath();
+      ctx.arc(bx, by, br, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    var lanSide = segId % 4 === 0 ? -0.92 : 0.92;
+    var lanPt = project(lanSide, zFar, 2.32);
+    var lr = Math.max(3, 9 * lanPt.s);
+    drawVoxelBox(lanPt.x - lr * 0.7, lanPt.y, lr * 1.4, lr * 1.5, -lanSide * lr * 0.35, -lr * 0.25, '#ef4444', '#fca5a5', '#991b1b', null);
+    ctx.fillStyle = '#ffd400';
+    ctx.fillRect(lanPt.x - lr * 0.4, lanPt.y - lr * 0.2, lr * 0.8, lr * 0.25);
+    ctx.fillRect(lanPt.x - lr * 0.4, lanPt.y + lr * 1.45, lr * 0.8, lr * 0.25);
   }
 
   /* ------------------------------------------------------------------------
@@ -1518,10 +1525,20 @@
     }
 
     drawBackdrop();
-    drawStreetAndStalls();
+    var roadSegs = drawRoadFloor();
 
-    // Build painter-sorted list of all 3D street entities (descending z: far -> near!)
+    // Build ONE unified painter-sorted list of buildings/stalls + all 3D street entities (far -> near!)
+    // On curved corner bends (彎角道), the inner corner wall/awning sorts at seg.zN so distant entities
+    // round the bend cleanly BEHIND the foreground awning instead of clipping through walls!
     var drawList = [];
+    for (var ri = 0; ri < roadSegs.length; ri++) {
+      var seg = roadSegs[ri];
+      var leftIsInner = cameraAngle < -0.1;
+      var rightIsInner = cameraAngle > 0.1;
+      drawList.push({ z: leftIsInner ? seg.zN : seg.zFar, type: 'stall', seg: seg, side: -1 });
+      drawList.push({ z: rightIsInner ? seg.zN : seg.zFar, type: 'stall', seg: seg, side: 1 });
+      drawList.push({ z: seg.zFar, type: 'wire', seg: seg });
+    }
 
     for (var gi = 0; gi < gates.length; gi++) {
       drawList.push({ z: gates[gi].z, type: 'gate', obj: gates[gi] });
@@ -1555,7 +1572,11 @@
 
     for (var d = 0; d < drawList.length; d++) {
       var item = drawList[d];
-      if (item.type === 'gate') {
+      if (item.type === 'stall') {
+        drawStallSide(item.seg, item.side);
+      } else if (item.type === 'wire') {
+        drawOverheadWire(item.seg);
+      } else if (item.type === 'gate') {
         drawVoxelGateHalf(item.obj.left, -1, item.obj.z);
         drawVoxelGateHalf(item.obj.right, 1, item.obj.z);
       } else if (item.type === 'pickup') {
