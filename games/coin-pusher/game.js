@@ -1897,6 +1897,12 @@
     if (e.cancelable) e.preventDefault();
   }, { passive: false });
 
+  var arcadeButtons = document.querySelectorAll('.arcade-btn');
+  for (var ab = 0; ab < arcadeButtons.length; ab++) {
+    arcadeButtons[ab].addEventListener('contextmenu', function (e) { e.preventDefault(); });
+    arcadeButtons[ab].addEventListener('selectstart', function (e) { e.preventDefault(); });
+  }
+
   document.getElementById('dropCenterBtn').addEventListener('click', function () {
     dropCoinAt(aimX + (Math.random() - 0.5) * 0.16, false);
   });
