@@ -2576,25 +2576,43 @@
   /* ------------------------------------------------------------------------
      Event Wiring (Touch Buttons, Canvas Drag, Keyboard, Garage)
      ------------------------------------------------------------------------ */
+  function blockIosLoupe(el) {
+    function stopTouch(e) {
+      if (e && e.cancelable) e.preventDefault();
+    }
+    el.addEventListener('touchstart', stopTouch, { passive: false });
+    el.addEventListener('touchmove', stopTouch, { passive: false });
+    el.addEventListener('contextmenu', stopTouch);
+  }
+
   function bindHoldBtn(el, key) {
+    var activePointerId = null;
     function down(e) {
       if (e && e.cancelable) e.preventDefault();
       unlockAudio();
+      activePointerId = e && e.pointerId !== undefined ? e.pointerId : null;
+      if (activePointerId !== null && el.setPointerCapture) {
+        try { el.setPointerCapture(activePointerId); } catch (_) {}
+      }
       input[key] = true;
       el.classList.add('is-pressed');
     }
-    function up() {
+    function up(e) {
+      if (activePointerId !== null && e && e.pointerId !== undefined && e.pointerId !== activePointerId) return;
+      activePointerId = null;
       input[key] = false;
       el.classList.remove('is-pressed');
     }
+    blockIosLoupe(el);
     el.addEventListener('pointerdown', down, { passive: false });
     el.addEventListener('pointerup', up);
     el.addEventListener('pointercancel', up);
-    el.addEventListener('pointerleave', up);
+    el.addEventListener('lostpointercapture', up);
   }
 
   bindHoldBtn(btnBrake, 'brake');
   bindHoldBtn(btnNitro, 'nitro');
+  blockIosLoupe(touchControlsEl);
 
   // Interactive Racing Steering Wheel (Tap Left/Right side OR Drag thumb across wheel!)
   var wheelPointerId = null;
@@ -2605,6 +2623,7 @@
     var mag = Math.min(1, Math.max(0.45, Math.abs(rel) * 1.45));
     input.wheelX = rel < 0 ? -mag : mag;
   }
+  blockIosLoupe(steerWheelEl);
   steerWheelEl.addEventListener('pointerdown', function (e) {
     if (e && e.cancelable) e.preventDefault();
     unlockAudio();
@@ -2630,23 +2649,39 @@
   }
   steerWheelEl.addEventListener('pointerup', releaseWheel);
   steerWheelEl.addEventListener('pointercancel', releaseWheel);
+  steerWheelEl.addEventListener('lostpointercapture', releaseWheel);
 
   // Optional direct finger slide steering on canvas
+  blockIosLoupe(canvas);
   canvas.addEventListener('pointerdown', function (e) {
     if (mode !== 'race') return;
+    if (e && e.cancelable) e.preventDefault();
     unlockAudio();
     input.dragActive = true;
     var rect = canvas.getBoundingClientRect();
     input.dragX = ((e.clientX - rect.left) / rect.width - 0.5) * 2.4;
-  });
+  }, { passive: false });
   canvas.addEventListener('pointermove', function (e) {
     if (!input.dragActive || mode !== 'race') return;
+    if (e && e.cancelable) e.preventDefault();
     var rect = canvas.getBoundingClientRect();
     input.dragX = ((e.clientX - rect.left) / rect.width - 0.5) * 2.4;
-  });
+  }, { passive: false });
   function stopDrag() { input.dragActive = false; input.dragX = 0; }
   canvas.addEventListener('pointerup', stopDrag);
   canvas.addEventListener('pointercancel', stopDrag);
+
+  // Block iOS Safari text selection & context menu anywhere outside form inputs
+  document.addEventListener('selectstart', function (e) {
+    if (!(e.target && e.target.closest && e.target.closest('input, textarea'))) {
+      e.preventDefault();
+    }
+  });
+  document.addEventListener('contextmenu', function (e) {
+    if (!(e.target && e.target.closest && e.target.closest('input, textarea'))) {
+      e.preventDefault();
+    }
+  });
 
   window.addEventListener('keydown', function (e) {
     if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') { e.preventDefault(); input.left = true; }
