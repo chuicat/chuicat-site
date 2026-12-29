@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="zh-Hant-HK">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#141124">
+  <title>⚔️ 奶黃包地牢遠征 3D · ChuiCat 隨貓隨影</title>
+  <meta name="description" content="9:16 直屏手機自動戰鬥地牢遊戲！帶領隨貓隨影、奶黃包、隨貓隨影武士、藍藍弓手與林柿炮手無限遠征，轉客串輪盤挑戰機械貓王！">
+  <link rel="icon" type="image/png" href="../../assets/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="src/styles.css">
+</head>
+<body>
+  <div class="dungeon-shell" id="dungeonShell">
+    <!-- Top Header: Back, Stage/Wave, Currency, Controls -->
+    <header class="top-hud">
+      <div class="top-row">
+        <a class="pill-btn pill-btn--back" href="../../#games">← ChuiCat</a>
+        <div class="stage-pill" id="stagePill">
+          <span class="stage-tag" id="stageText">第 1 關</span>
+          <span class="wave-tag" id="waveText">波次 1/3</span>
+        </div>
+        <div class="ctrl-group">
+          <button type="button" class="ctrl-ico" id="pauseBtn" title="暫停／繼續" aria-label="暫停或繼續">❚❚</button>
+          <button type="button" class="ctrl-ico ctrl-speed" id="speedBtn" title="切換 1x / 2x 速度" aria-label="切換速度">1x</button>
+          <button type="button" class="ctrl-ico" id="retryBtn" title="重打本關" aria-label="重打本關">↻</button>
+          <button type="button" class="ctrl-ico" id="soundBtn" title="開關音效" aria-label="開關音效">🔊</button>
+        </div>
+      </div>
+
+      <div class="res-row">
+        <div class="res-chip res-chip--gold">🪙 金幣 <strong id="goldVal">0</strong></div>
+        <div class="res-chip res-chip--cans">🥫 罐罐 <strong id="cansVal">0</strong></div>
+        <div class="guest-chip" id="guestChip" hidden>🌟 客串：<strong id="guestChipName">廚師貓</strong></div>
+      </div>
+    </header>
+
+    <!-- Main 9:16 Dungeon Battle Viewport (Swappable Renderer Mount: Phase 1 Canvas2D -> Phase 2 Three.js 3D) -->
+    <main class="battle-viewport" id="battleViewport">
+      <div class="renderer-mount" id="rendererMount"></div>
+
+      <!-- Boss Warning Banner -->
+      <div class="boss-alert" id="bossAlert" hidden>
+        <span>⚠️ BOSS 警報 · 機械貓王降臨！</span>
+      </div>
+
+      <!-- Paused / Stage Clear / Defeat Overlay Banner -->
+      <div class="state-banner" id="stateBanner" hidden>
+        <div class="state-banner-card">
+          <h2 id="bannerTitle">已暫停</h2>
+          <p id="bannerDesc">戰鬥暫停中，隨時可以繼續遠征。</p>
+          <div class="banner-rewards" id="bannerRewards" hidden></div>
+          <div class="banner-actions">
+            <button type="button" class="primary-btn" id="bannerPrimaryBtn">繼續戰鬥</button>
+            <button type="button" class="secondary-btn" id="bannerSecondaryBtn" hidden>重打本關</button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Bottom Party Roster Strip & Upgrade Button -->
+    <footer class="bottom-deck">
+      <div class="party-grid" id="partyGrid" aria-label="我方貓隊即時血量與魔力"></div>
+      <div class="deck-actions">
+        <button type="button" class="upgrade-open-btn" id="openUpgradeBtn">
+          <span>⬆️ 升級貓隊＆餵罐罐加屬性</span>
+          <small>開啟會自動暫停 · 升級即回血</small>
+        </button>
+      </div>
+    </footer>
+
+    <!-- Pre-Stage Guest Wheel Modal (客串輪盤) -->
+    <div class="modal-backdrop" id="guestModal" hidden role="dialog" aria-modal="true">
+      <div class="modal-card modal-card--wheel">
+        <span class="modal-kicker" id="wheelStageKicker">第 1 關遠征準備</span>
+        <h2>🎰 客串貓咪輪盤</h2>
+        <p class="modal-sub">抽一隻客串貓咪只跟今關助陣，或者直接跳過開戰！</p>
+
+        <div class="wheel-stage">
+          <div class="wheel-pointer" aria-hidden="true">▼</div>
+          <div class="wheel-disc" id="wheelDisc">
+            <div class="wheel-slice s-chef"><span>🍳<br>廚師貓</span></div>
+            <div class="wheel-slice s-pirate"><span>🏴‍☠️<br>海盜貓</span></div>
+            <div class="wheel-slice s-music"><span>🎸<br>音樂貓</span></div>
+          </div>
+          <div class="wheel-hub" aria-hidden="true">🐾</div>
+        </div>
+
+        <div class="wheel-result" id="wheelResult" hidden>
+          <div class="wheel-result-ico" id="wheelResIco">🍳</div>
+          <div class="wheel-result-info">
+            <strong id="wheelResName">廚師貓加入今關！</strong>
+            <small id="wheelResDesc">定時拋出暖心魚湯，回復全隊血量並加攻。</small>
+          </div>
+        </div>
+
+        <div class="modal-btn-col">
+          <button type="button" class="primary-btn" id="spinWheelBtn">🎰 轉動客串輪盤（免費）</button>
+          <button type="button" class="primary-btn primary-btn--go" id="confirmGuestBtn" hidden>⚔️ 帶客串貓開戰！</button>
+          <button type="button" class="ghost-btn" id="skipWheelBtn">⚡ 跳過，即刻開戰</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Party Upgrade Modal (Auto-pauses battle, heals alive & revives KO at 50% HP) -->
+    <div class="modal-backdrop" id="upgradeModal" hidden role="dialog" aria-modal="true">
+      <div class="modal-card modal-card--upgrade">
+        <div class="upgrade-head">
+          <div>
+            <h2>⬆️ 強化貓隊（戰鬥已自動暫停）</h2>
+            <p class="upgrade-hint">🪙 金幣升級 ／ 🥫 罐罐大幅加屬性 · 強化即時回血（倒地復活半血！）</p>
+          </div>
+          <button type="button" class="close-x-btn" id="closeUpgradeBtn" aria-label="關閉升級面板">✕</button>
+        </div>
+
+        <div class="upgrade-wallet">
+          <span>🪙 金幣：<strong id="upGoldVal">0</strong></span>
+          <span>🥫 罐罐：<strong id="upCansVal">0</strong></span>
+        </div>
+
+        <div class="upgrade-list" id="upgradeList"></div>
+
+        <button type="button" class="primary-btn" id="resumeFromUpgradeBtn">▶ 返回戰鬥</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./dist/main.js"></script>
+</body>
+</html>
