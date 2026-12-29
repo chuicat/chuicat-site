@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="zh-Hant-HK">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#0a0e1a">
+  <title>🌃 旺角雨夜 3D · 網頁畫質 6 級實測 · ChuiCat</title>
+  <meta name="description" content="純網頁 Three.js WebGL 6 級畫質實測：由玩具城一步步升級至旺角霓虹招牌、PBR 真實材質、濕地倒影、Bloom 霓虹光暈同體積光電影級畫面！">
+  <link rel="icon" type="image/png" href="../../assets/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@600;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three.module.min.js",
+        "three/addons/": "./vendor/addons/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div class="stage-root" id="stageRoot">
+    <!-- Fullscreen Three.js WebGL Canvas -->
+    <canvas id="glCanvas" aria-label="旺角雨夜 3D 網頁畫質演示"></canvas>
+
+    <!-- Level 6 Cinematic Film Vignette Overlay -->
+    <div class="film-vignette" id="filmVignette" aria-hidden="true"></div>
+
+    <!-- Top Navigation & Audio Bar -->
+    <header class="top-bar">
+      <a class="glass-pill glass-pill--back" href="../../#games">← ChuiCat</a>
+      <div class="top-stats">
+        <span class="stat-chip">⭐ <strong id="scoreVal">0</strong></span>
+        <span class="stat-chip">🧋 <strong id="bobaVal">0</strong></span>
+      </div>
+      <div class="top-audio">
+        <button type="button" class="glass-icon" id="bgmBtn" title="開關背景音樂（Neon Highway）" aria-label="開關背景音樂">🎵</button>
+        <button type="button" class="glass-icon" id="sfxBtn" title="開關音效" aria-label="開關音效">🔊</button>
+      </div>
+    </header>
+
+    <!-- 6-Tier Live Graphics Quality Switcher (matching the 1/6 -> 6/6 visual progression!) -->
+    <section class="tier-hud" aria-label="畫質等級切換">
+      <div class="tier-title-row">
+        <button type="button" class="tier-arrow" id="tierPrevBtn" aria-label="降低一級畫質">◀</button>
+        <div class="tier-badge">
+          <span class="tier-num" id="tierNum">6/6</span>
+          <span class="tier-name" id="tierName">體積光電影級</span>
+        </div>
+        <button type="button" class="tier-arrow" id="tierNextBtn" aria-label="提高一級畫質">▶</button>
+      </div>
+      <div class="tier-bars" id="tierBars" role="tablist" aria-label="直接選擇畫質 1 至 6">
+        <button type="button" class="tier-seg is-on" data-tier="1" title="1/6 玩具城"></button>
+        <button type="button" class="tier-seg is-on" data-tier="2" title="2/6 旺角招牌街"></button>
+        <button type="button" class="tier-seg is-on" data-tier="3" title="3/6 真實材質"></button>
+        <button type="button" class="tier-seg is-on" data-tier="4" title="4/6 濕地倒影"></button>
+        <button type="button" class="tier-seg is-on" data-tier="5" title="5/6 霓虹光暈"></button>
+        <button type="button" class="tier-seg is-on" data-tier="6" title="6/6 體積光電影級"></button>
+      </div>
+      <div class="tier-caption" id="tierCaption">街燈光柱＋雨夜霧氣＋電影調色（純網頁 WebGL 即時運算）</div>
+    </section>
+
+    <!-- Hit / Collect Toast -->
+    <div class="float-toast" id="floatToast" hidden>🧋 +100 奶茶加速！</div>
+
+    <!-- Bottom HUD: Retro Digital Speedometer + Boost Button -->
+    <footer class="bottom-hud">
+      <div class="speed-box">
+        <span class="speed-num" id="speedVal">46</span>
+        <span class="speed-unit">km/h</span>
+      </div>
+      <div class="ride-hint" id="rideHint">👆 左右滑動操控奶黃包 · 撳上方 ◀▶ 比較 1/6～6/6 畫質</div>
+      <button type="button" class="boost-btn" id="boostBtn" aria-label="按住加速">
+        <span>🔥</span>
+        <small>加速</small>
+      </button>
+    </footer>
+  </div>
+
+  <script type="module" src="game.js"></script>
+</body>
+</html>
