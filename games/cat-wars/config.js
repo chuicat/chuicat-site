@@ -140,6 +140,18 @@ window.CAT_WARS_CONFIG = {
       fx: 'impact',
       desc: '超重量級近身撞擊，威力驚人'
     },
+    hiss_wave: {
+      id: 'hiss_wave',
+      name: '霸氣哈氣',
+      icon: '😤',
+      type: 'attack',
+      minRange: 1,
+      maxRange: 2,
+      power: 26,
+      hitBonus: 8,
+      fx: 'beam',
+      desc: '中距離重低音哈氣震波，可反擊 2 格敵人'
+    },
     felt_slap: {
       id: 'felt_slap',
       name: '毛氈飛拍',
@@ -256,7 +268,7 @@ window.CAT_WARS_CONFIG = {
           eva: 10,
           move: 3,
           maxSp: 45,
-          weapons: ['belly_slam'],
+          weapons: ['belly_slam', 'hiss_wave'],
           spirits: ['fur', 'purr', 'step']
         },
         {

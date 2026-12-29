@@ -1130,6 +1130,8 @@
 
       defSpiritNoteEl.hidden = !defender.buffs.autoEvade;
       btnDefCounter.disabled = !counterW;
+      var counterTitleEl = btnDefCounter.querySelector('strong');
+      if (counterTitleEl) counterTitleEl.textContent = counterW ? '⚔️ 反擊' : '🚫 無法反擊';
       defCounterSubEl.textContent = counterW
         ? (counterW.icon + ' ' + counterW.name + ' 反打')
         : '射程外無法反擊';
@@ -1444,15 +1446,12 @@
     startNewStage(0);
   });
 
-  // Prevent iOS Safari accidental double-tap zoom
-  var lastTouchEnd = 0;
-  document.addEventListener('touchend', function (e) {
-    var now = Date.now();
-    if (now - lastTouchEnd <= 320 && e.cancelable && !(e.target && e.target.closest && e.target.closest('button'))) {
-      e.preventDefault();
-    }
-    lastTouchEnd = now;
-  }, { passive: false });
+  // Prevent iOS Safari pinch-zoom & accidental double-tap zoom across all tiles/buttons
+  document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
+  document.addEventListener('gesturechange', function (e) { e.preventDefault(); });
+  document.addEventListener('gestureend', function (e) { e.preventDefault(); });
+  document.addEventListener('dblclick', function (e) { e.preventDefault(); }, { passive: false });
+  document.addEventListener('contextmenu', function (e) { e.preventDefault(); });
 
   // Expose lightweight debug handle for automated verification if needed
   window.__CAT_WARS__ = {
