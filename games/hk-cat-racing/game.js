@@ -3096,6 +3096,70 @@
   hudSoundBtn.addEventListener('click', toggleMute);
   garageSoundBtn.addEventListener('click', toggleMute);
 
+  // Real MP3 Background Music (Neon Highway) with independent toggle & iOS gesture unlock
+  var hudMusicBtn = document.getElementById('hudMusicBtn');
+  var garageMusicBtn = document.getElementById('garageMusicBtn');
+  var RACE_BGM_PREF_KEY = 'chuicat_hk_racing_bgm_v1';
+  var raceBgmEnabled = true;
+  try {
+    if (localStorage.getItem(RACE_BGM_PREF_KEY) === '0') raceBgmEnabled = false;
+  } catch (_) {}
+
+  var raceBgmAudio = new Audio('assets/bgm_neon_highway.mp3');
+  raceBgmAudio.loop = true;
+  raceBgmAudio.preload = 'auto';
+  raceBgmAudio.volume = 0.36;
+
+  function syncRaceBgmBtns() {
+    var icon = raceBgmEnabled ? '🎵' : '🔕';
+    if (hudMusicBtn) {
+      hudMusicBtn.textContent = icon;
+      hudMusicBtn.style.opacity = raceBgmEnabled ? '' : '0.58';
+    }
+    if (garageMusicBtn) {
+      garageMusicBtn.textContent = icon;
+      garageMusicBtn.style.opacity = raceBgmEnabled ? '' : '0.58';
+    }
+  }
+
+  function tryPlayRaceBgm() {
+    if (!raceBgmEnabled || document.hidden) return;
+    var p = raceBgmAudio.play();
+    if (p && typeof p.catch === 'function') {
+      p.catch(function () {});
+    }
+  }
+
+  function toggleRaceBgm() {
+    raceBgmEnabled = !raceBgmEnabled;
+    try { localStorage.setItem(RACE_BGM_PREF_KEY, raceBgmEnabled ? '1' : '0'); } catch (_) {}
+    syncRaceBgmBtns();
+    if (raceBgmEnabled) {
+      tryPlayRaceBgm();
+    } else {
+      raceBgmAudio.pause();
+    }
+  }
+
+  syncRaceBgmBtns();
+  if (hudMusicBtn) hudMusicBtn.addEventListener('click', toggleRaceBgm);
+  if (garageMusicBtn) garageMusicBtn.addEventListener('click', toggleRaceBgm);
+
+  function unlockRaceBgmGesture() {
+    if (raceBgmEnabled && raceBgmAudio.paused) {
+      tryPlayRaceBgm();
+    }
+  }
+  window.addEventListener('pointerdown', unlockRaceBgmGesture, { passive: true });
+  window.addEventListener('touchstart', unlockRaceBgmGesture, { passive: true });
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) {
+      raceBgmAudio.pause();
+    } else if (raceBgmEnabled) {
+      tryPlayRaceBgm();
+    }
+  });
+
   garageLbBtn.addEventListener('click', function () {
     unlockAudio();
     sfx.click();

@@ -2462,6 +2462,64 @@
 
   powerBtn.addEventListener('click', usePowerSkill);
 
+  // Real MP3 Background Music (Kowloon Parlour) with independent toggle & iOS gesture unlock
+  var bgmBtn = document.getElementById('bgmBtn');
+  var BGM_PREF_KEY = 'chuicat_cat_mahjong_bgm_v1';
+  var bgmEnabled = true;
+  try {
+    var savedBgm = localStorage.getItem(BGM_PREF_KEY);
+    if (savedBgm === '0') bgmEnabled = false;
+  } catch (_) {}
+
+  var bgmAudio = new Audio('assets/bgm_kowloon_parlour.mp3');
+  bgmAudio.loop = true;
+  bgmAudio.preload = 'auto';
+  bgmAudio.volume = 0.36;
+
+  function syncBgmBtn() {
+    if (!bgmBtn) return;
+    bgmBtn.classList.toggle('is-muted', !bgmEnabled);
+    bgmBtn.textContent = bgmEnabled ? '🎵' : '🔕';
+  }
+
+  function tryPlayBgm() {
+    if (!bgmEnabled || document.hidden) return;
+    var p = bgmAudio.play();
+    if (p && typeof p.catch === 'function') {
+      p.catch(function () {});
+    }
+  }
+
+  syncBgmBtn();
+
+  if (bgmBtn) {
+    bgmBtn.addEventListener('click', function () {
+      bgmEnabled = !bgmEnabled;
+      try { localStorage.setItem(BGM_PREF_KEY, bgmEnabled ? '1' : '0'); } catch (_) {}
+      syncBgmBtn();
+      if (bgmEnabled) {
+        tryPlayBgm();
+      } else {
+        bgmAudio.pause();
+      }
+    });
+  }
+
+  function unlockBgmGesture() {
+    if (bgmEnabled && bgmAudio.paused) {
+      tryPlayBgm();
+    }
+  }
+  window.addEventListener('pointerdown', unlockBgmGesture, { passive: true });
+  window.addEventListener('touchstart', unlockBgmGesture, { passive: true });
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) {
+      bgmAudio.pause();
+    } else if (bgmEnabled) {
+      tryPlayBgm();
+    }
+  });
+
   soundBtn.addEventListener('click', function () {
     soundEnabled = !soundEnabled;
     soundBtn.classList.toggle('is-muted', !soundEnabled);
