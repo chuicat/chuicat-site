@@ -200,18 +200,154 @@ html, body {
   padding: 6px 8px;
 }
 
-.tactical-grid {
+.board-stage {
+  position: relative;
   width: min(calc(100vw - 16px), calc(100dvh - 282px), 436px);
   height: min(calc(100vw - 16px), calc(100dvh - 282px), 436px);
+  border-radius: 14px;
+  background: #060b14;
+  border: 2px solid rgba(56, 189, 248, 0.34);
+  box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.7), 0 8px 24px rgba(0, 0, 0, 0.45);
+  overflow: hidden;
+}
+
+.board-stage.is-board-shake {
+  animation: cbBigShake 0.45s ease-in-out;
+}
+
+.tactical-grid {
+  width: 100%;
+  height: 100%;
   display: grid;
   grid-template-columns: repeat(8, 1fr);
   grid-template-rows: repeat(8, 1fr);
   gap: 2px;
   padding: 4px;
-  border-radius: 14px;
-  background: #060b14;
-  border: 2px solid rgba(56, 189, 248, 0.34);
-  box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.7), 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+
+.units-layer,
+.board-fx-layer {
+  position: absolute;
+  inset: 4px;
+  pointer-events: none;
+}
+
+.units-layer { z-index: 4; }
+.board-fx-layer { z-index: 8; }
+
+.unit-actor {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 12.5%;
+  height: 12.5%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  will-change: transform;
+  transition: transform 0.13s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease;
+}
+
+.unit-actor.is-instant {
+  transition: none;
+}
+
+.unit-actor.is-stepping .unit-token {
+  animation: walkHop 0.14s ease-in-out;
+}
+
+@keyframes walkHop {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-5px) scale(1.06); }
+}
+
+.unit-actor.is-dying .unit-token {
+  animation: unitShatter 0.55s ease-out forwards;
+}
+
+@keyframes unitShatter {
+  0% { filter: brightness(2.8); transform: scale(1.1); opacity: 1; }
+  35% { filter: brightness(4) saturate(0.2); transform: scale(1.24) rotate(-8deg); opacity: 0.9; }
+  100% { filter: brightness(0.4); transform: scale(0.35) rotate(14deg); opacity: 0; }
+}
+
+/* On-Map & Cut-In SRW Explosion Animation */
+.boom-burst {
+  position: absolute;
+  width: 12.5%;
+  height: 12.5%;
+  left: 0;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 10;
+}
+
+.cb-boom {
+  position: absolute;
+  inset: -12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 8;
+}
+
+.boom-ring {
+  position: absolute;
+  width: 28%;
+  height: 28%;
+  border-radius: 50%;
+  border: 3px solid #fde047;
+  box-shadow: 0 0 18px #f97316, inset 0 0 12px #fef08a;
+  animation: boomRingAnim 0.62s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.boom-core {
+  position: absolute;
+  width: 68%;
+  height: 68%;
+  border-radius: 50%;
+  background: radial-gradient(circle, #ffffff 0%, #fef08a 34%, #f97316 68%, rgba(220, 38, 38, 0) 100%);
+  box-shadow: 0 0 28px #f97316;
+  animation: boomCoreAnim 0.62s ease-out forwards;
+}
+
+.boom-core--2 {
+  width: 52%;
+  height: 52%;
+  animation-delay: 0.14s;
+  transform: translate(16%, -14%);
+}
+
+.boom-spark {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #fef08a;
+  box-shadow: 0 0 8px #f97316;
+  animation: boomSparkAnim 0.58s ease-out forwards;
+}
+
+@keyframes boomRingAnim {
+  0% { transform: scale(0.3); opacity: 1; border-width: 5px; }
+  60% { opacity: 0.9; }
+  100% { transform: scale(3.4); opacity: 0; border-width: 1px; }
+}
+
+@keyframes boomCoreAnim {
+  0% { transform: scale(0.25); opacity: 0.95; }
+  35% { transform: scale(1.75); opacity: 1; }
+  75% { transform: scale(1.35); opacity: 0.72; }
+  100% { transform: scale(2.1); opacity: 0; }
+}
+
+@keyframes boomSparkAnim {
+  0% { transform: translate(0, 0) scale(1.2); opacity: 1; }
+  100% { transform: translate(var(--sx), var(--sy)) scale(0.2); opacity: 0; }
 }
 
 .tile {
@@ -968,6 +1104,24 @@ html, body {
   40% { transform: translate(7px, -4px); }
   60% { transform: translate(-5px, -3px); }
   80% { transform: translate(5px, 3px); }
+}
+
+.combat-stage.is-big-shake {
+  animation: cbBigShake 0.55s ease-in-out;
+}
+
+@keyframes cbBigShake {
+  0%, 100% { transform: translate(0, 0); }
+  12% { transform: translate(-11px, 6px); }
+  26% { transform: translate(11px, -7px); }
+  40% { transform: translate(-9px, -5px); }
+  56% { transform: translate(9px, 5px); }
+  72% { transform: translate(-5px, 3px); }
+  86% { transform: translate(4px, -2px); }
+}
+
+.combat-fighter.is-exploding .fighter-portrait {
+  animation: unitShatter 0.65s ease-out forwards;
 }
 
 .speed-lines {

@@ -37,9 +37,13 @@
         <span class="fsm-toast" id="fsmToast">點選我方貓咪移動或行動</span>
       </div>
 
-      <!-- 8x8 Tactical CSS Grid Board -->
+      <!-- 8x8 Tactical CSS Grid Board + Persistent GPU Units & Explosion FX Layers -->
       <section class="board-wrap" aria-label="8×8 戰棋地圖">
-        <div class="tactical-grid" id="tacticalGrid" role="grid" aria-label="貓咪戰 8×8 戰場"></div>
+        <div class="board-stage" id="boardStage">
+          <div class="tactical-grid" id="tacticalGrid" role="grid" aria-label="貓咪戰 8×8 戰場"></div>
+          <div class="units-layer" id="unitsLayer" aria-hidden="true"></div>
+          <div class="board-fx-layer" id="boardFxLayer" aria-hidden="true"></div>
+        </div>
 
         <!-- Brief Phase Transition Ribbon -->
         <div class="phase-banner" id="phaseBanner" hidden>

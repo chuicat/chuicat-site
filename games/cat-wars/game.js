@@ -37,7 +37,10 @@
   var turnTagEl = document.getElementById('turnTag');
   var stageNameEl = document.getElementById('stageName');
   var fsmToastEl = document.getElementById('fsmToast');
+  var boardStageEl = document.getElementById('boardStage');
   var gridEl = document.getElementById('tacticalGrid');
+  var unitsLayerEl = document.getElementById('unitsLayer');
+  var boardFxLayerEl = document.getElementById('boardFxLayer');
 
   var btnSave = document.getElementById('btnSave');
   var btnLoad = document.getElementById('btnLoad');
@@ -152,6 +155,28 @@
     osc.stop(t0 + dur + 0.01);
   }
 
+  function playNoiseBurst(dur, vol, delay, startFreq, endFreq) {
+    if (muted || !audioCtx) return;
+    var t0 = audioCtx.currentTime + (delay || 0);
+    var len = Math.max(1, Math.floor(audioCtx.sampleRate * dur));
+    var buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+    var data = buf.getChannelData(0);
+    for (var i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+    var src = audioCtx.createBufferSource();
+    src.buffer = buf;
+    var filter = audioCtx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(startFreq || 1100, t0);
+    filter.frequency.exponentialRampToValueAtTime(Math.max(60, endFreq || 90), t0 + dur);
+    var gain = audioCtx.createGain();
+    gain.gain.setValueAtTime(vol || 0.18, t0);
+    gain.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(audioCtx.destination);
+    src.start(t0);
+  }
+
   var sfx = {
     cursor: function () { playTone(740, 0.045, 'square', 0.055, 0, 880); },
     step: function () { playTone(520, 0.04, 'triangle', 0.07, 0, 420); },
@@ -177,8 +202,10 @@
       playTone(880, 0.18, 'sine', 0.09, 0.16);
     },
     ko: function () {
-      playTone(300, 0.28, 'sawtooth', 0.11, 0, 48);
-      playTone(180, 0.34, 'square', 0.08, 0.08, 40);
+      playNoiseBurst(0.42, 0.22, 0, 1200, 95);
+      playNoiseBurst(0.38, 0.16, 0.14, 900, 70);
+      playTone(170, 0.36, 'sawtooth', 0.14, 0, 42);
+      playTone(120, 0.44, 'square', 0.1, 0.12, 34);
     },
     phase: function (isPlayer) {
       if (isPlayer) {
@@ -211,6 +238,8 @@
   var turn = 1;
   var mapData = [];
   var units = [];
+  var unitActorMap = {}; // Persistent GPU-composited DOM actor per unit (zero flicker!)
+  var pendingBoardKOs = [];
 
   var selectedUnitId = null;
   var inspectedTile = null;
@@ -502,7 +531,11 @@
     resultModalEl.hidden = true;
     combatOverlayEl.hidden = true;
     defenseModalEl.hidden = true;
+    pendingBoardKOs = [];
+    if (boardFxLayerEl) boardFxLayerEl.innerHTML = '';
 
+    syncTerrainDom();
+    rebuildUnitActors();
     setToast('點選我方貓咪移動或行動');
     setState(STATES.IDLE);
     saveGame(true);
@@ -556,8 +589,12 @@
       activeWeaponId = null;
       lockedTargetId = null;
       preMovePos = null;
+      pendingBoardKOs = [];
+      if (boardFxLayerEl) boardFxLayerEl.innerHTML = '';
       stageNameEl.textContent = stage.name;
       resultModalEl.hidden = true;
+      syncTerrainDom();
+      rebuildUnitActors();
       sfx.confirm();
       setToast('📂 已讀取第 ' + turn + ' 回合進度！');
       setState(STATES.IDLE);
@@ -567,7 +604,7 @@
   }
 
   /* ------------------------------------------------------------------------
-     Rendering: 8x8 CSS Grid Board & Bottom Inspector
+     Rendering: Static Terrain Grid + Persistent GPU Unit Layer (Zero Flicker!)
      ------------------------------------------------------------------------ */
   function buildGridDom() {
     gridEl.innerHTML = '';
@@ -584,17 +621,144 @@
     }
   }
 
-  function renderBoard() {
+  function syncTerrainDom() {
+    var cells = gridEl.children;
+    for (var y = 0; y < GRID; y++) {
+      for (var x = 0; x < GRID; x++) {
+        var cell = cells[y * GRID + x];
+        if (!cell) continue;
+        var terr = getTerrainAt(x, y);
+        cell.innerHTML = terr.icon
+          ? '<span class="tile-terrain-icon" aria-hidden="true">' + terr.icon + '</span>'
+          : '';
+      }
+    }
+  }
+
+  function rebuildUnitActors() {
+    unitActorMap = {};
+    if (!unitsLayerEl) return;
+    unitsLayerEl.innerHTML = '';
+
+    units.forEach(function (u) {
+      var actor = document.createElement('div');
+      actor.className = 'unit-actor is-instant';
+      actor.dataset.unitId = u.id;
+      actor.style.transform = 'translate3d(' + (u.x * 100) + '%, ' + (u.y * 100) + '%, 0)';
+
+      var token = document.createElement('div');
+      token.className = 'unit-token' + (u.faction === 'enemy' ? ' is-enemy' : '');
+
+      var disc = document.createElement('div');
+      disc.className = 'unit-disc';
+      disc.innerHTML = renderPortraitHtml(u);
+
+      var hpMini = document.createElement('div');
+      hpMini.className = 'unit-hp-mini';
+      var hpFill = document.createElement('i');
+      hpFill.style.width = Math.max(0, Math.round((u.hp / u.maxHp) * 100)) + '%';
+      hpMini.appendChild(hpFill);
+
+      var spiritPip = document.createElement('span');
+      spiritPip.className = 'unit-spirit-pip';
+      spiritPip.hidden = true;
+
+      var doneTag = document.createElement('span');
+      doneTag.className = 'unit-done-tag';
+      doneTag.textContent = '完';
+      doneTag.hidden = true;
+
+      token.appendChild(disc);
+      token.appendChild(hpMini);
+      token.appendChild(spiritPip);
+      token.appendChild(doneTag);
+      actor.appendChild(token);
+      unitsLayerEl.appendChild(actor);
+
+      unitActorMap[u.id] = {
+        actor: actor,
+        token: token,
+        hpFill: hpFill,
+        spiritPip: spiritPip,
+        doneTag: doneTag
+      };
+
+      // Enable smooth gliding transition after initial placement
+      requestAnimationFrame(function () {
+        actor.classList.remove('is-instant');
+      });
+    });
+  }
+
+  function createExplosionEl(className) {
+    var wrap = document.createElement('div');
+    wrap.className = className;
+    var ring = document.createElement('div');
+    ring.className = 'boom-ring';
+    var core1 = document.createElement('div');
+    core1.className = 'boom-core';
+    var core2 = document.createElement('div');
+    core2.className = 'boom-core boom-core--2';
+    wrap.appendChild(ring);
+    wrap.appendChild(core1);
+    wrap.appendChild(core2);
+
+    for (var i = 0; i < 8; i++) {
+      var ang = (Math.PI * 2 * i) / 8 + (i % 2 ? 0.18 : -0.1);
+      var dist = 26 + (i % 3) * 12;
+      var sp = document.createElement('span');
+      sp.className = 'boom-spark';
+      sp.style.setProperty('--sx', Math.round(Math.cos(ang) * dist) + 'px');
+      sp.style.setProperty('--sy', Math.round(Math.sin(ang) * dist) + 'px');
+      wrap.appendChild(sp);
+    }
+    return wrap;
+  }
+
+  async function playPendingBoardExplosions() {
+    if (!pendingBoardKOs.length) return;
+    var list = pendingBoardKOs.slice();
+    pendingBoardKOs = [];
+
+    for (var i = 0; i < list.length; i++) {
+      var u = list[i];
+      var ref = unitActorMap[u.id];
+      if (ref) {
+        ref.actor.hidden = false;
+        ref.actor.classList.add('is-dying');
+      }
+      if (boardStageEl) {
+        boardStageEl.classList.remove('is-board-shake');
+        void boardStageEl.offsetWidth;
+        boardStageEl.classList.add('is-board-shake');
+      }
+      var boomEl = null;
+      if (boardFxLayerEl) {
+        boomEl = createExplosionEl('boom-burst');
+        boomEl.style.transform = 'translate3d(' + (u.x * 100) + '%, ' + (u.y * 100) + '%, 0)';
+        boardFxLayerEl.appendChild(boomEl);
+      }
+      sfx.ko();
+      await delayMs(620);
+      if (boomEl && boomEl.parentNode) boomEl.parentNode.removeChild(boomEl);
+      if (ref) {
+        ref.actor.classList.remove('is-dying');
+        ref.actor.hidden = true;
+      }
+    }
+    if (boardStageEl) boardStageEl.classList.remove('is-board-shake');
+  }
+
+  function renderBoard(instantPos) {
     var cells = gridEl.children;
     var activeWeapon = activeWeaponId ? CFG.weapons[activeWeaponId] : null;
     var lockedTarget = lockedTargetId ? getUnitById(lockedTargetId) : null;
 
+    // 1. Update ONLY CSS highlight classes on static terrain tiles (zero DOM innerHTML rebuilds!)
     for (var y = 0; y < GRID; y++) {
       for (var x = 0; x < GRID; x++) {
-        var idx = y * GRID + x;
-        var cell = cells[idx];
+        var cell = cells[y * GRID + x];
         if (!cell) continue;
-
         var terr = getTerrainAt(x, y);
         var key = tileKey(x, y);
         var unit = getUnitAt(x, y);
@@ -613,31 +777,46 @@
         if (lockedTarget && unit && unit.id === lockedTarget.id) {
           cls += ' is-target-locked';
         }
-        cell.className = cls;
-
-        var html = '';
-        if (terr.icon) {
-          html += '<span class="tile-terrain-icon" aria-hidden="true">' + terr.icon + '</span>';
-        }
-        if (unit) {
-          var hpPct = Math.max(0, Math.min(100, Math.round((unit.hp / unit.maxHp) * 100)));
-          var uCls = 'unit-token' +
-            (unit.faction === 'enemy' ? ' is-enemy' : '') +
-            (unit.acted ? ' is-acted' : '');
-          var spiritPip = '';
-          if (unit.buffs.doubleDmg) spiritPip = '🔥';
-          else if (unit.buffs.autoEvade) spiritPip = '💨';
-          else if (unit.buffs.sureHit) spiritPip = '👁️';
-
-          html += '<div class="' + uCls + '">';
-          html += '<div class="unit-disc">' + renderPortraitHtml(unit) + '</div>';
-          html += '<div class="unit-hp-mini"><i style="width:' + hpPct + '%"></i></div>';
-          if (spiritPip) html += '<span class="unit-spirit-pip">' + spiritPip + '</span>';
-          if (unit.acted && unit.faction === 'player') html += '<span class="unit-done-tag">完</span>';
-          html += '</div>';
-        }
-        cell.innerHTML = html;
+        if (cell.className !== cls) cell.className = cls;
       }
+    }
+
+    // 2. Smoothly update persistent GPU unit actors (never destroys/reloads <img>!)
+    for (var i = 0; i < units.length; i++) {
+      var u = units[i];
+      var ref = unitActorMap[u.id];
+      if (!ref) continue;
+
+      var waitingExplosion = pendingBoardKOs.indexOf(u) !== -1;
+      if (u.hp <= 0 && !waitingExplosion) {
+        ref.actor.hidden = true;
+        continue;
+      }
+      ref.actor.hidden = false;
+
+      if (instantPos) ref.actor.classList.add('is-instant');
+      ref.actor.style.transform = 'translate3d(' + (u.x * 100) + '%, ' + (u.y * 100) + '%, 0)';
+      if (instantPos) {
+        (function (el) {
+          requestAnimationFrame(function () { el.classList.remove('is-instant'); });
+        })(ref.actor);
+      }
+
+      var hpPct = Math.max(0, Math.min(100, Math.round((u.hp / u.maxHp) * 100)));
+      ref.hpFill.style.width = hpPct + '%';
+      ref.token.classList.toggle('is-acted', Boolean(u.acted));
+
+      var spiritPip = '';
+      if (u.buffs.doubleDmg) spiritPip = '🔥';
+      else if (u.buffs.autoEvade) spiritPip = '💨';
+      else if (u.buffs.sureHit) spiritPip = '👁️';
+      if (spiritPip) {
+        ref.spiritPip.textContent = spiritPip;
+        ref.spiritPip.hidden = false;
+      } else {
+        ref.spiritPip.hidden = true;
+      }
+      ref.doneTag.hidden = !(u.acted && u.faction === 'player');
     }
   }
 
@@ -904,7 +1083,11 @@
 
     combatLeftEl.className = 'combat-fighter fighter-left';
     combatRightEl.className = 'combat-fighter fighter-right';
-    combatStageEl.classList.remove('is-shake');
+    var oldBooms = combatStageEl.querySelectorAll('.cb-boom');
+    for (var b = 0; b < oldBooms.length; b++) {
+      if (oldBooms[b].parentNode) oldBooms[b].parentNode.removeChild(oldBooms[b]);
+    }
+    combatStageEl.classList.remove('is-shake', 'is-big-shake');
     combatFxLayerEl.className = 'combat-fx-layer';
   }
 
@@ -958,11 +1141,21 @@
       hpFillEl.style.width = Math.max(0, Math.round((defender.hp / defender.maxHp) * 100)) + '%';
       hpTextEl.textContent = defender.hp + ' / ' + defender.maxHp;
       combatResultInfoEl.textContent = defender.hp <= 0
-        ? ('💥 ' + defender.name + ' 擊破！')
+        ? ('💥 ' + defender.name + ' 擊破大爆炸！')
         : ('造成 ' + fc.damage + ' 點傷害！');
       if (defender.hp <= 0) {
-        await delayMs(260);
+        if (pendingBoardKOs.indexOf(defender) === -1) pendingBoardKOs.push(defender);
+        await delayMs(240);
         sfx.ko();
+        combatStageEl.classList.remove('is-shake');
+        void combatStageEl.offsetWidth;
+        combatStageEl.classList.add('is-big-shake');
+        defEl.classList.add('is-exploding');
+        defEl.appendChild(createExplosionEl('cb-boom'));
+        combatFxLayerEl.className = 'combat-fx-layer';
+        void combatFxLayerEl.offsetWidth;
+        combatFxLayerEl.className = 'combat-fx-layer flash-hit';
+        await delayMs(580);
       }
     } else {
       sfx.miss();
@@ -974,7 +1167,7 @@
         : (defender.name + ' 敏捷閃避！');
     }
 
-    await delayMs(760);
+    await delayMs(680);
   }
 
   async function runHealCutIn(healer, ally, weapon) {
@@ -1045,22 +1238,31 @@
     }
 
     combatOverlayEl.hidden = true;
+    renderBoard();
+    await playPendingBoardExplosions();
     if (checkVictoryOrDefeat()) return;
     finishUnitTurn(unit);
   }
 
   /* ------------------------------------------------------------------------
-     Step-by-Step Movement Animation (MOVING)
+     Step-by-Step Smooth GPU Movement Animation (MOVING — Zero Flicker!)
      ------------------------------------------------------------------------ */
   async function animateUnitMove(unit, path) {
     setState(STATES.MOVING);
+    var ref = unitActorMap[unit.id];
     for (var i = 1; i < path.length; i++) {
       unit.x = path[i].x;
       unit.y = path[i].y;
       sfx.step();
+      if (ref) {
+        ref.actor.classList.remove('is-stepping');
+        void ref.actor.offsetWidth;
+        ref.actor.classList.add('is-stepping');
+      }
       renderBoard();
-      await delayMs(85);
+      await delayMs(135);
     }
+    if (ref) ref.actor.classList.remove('is-stepping');
   }
 
   function selectPlayerUnit(unit) {
@@ -1214,6 +1416,8 @@
           }
         }
         combatOverlayEl.hidden = true;
+        renderBoard();
+        await playPendingBoardExplosions();
         if (checkVictoryOrDefeat()) return;
         setState(STATES.ENEMY_PHASE);
       } else {
