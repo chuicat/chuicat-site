@@ -116,6 +116,12 @@ button {
   box-shadow: 2px 2px 0 var(--ink);
   transition: transform 0.08s ease;
   white-space: nowrap;
+  text-decoration: none;
+}
+
+.pill-btn--back {
+  padding: 4px 10px;
+  font-weight: 900;
 }
 
 .pill-btn:active {
