@@ -24,6 +24,22 @@
   var tapHint = document.getElementById('tapHint');
   var refillBanner = document.getElementById('refillBanner');
   var soundBtn = document.getElementById('soundBtn');
+  var jackpotStrip = document.getElementById('jackpotStrip');
+  var jpPoolVal = document.getElementById('jpPoolVal');
+  var jpReels = document.getElementById('jpReels');
+  var reelEls = [
+    document.getElementById('reel0'),
+    document.getElementById('reel1'),
+    document.getElementById('reel2'),
+  ];
+  var orbDotEls = [
+    document.getElementById('orbDot0'),
+    document.getElementById('orbDot1'),
+    document.getElementById('orbDot2'),
+  ];
+  var orbCountTxt = document.getElementById('orbCountTxt');
+  var jackpotBanner = document.getElementById('jackpotBanner');
+  var jpBannerSub = document.getElementById('jpBannerSub');
 
   /* Load ChuiCat logo & Nai Wong Bao portrait for realistic backlit arcade backboard */
   var catImg = new Image();
@@ -100,6 +116,24 @@
     });
   }
 
+  function sfxSlotTick() {
+    playTone(860 + Math.random() * 180, 0.035, 'triangle', 0.045, 0);
+  }
+
+  function sfxOrbCollect() {
+    [659.25, 880, 1174.66, 1567.98].forEach(function (f, i) {
+      playTone(f, 0.18, 'sine', 0.1, i * 0.055);
+    });
+  }
+
+  function sfxJackpot() {
+    var notes = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5, 1318.5, 1567.98];
+    notes.forEach(function (f, i) {
+      playTone(f, 0.26, 'triangle', 0.12, i * 0.075);
+      playTone(f * 0.5, 0.22, 'sawtooth', 0.045, i * 0.075);
+    });
+  }
+
   /* ------------------------------------------------------------------------
      3D Perspective Camera & Cabinet Constants
      World space:
@@ -153,6 +187,24 @@
   var feverTimer = 0;
   var feverDropAccum = 0;
 
+  // Progressive JACKPOT + Mini 3-Reel Slot + Rainbow Orbs
+  var CATCHER_XS = [-0.54, 0, 0.54];
+  var SLOT_POOL = ['7️⃣', '🐱', '🥫', '⭐'];
+  var jackpotPool = 500;
+  var jackpotOrbs = 0; // 0..3 -> 3 orbs guarantees SUPER JACKPOT!
+  var jackpotsWon = 0;
+  var jackpotTimer = 0;
+  var jackpotDropAccum = 0;
+  var jackpotPrizesDropped = 0;
+  var activeCatcherIdx = 1;
+  var catcherCycleTimer = 0;
+  var catcherFlash = [0, 0, 0];
+  var slotSpinning = false;
+  var slotSpinTimer = 0;
+  var slotTickAccum = 0;
+  var slotWinFlash = 0;
+  var slotOutcome = null;
+
   var pusherPhase = 0;
   var pusherY = PUSHER_MIN_Y;
   var prevPusherY = PUSHER_MIN_Y;
@@ -176,6 +228,7 @@
       catcoin: { r: 0.132, h: 0.036, mass: 1.8, points: 80,  bonusCoins: 3 },
       can:     { r: 0.145, h: 0.115, mass: 2.3, points: 50,  bonusCoins: 4 },
       star:    { r: 0.148, h: 0.055, mass: 2.0, points: 120, bonusCoins: 5 },
+      orb:     { r: 0.142, h: 0.145, mass: 2.1, points: 100, bonusCoins: 3 },
     }[kind];
 
     return {
@@ -216,10 +269,22 @@
     cansVal.textContent = '🥫 ' + cansWon;
     starsVal.textContent = '⭐ ' + starsWon;
     feverFill.style.width = Math.min(100, Math.round(fever)) + '%';
-    feverTag.classList.toggle('is-active', feverTimer > 0);
-    feverTag.textContent = feverTimer > 0 ? 'FEVER 🔥' : 'FEVER';
+    feverTag.classList.toggle('is-active', feverTimer > 0 || jackpotTimer > 0);
+    feverTag.textContent = jackpotTimer > 0 ? 'JACKPOT 🎰' : feverTimer > 0 ? 'FEVER 🔥' : 'FEVER';
 
-    var showEmpty = coinsLeft <= 0 && feverTimer <= 0;
+    if (jpPoolVal) jpPoolVal.textContent = jackpotPool.toLocaleString();
+    if (jackpotStrip) jackpotStrip.classList.toggle('is-jackpot', jackpotTimer > 0);
+    if (orbCountTxt) orbCountTxt.textContent = jackpotOrbs + '/3';
+    for (var o = 0; o < 3; o++) {
+      if (orbDotEls[o]) orbDotEls[o].classList.toggle('is-lit', o < jackpotOrbs || jackpotTimer > 0);
+    }
+    if (jackpotBanner) {
+      var showJp = jackpotTimer > 0;
+      jackpotBanner.classList.toggle('is-active', showJp);
+      jackpotBanner.setAttribute('aria-hidden', String(!showJp));
+    }
+
+    var showEmpty = coinsLeft <= 0 && feverTimer <= 0 && jackpotTimer <= 0;
     refillBanner.classList.toggle('is-open', showEmpty);
     refillBanner.setAttribute('aria-hidden', String(!showEmpty));
   }
@@ -267,6 +332,26 @@
     starsWon = 0;
     fever = 0;
     feverTimer = 0;
+    jackpotPool = 500;
+    jackpotOrbs = 0;
+    jackpotsWon = 0;
+    jackpotTimer = 0;
+    jackpotDropAccum = 0;
+    jackpotPrizesDropped = 0;
+    activeCatcherIdx = 1;
+    catcherCycleTimer = 0;
+    catcherFlash = [0, 0, 0];
+    slotSpinning = false;
+    slotSpinTimer = 0;
+    slotWinFlash = 0;
+    slotOutcome = null;
+    if (jpReels) {
+      jpReels.classList.remove('is-spinning', 'is-win');
+    }
+    if (reelEls[0]) reelEls[0].textContent = '7️⃣';
+    if (reelEls[1]) reelEls[1].textContent = '🐱';
+    if (reelEls[2]) reelEls[2].textContent = '7️⃣';
+
     pusherPhase = 0;
     pusherY = PUSHER_MIN_Y;
     prevPusherY = PUSHER_MIN_Y;
@@ -285,34 +370,133 @@
       bodies.push(createBody('coin', ux, uy, PUSHER_H, 0));
     }
 
-    // Place featured prizes nicely across the deck
+    // Place featured prizes + glowing Rainbow JACKPOT Orb nicely across the deck
     bodies.push(createBody('can', -0.44, 0.78, 0, 0));
-    bodies.push(createBody('can', 0.42, 0.68, 0, 0));
-    bodies.push(createBody('star', 0.02, 0.82, 0, 0));
-    bodies.push(createBody('catcoin', -0.08, 0.60, 0, 0));
-    bodies.push(createBody('star', 0.25, 0.54, 0, 0));
+    bodies.push(createBody('can', 0.46, 0.68, 0, 0));
+    bodies.push(createBody('star', -0.02, 0.82, 0, 0));
+    bodies.push(createBody('orb', 0.28, 0.74, 0, 0));
+    bodies.push(createBody('catcoin', -0.18, 0.58, 0, 0));
 
     // Settle initial overlaps cleanly
     for (var pass = 0; pass < 18; pass++) {
       resolveCollisions(0.016);
     }
 
-    setStatus('撳機台任何位置揀位投幣，推跌罐罐同星星大獎！');
+    setStatus('瞄準亮燈光環轉 777，或者推跌 3 粒 🔮 彩虹球爆 JACKPOT！');
     updateHUD();
   }
 
   function ensurePrizesOnDeck() {
     var prizeCount = 0;
+    var orbCount = 0;
     for (var i = 0; i < bodies.length; i++) {
-      if (!bodies[i].fallingOff && bodies[i].kind !== 'coin') prizeCount++;
+      if (!bodies[i].fallingOff && bodies[i].kind !== 'coin') {
+        prizeCount++;
+        if (bodies[i].kind === 'orb') orbCount++;
+      }
     }
-    if (prizeCount < 3) {
+    if (orbCount < 1) {
+      var ox = (Math.random() * 2 - 1) * (DECK_HALF_W - 0.26);
+      bodies.push(createBody('orb', ox, 0.14 + Math.random() * 0.1, 0.56, -0.4));
+      prizeCount++;
+    }
+    if (prizeCount < 4) {
       var kinds = ['can', 'can', 'star', 'catcoin'];
       var pick = kinds[Math.floor(Math.random() * kinds.length)];
       var rx = (Math.random() * 2 - 1) * (DECK_HALF_W - 0.24);
       var ry = 0.12 + Math.random() * 0.12;
       bodies.push(createBody(pick, rx, ry, 0.52, -0.4));
     }
+  }
+
+  function startMiniSlot() {
+    if (slotSpinning || jackpotTimer > 0) return;
+    slotSpinning = true;
+    slotSpinTimer = 1.35;
+    slotTickAccum = 0;
+    slotWinFlash = 0;
+    if (jpReels) {
+      jpReels.classList.remove('is-win');
+      jpReels.classList.add('is-spinning');
+    }
+
+    // Weighted fun arcade outcomes
+    var roll = Math.random();
+    if (roll < 0.16) {
+      slotOutcome = { reels: ['7️⃣', '7️⃣', '7️⃣'], prize: 'jackpot777' };
+    } else if (roll < 0.29) {
+      slotOutcome = { reels: ['🐱', '🐱', '🐱'], prize: 'jackpotCat' };
+    } else if (roll < 0.50) {
+      slotOutcome = { reels: ['🥫', '🥫', '🥫'], prize: 'cans' };
+    } else if (roll < 0.70) {
+      slotOutcome = { reels: ['⭐', '⭐', '⭐'], prize: 'fever' };
+    } else {
+      var symA = SLOT_POOL[Math.floor(Math.random() * SLOT_POOL.length)];
+      var symB = SLOT_POOL[(SLOT_POOL.indexOf(symA) + 1 + Math.floor(Math.random() * 3)) % SLOT_POOL.length];
+      slotOutcome = { reels: [symA, symA, symB], prize: 'mini' };
+    }
+  }
+
+  function finishMiniSlot() {
+    slotSpinning = false;
+    if (jpReels) jpReels.classList.remove('is-spinning');
+    if (!slotOutcome) return;
+
+    for (var i = 0; i < 3; i++) {
+      if (reelEls[i]) reelEls[i].textContent = slotOutcome.reels[i];
+    }
+
+    var pr = slotOutcome.prize;
+    if (pr === 'jackpot777' || pr === 'jackpotCat') {
+      if (jpReels) jpReels.classList.add('is-win');
+      slotWinFlash = 2.5;
+      triggerJackpot(pr === 'jackpot777' ? '🎰 777 老虎機大獎！' : '🐱 奶黃包 3 連大獎！');
+    } else if (pr === 'cans') {
+      if (jpReels) jpReels.classList.add('is-win');
+      slotWinFlash = 1.6;
+      score += 60;
+      sfxWinPrize();
+      setStatus('🥫 拉霸中 3 個魚罐罐！空投 2 個罐罐＋60 分！');
+      spawnFloater(0, 0.42, 0.32, '🥫 雙罐罐空投！', '#fb923c', true);
+      bodies.push(createBody('can', -0.35, 0.14, 0.64, -0.4));
+      bodies.push(createBody('can', 0.35, 0.14, 0.68, -0.4));
+      updateHUD();
+    } else if (pr === 'fever') {
+      if (jpReels) jpReels.classList.add('is-win');
+      slotWinFlash = 1.6;
+      bodies.push(createBody('star', (Math.random() - 0.5) * 0.6, 0.15, 0.62, -0.4));
+      triggerFever();
+    } else {
+      score += 25;
+      coinsLeft += 1;
+      sfxWinCoin();
+      spawnFloater(CATCHER_XS[activeCatcherIdx], 0.15, 0.42, '⚡ 差少少 +25分', '#7dd3fc', false);
+      updateHUD();
+    }
+    slotOutcome = null;
+  }
+
+  function triggerJackpot(reasonText) {
+    var payout = jackpotPool;
+    score += payout;
+    coinsLeft += 15;
+    jackpotsWon++;
+    jackpotOrbs = 0;
+    jackpotPool = 500; // Reset seed for next progressive jackpot!
+    jackpotTimer = 6.2;
+    jackpotDropAccum = 0;
+    jackpotPrizesDropped = 0;
+    chuteGlow = 1;
+
+    sfxJackpot();
+    if (jpBannerSub) {
+      jpBannerSub.textContent = '+' + payout.toLocaleString() + ' 分 ＋ 15 幣 · 金幣瀑布狂派中！';
+    }
+    setStatus('🎰 ' + reasonText + ' 贏得 ' + payout.toLocaleString() + ' 分 JACKPOT 大獎！！');
+    spawnFloater(0, 0.5, 0.42, '🎰 JACKPOT +' + payout + '!!', '#fef08a', true);
+    spawnConfetti(-0.45, 0.55, 0.3, 28, ['#fef08a', '#f472b6', '#38bdf8', '#fb923c', '#ffffff']);
+    spawnConfetti(0.45, 0.55, 0.3, 28, ['#fef08a', '#f472b6', '#38bdf8', '#fb923c', '#ffffff']);
+    updateHUD();
   }
 
   function dropCoinAt(targetX, freeDrop) {
@@ -325,6 +509,8 @@
       }
       coinsLeft--;
       lastDropAt = now;
+      // Progressive JACKPOT pool grows with every dropped coin!
+      jackpotPool = Math.min(2500, jackpotPool + 5);
     }
 
     if (!hasTapped) {
@@ -334,9 +520,20 @@
 
     ensureAudio();
     var clampedX = Math.max(-(DECK_HALF_W - 0.12), Math.min(DECK_HALF_W - 0.12, targetX));
+
+    // Check if player aimed through the glowing active backboard Catcher Ring!
+    if (!freeDrop && !slotSpinning && jackpotTimer <= 0) {
+      var targetRingX = CATCHER_XS[activeCatcherIdx];
+      if (Math.abs(clampedX - targetRingX) <= 0.17) {
+        catcherFlash[activeCatcherIdx] = 1.0;
+        spawnFloater(targetRingX, 0.08, 0.44, '⚡ 穿環轉 777！', '#fef08a', false);
+        startMiniSlot();
+      }
+    }
+
     // Drop near back of pusher shelf so the pusher immediately sweeps coins forward
     var dropY = Math.max(0.07, pusherY - 0.13 + (Math.random() - 0.5) * 0.04);
-    var kind = freeDrop && Math.random() < 0.18 ? 'catcoin' : 'coin';
+    var kind = freeDrop && Math.random() < (jackpotTimer > 0 ? 0.42 : 0.18) ? 'catcoin' : 'coin';
     bodies.push(createBody(kind, clampedX, dropY, 0.84, -0.45));
     updateHUD();
     return true;
@@ -438,16 +635,76 @@
   }
 
   function stepPhysics(dt) {
-    // 1. Oscillate 3D Pusher Shelf
+    // 1. Oscillate 3D Pusher Shelf (turbo speed during Fever or Jackpot!)
     prevPusherY = pusherY;
-    var speed = feverTimer > 0 ? 2.55 : 1.78;
+    var speed = jackpotTimer > 0 ? 3.1 : feverTimer > 0 ? 2.55 : 1.78;
     pusherPhase += dt * speed;
     var mid = (PUSHER_MIN_Y + PUSHER_MAX_Y) * 0.5;
     var amp = (PUSHER_MAX_Y - PUSHER_MIN_Y) * 0.5;
     pusherY = mid + Math.sin(pusherPhase) * amp;
     var pusherDelta = pusherY - prevPusherY;
 
-    // 2. Fever Coin Shower
+    // 1b. Cycle glowing backboard target Catcher Ring & update Mini Slot
+    catcherCycleTimer += dt;
+    if (catcherCycleTimer >= 3.4 && !slotSpinning) {
+      catcherCycleTimer = 0;
+      activeCatcherIdx = (activeCatcherIdx + 1) % 3;
+    }
+    for (var cf = 0; cf < 3; cf++) {
+      if (catcherFlash[cf] > 0) catcherFlash[cf] = Math.max(0, catcherFlash[cf] - dt * 2.5);
+    }
+    if (slotWinFlash > 0) {
+      slotWinFlash -= dt;
+      if (slotWinFlash <= 0 && jpReels) jpReels.classList.remove('is-win');
+    }
+    if (slotSpinning) {
+      slotSpinTimer -= dt;
+      slotTickAccum += dt;
+      if (slotTickAccum >= 0.085) {
+        slotTickAccum = 0;
+        sfxSlotTick();
+        for (var rIdx = 0; rIdx < 3; rIdx++) {
+          if (reelEls[rIdx]) {
+            reelEls[rIdx].textContent = SLOT_POOL[Math.floor(Math.random() * SLOT_POOL.length)];
+          }
+        }
+      }
+      if (slotSpinTimer <= 0) {
+        finishMiniSlot();
+      }
+    }
+
+    // 2. Super JACKPOT Coin & Prize Waterfall!
+    if (jackpotTimer > 0) {
+      jackpotTimer -= dt;
+      jackpotDropAccum += dt;
+      chuteGlow = Math.max(chuteGlow, 0.72);
+      if (jackpotDropAccum >= 0.16) {
+        jackpotDropAccum = 0;
+        var jx = (Math.random() * 2 - 1) * (DECK_HALF_W - 0.16);
+        dropCoinAt(jx, true);
+        if (Math.random() < 0.45) {
+          spawnConfetti(jx, 0.5, 0.25, 4, ['#fef08a', '#f472b6', '#38bdf8', '#fb923c']);
+        }
+      }
+      if (jackpotPrizesDropped === 0 && jackpotTimer < 5.0) {
+        jackpotPrizesDropped = 1;
+        bodies.push(createBody('can', -0.42, 0.15, 0.65, -0.4));
+      } else if (jackpotPrizesDropped === 1 && jackpotTimer < 3.4) {
+        jackpotPrizesDropped = 2;
+        bodies.push(createBody('star', 0.04, 0.14, 0.68, -0.4));
+      } else if (jackpotPrizesDropped === 2 && jackpotTimer < 1.8) {
+        jackpotPrizesDropped = 3;
+        bodies.push(createBody('can', 0.42, 0.15, 0.65, -0.4));
+      }
+      if (jackpotTimer <= 0) {
+        jackpotTimer = 0;
+        setStatus('🎰 JACKPOT 派銀完畢！再集 3 粒 🔮 彩球或穿環轉 777 衝下一輪！');
+        updateHUD();
+      }
+    }
+
+    // 2b. Fever Coin Shower
     if (feverTimer > 0) {
       feverTimer -= dt;
       feverDropAccum += dt;
@@ -571,6 +828,18 @@
           sfxWinPrize();
           spawnFloater(item.x, DECK_FRONT_Y, 0.16, '⭐ 星星大獎 +120!', '#fffdf4', true);
           spawnConfetti(item.x, DECK_FRONT_Y, 0.12, 26);
+        } else if (item.kind === 'orb') {
+          jackpotOrbs++;
+          fever = Math.min(100, fever + 25);
+          sfxOrbCollect();
+          spawnConfetti(item.x, DECK_FRONT_Y, 0.14, 24, ['#f472b6', '#a855f7', '#38bdf8', '#fef08a', '#ffffff']);
+          if (jackpotOrbs >= 3) {
+            spawnFloater(item.x, DECK_FRONT_Y, 0.18, '🔮 彩球 3/3 集齊！', '#f9a8d4', true);
+            triggerJackpot('🔮 集齊 3 粒彩虹彩球！');
+          } else {
+            setStatus('🔮 推跌彩虹彩球（' + jackpotOrbs + '/3）！再推 ' + (3 - jackpotOrbs) + ' 粒必爆 JACKPOT！');
+            spawnFloater(item.x, DECK_FRONT_Y, 0.16, '🔮 彩球 ' + jackpotOrbs + '/3 (+100)', '#f472b6', true);
+          }
         }
       }
     }
@@ -737,48 +1006,65 @@
     ctx.restore();
   }
 
-  function drawElectricRing(cx, cy, r, pulse) {
+  function drawElectricRing(cx, cy, r, pulse, isTarget, hitFlash) {
     if (r < 3) return;
     ctx.save();
-    var g = ctx.createRadialGradient(cx, cy, r * 0.2, cx, cy, r * 1.35);
-    g.addColorStop(0, 'rgba(56, 189, 248, ' + (0.45 + pulse * 0.35) + ')');
-    g.addColorStop(0.6, 'rgba(124, 58, 237, ' + (0.4 + pulse * 0.25) + ')');
-    g.addColorStop(1, 'rgba(0,0,0,0)');
+    var lit = isTarget || hitFlash > 0.05 || jackpotTimer > 0;
+    var outerR = lit ? r * (1.58 + pulse * 0.22) : r * 1.35;
+    var g = ctx.createRadialGradient(cx, cy, r * 0.2, cx, cy, outerR);
+    if (lit) {
+      g.addColorStop(0, hitFlash > 0.1 ? 'rgba(255, 255, 255, 0.95)' : 'rgba(254, 240, 138, ' + (0.65 + pulse * 0.3) + ')');
+      g.addColorStop(0.55, 'rgba(249, 115, 22, ' + (0.48 + pulse * 0.25) + ')');
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+    } else {
+      g.addColorStop(0, 'rgba(56, 189, 248, ' + (0.35 + pulse * 0.25) + ')');
+      g.addColorStop(0.6, 'rgba(124, 58, 237, ' + (0.3 + pulse * 0.2) + ')');
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+    }
     ctx.fillStyle = g;
     ctx.beginPath();
-    ctx.arc(cx, cy, r * 1.35, 0, Math.PI * 2);
+    ctx.arc(cx, cy, outerR, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.fillStyle = '#312e81';
-    ctx.strokeStyle = '#c4b5fd';
-    ctx.lineWidth = 2;
+    ctx.fillStyle = lit ? '#78350f' : '#312e81';
+    ctx.strokeStyle = lit ? '#fef08a' : '#c4b5fd';
+    ctx.lineWidth = lit ? 2.6 : 1.8;
     ctx.beginPath();
-    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.arc(cx, cy, r * (lit ? 1.08 : 1.0), 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
-    ctx.strokeStyle = '#38bdf8';
+    ctx.strokeStyle = lit ? '#f59e0b' : '#38bdf8';
     ctx.lineWidth = 1.4;
     ctx.beginPath();
     ctx.arc(cx, cy, r * 0.72, 0, Math.PI * 2);
     ctx.stroke();
 
-    // Glowing lightning bolt inside ring
-    ctx.fillStyle = pulse > 0.55 ? '#ffffff' : '#7dd3fc';
-    ctx.beginPath();
-    ctx.moveTo(cx + r * 0.14, cy - r * 0.46);
-    ctx.lineTo(cx - r * 0.28, cy + r * 0.04);
-    ctx.lineTo(cx - r * 0.02, cy + r * 0.04);
-    ctx.lineTo(cx - r * 0.16, cy + r * 0.48);
-    ctx.lineTo(cx + r * 0.28, cy - r * 0.06);
-    ctx.lineTo(cx + r * 0.02, cy - r * 0.06);
-    ctx.closePath();
-    ctx.fill();
+    if (lit) {
+      // Crisp 777 label inside active target catcher ring!
+      ctx.fillStyle = '#fffbeb';
+      ctx.font = '900 ' + Math.max(8, Math.round(r * 0.74)) + 'px "Noto Sans TC", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('777', cx, cy + 0.5);
+    } else {
+      // Glowing lightning bolt inside standby ring
+      ctx.fillStyle = pulse > 0.55 ? '#ffffff' : '#7dd3fc';
+      ctx.beginPath();
+      ctx.moveTo(cx + r * 0.14, cy - r * 0.46);
+      ctx.lineTo(cx - r * 0.28, cy + r * 0.04);
+      ctx.lineTo(cx - r * 0.02, cy + r * 0.04);
+      ctx.lineTo(cx - r * 0.16, cy + r * 0.48);
+      ctx.lineTo(cx + r * 0.28, cy - r * 0.06);
+      ctx.lineTo(cx + r * 0.02, cy - r * 0.06);
+      ctx.closePath();
+      ctx.fill();
+    }
     ctx.restore();
   }
 
   function drawCabinetBackground() {
-    var isFever = feverTimer > 0;
+    var isFever = feverTimer > 0 || jackpotTimer > 0;
 
     // 1. Arcade Hall Ambient Exterior (visible through clear acrylic side walls!)
     var hallGrad = ctx.createLinearGradient(0, 0, 0, H);
@@ -920,9 +1206,9 @@
     var p0 = 0.5 + 0.5 * Math.sin(clock * (isFever ? 9 : 3.2));
     var p1 = 0.5 + 0.5 * Math.sin(clock * (isFever ? 9 : 3.2) - 1.1);
     var p2 = 0.5 + 0.5 * Math.sin(clock * (isFever ? 9 : 3.2) - 2.2);
-    drawElectricRing(rLeft.x, rLeft.y, ringR, p0);
-    drawElectricRing(rMid.x, rMid.y, ringR, p1);
-    drawElectricRing(rRight.x, rRight.y, ringR, p2);
+    drawElectricRing(rLeft.x, rLeft.y, ringR, p0, activeCatcherIdx === 0, catcherFlash[0]);
+    drawElectricRing(rMid.x, rMid.y, ringR, p1, activeCatcherIdx === 1, catcherFlash[1]);
+    drawElectricRing(rRight.x, rRight.y, ringR, p2, activeCatcherIdx === 2, catcherFlash[2]);
 
     // Chrome Horizontal Hinged Mechanical Roller Bar (iconic bar above pusher!)
     var barTL = project(-DECK_HALF_W, 0, 0.21);
@@ -1399,6 +1685,61 @@
       ctx.strokeStyle = '#17150c';
       ctx.lineWidth = 1.5;
       ctx.stroke();
+    } else if (b.kind === 'orb') {
+      // 3D Glossy Iridescent Rainbow JACKPOT Crystal Orb (🔮 彩虹彩球)
+      var orbCx = (base.x + top.x) * 0.5;
+      var orbCy = (base.y + top.y) * 0.5;
+      var orbR = Math.max(6, rx * 0.96);
+      var orbPulse = 0.85 + 0.15 * Math.sin(clock * 6 + b.id);
+
+      ctx.save();
+      // Pulsing outer rainbow aura
+      var aura = ctx.createRadialGradient(orbCx, orbCy, orbR * 0.3, orbCx, orbCy, orbR * 1.65 * orbPulse);
+      aura.addColorStop(0, 'rgba(244, 114, 182, 0.58)');
+      aura.addColorStop(0.55, 'rgba(168, 85, 247, 0.28)');
+      aura.addColorStop(1, 'rgba(56, 189, 248, 0)');
+      ctx.fillStyle = aura;
+      ctx.beginPath();
+      ctx.arc(orbCx, orbCy, orbR * 1.65 * orbPulse, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Main 3D crystal sphere gradient
+      var orbGrad = ctx.createRadialGradient(
+        orbCx - orbR * 0.34,
+        orbCy - orbR * 0.36,
+        Math.max(1, orbR * 0.12),
+        orbCx,
+        orbCy,
+        orbR
+      );
+      orbGrad.addColorStop(0, '#ffffff');
+      orbGrad.addColorStop(0.24, '#fef08a');
+      orbGrad.addColorStop(0.52, '#f472b6');
+      orbGrad.addColorStop(0.8, '#9333ea');
+      orbGrad.addColorStop(1, '#1d4ed8');
+      ctx.fillStyle = orbGrad;
+      ctx.beginPath();
+      ctx.arc(orbCx, orbCy, orbR, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#fef08a';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+
+      // Crisp JP emblem inside crystal
+      if (orbR >= 8) {
+        ctx.fillStyle = '#fffbeb';
+        ctx.font = '900 ' + Math.max(8, Math.round(orbR * 0.72)) + 'px "Noto Sans TC", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('JP', orbCx, orbCy + 0.5);
+      }
+
+      // Glossy glass crescent highlight
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
+      ctx.beginPath();
+      ctx.ellipse(orbCx - orbR * 0.28, orbCy - orbR * 0.36, orbR * 0.3, orbR * 0.15, -0.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
     }
   }
 
@@ -1663,7 +2004,7 @@
     if (!name || candidate <= 0) return;
     lbSubmitBtn.disabled = true;
     lbSubmitMsg.textContent = '提交中...';
-    var note = '🥫 ' + cansWon + ' · ⭐ ' + starsWon;
+    var note = (jackpotsWon > 0 ? '🎰 ' + jackpotsWon + ' · ' : '') + '🥫 ' + cansWon + ' · ⭐ ' + starsWon;
     var res = await window.ChuiCatLeaderboard.submitScore('coin-pusher', name, candidate, note);
     if (res.ok) {
       updateChampionBar(res.top3);

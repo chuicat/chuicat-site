@@ -71,9 +71,33 @@
         <span class="champ-more">前 3 名 ›</span>
       </button>
 
+      <!-- Progressive JACKPOT Pool + 3-Reel Slot + 3 Rainbow Orbs -->
+      <div class="jackpot-strip" id="jackpotStrip" aria-label="JACKPOT 累積彩池與拉霸">
+        <div class="jp-pool">
+          <span class="jp-badge">🎰 JACKPOT</span>
+          <strong class="jp-val" id="jpPoolVal">500</strong>
+        </div>
+        <div class="jp-reels" id="jpReels" aria-label="迷你拉霸轉輪">
+          <span class="jp-reel" id="reel0">7️⃣</span>
+          <span class="jp-reel" id="reel1">🐱</span>
+          <span class="jp-reel" id="reel2">7️⃣</span>
+        </div>
+        <div class="jp-orbs" id="jpOrbs" title="推跌 3 粒彩虹球必中 JACKPOT">
+          <span class="jp-orb-dot" id="orbDot0"></span>
+          <span class="jp-orb-dot" id="orbDot1"></span>
+          <span class="jp-orb-dot" id="orbDot2"></span>
+          <small class="jp-orb-lbl" id="orbCountTxt">0/3</small>
+        </div>
+      </div>
+
       <div class="stage-wrap">
         <canvas id="pusherCanvas" aria-label="3D 推銀機遊戲畫面"></canvas>
-        <div class="tap-hint" id="tapHint">👇 直接撳畫面揀位投幣！</div>
+        <div class="tap-hint" id="tapHint">👇 直接撳畫面揀位投幣！瞄準亮燈光環轉 777！</div>
+
+        <div class="jackpot-banner" id="jackpotBanner" aria-hidden="true">
+          <div class="jp-banner-title">🎰 SUPER JACKPOT!!</div>
+          <div class="jp-banner-sub" id="jpBannerSub">+500 分 · 金幣瀑布狂派中！</div>
+        </div>
 
         <div class="refill-banner" id="refillBanner" role="dialog" aria-modal="true" aria-hidden="true">
           <div class="refill-card">
@@ -95,9 +119,10 @@
       </div>
 
       <div class="legend">
-        <span>🪙 銀仔 +10</span>
-        <span>🥫 魚罐罐 +50（送 4 幣）</span>
-        <span>⭐ 金星 +120（觸發派銀）</span>
+        <span>🥫 罐罐 +50（送4幣）</span>
+        <span>⭐ 金星 +120（開FEVER）</span>
+        <span>🔮 彩球×3 必中 JACKPOT</span>
+        <span>⚡ 瞄準亮燈光環轉 777</span>
       </div>
     </section>
   </main>
