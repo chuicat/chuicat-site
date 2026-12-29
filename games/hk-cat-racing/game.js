@@ -244,6 +244,7 @@
       skyTop: '#050a18',
       skyMid: '#0d1d3a',
       skyHorizon: '#1d3257',
+      bgImg: 'assets/bg_harbour.webp',
       roadGlow: 'rgba(34, 211, 238, 0.14)',
       neonDensity: 1.0,
       trafficCount: 16,
@@ -268,6 +269,7 @@
       skyTop: '#090612',
       skyMid: '#1c1028',
       skyHorizon: '#3a1a2d',
+      bgImg: 'assets/bg_mongkok.webp',
       roadGlow: 'rgba(230, 57, 70, 0.18)',
       neonDensity: 1.65,
       trafficCount: 22,
@@ -292,6 +294,7 @@
       skyTop: '#040914',
       skyMid: '#0b1830',
       skyHorizon: '#232f4d',
+      bgImg: 'assets/bg_peak.webp',
       roadGlow: 'rgba(245, 158, 11, 0.15)',
       neonDensity: 0.85,
       trafficCount: 15,
@@ -774,7 +777,54 @@
     c.closePath();
   }
 
+  /* Preload Photorealistic Seamless Hong Kong Night Panoramas for all 3 Tracks */
+  var trackSkyImages = {};
+  (function preloadTrackSkyImages() {
+    for (var i = 0; i < TRACKS.length; i++) {
+      var tr = TRACKS[i];
+      if (tr.bgImg) {
+        var img = new Image();
+        img.src = tr.bgImg;
+        trackSkyImages[tr.id] = img;
+      }
+    }
+  })();
+
   function drawHongKongSkyline(track, horizonY, parallaxOffset) {
+    var skyImg = trackSkyImages[track.id];
+    if (skyImg && skyImg.complete && skyImg.naturalWidth > 0) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, 0, VIEW_W, horizonY + 14);
+      ctx.clip();
+
+      // Deep night sky backdrop above panorama (covers steep downhills seamlessly)
+      ctx.fillStyle = track.skyTop;
+      ctx.fillRect(0, 0, VIEW_W, horizonY + 14);
+
+      // Anchor seamless photorealistic HK night skyline right onto the 3D road horizon
+      var drawH = Math.max(horizonY + 18, Math.round(VIEW_H * 0.54));
+      var drawW = Math.max(VIEW_W, Math.round(drawH * (skyImg.naturalWidth / skyImg.naturalHeight)));
+      var drawY = Math.round(horizonY + 12 - drawH);
+      var xOff = ((parallaxOffset * 0.62) % drawW + drawW) % drawW;
+
+      for (var tx = -xOff; tx < VIEW_W + 2; tx += drawW) {
+        ctx.drawImage(skyImg, Math.floor(tx), drawY, drawW + 1, drawH);
+      }
+
+      // Subtle cinematic contrast veil so foreground cars, coins, ramps & HUD pop crisply
+      var veil = ctx.createLinearGradient(0, 0, 0, horizonY + 14);
+      veil.addColorStop(0, 'rgba(4, 8, 18, 0.34)');
+      veil.addColorStop(0.28, 'rgba(5, 10, 22, 0.10)');
+      veil.addColorStop(0.84, 'rgba(6, 11, 24, 0.14)');
+      veil.addColorStop(1, 'rgba(8, 14, 28, 0.72)');
+      ctx.fillStyle = veil;
+      ctx.fillRect(0, 0, VIEW_W, horizonY + 14);
+
+      ctx.restore();
+      return;
+    }
+
     var sg = ctx.createLinearGradient(0, 0, 0, horizonY);
     sg.addColorStop(0, track.skyTop);
     sg.addColorStop(0.58, track.skyMid);
@@ -1751,15 +1801,39 @@
     var driver = getDriver(selectedDriverId);
 
     // Hong Kong Night Skyline Panorama
-    drawHongKongSkyline(track, 540, animTime * 22);
+    drawHongKongSkyline(track, 540, animTime * 18);
 
-    // Wet Midnight Victoria Harbour Pier Floor
+    // Wet Midnight Victoria Harbour Pier Floor with Soft Skyline Reflection
     var fg = ctx.createLinearGradient(0, 540, 0, VIEW_H);
-    fg.addColorStop(0, '#0c1424');
-    fg.addColorStop(0.5, '#111c33');
-    fg.addColorStop(1, '#070b15');
+    fg.addColorStop(0, '#0a1222');
+    fg.addColorStop(0.5, '#0f1a30');
+    fg.addColorStop(1, '#060a14');
     ctx.fillStyle = fg;
     ctx.fillRect(0, 540, VIEW_W, VIEW_H - 540);
+
+    var gSky = trackSkyImages[track.id];
+    if (gSky && gSky.complete && gSky.naturalWidth > 0) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, 540, VIEW_W, 180);
+      ctx.clip();
+      ctx.globalAlpha = 0.24;
+      ctx.translate(0, 540);
+      ctx.scale(1, -0.45);
+      ctx.translate(0, -540);
+      var rH = Math.round(VIEW_H * 0.54);
+      var rW = Math.max(VIEW_W, Math.round(rH * (gSky.naturalWidth / gSky.naturalHeight)));
+      var rOff = ((animTime * 18 * 0.62) % rW + rW) % rW;
+      for (var rx = -rOff; rx < VIEW_W + 2; rx += rW) {
+        ctx.drawImage(gSky, Math.floor(rx), 540 - rH, rW + 1, rH);
+      }
+      ctx.restore();
+      var rfFade = ctx.createLinearGradient(0, 540, 0, 720);
+      rfFade.addColorStop(0, 'rgba(8, 14, 28, 0.25)');
+      rfFade.addColorStop(1, 'rgba(11, 18, 34, 1)');
+      ctx.fillStyle = rfFade;
+      ctx.fillRect(0, 540, VIEW_W, 180);
+    }
 
     // Glowing Neon Showcase Turntable Platform
     var tx = VIEW_W / 2;
