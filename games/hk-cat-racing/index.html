@@ -62,9 +62,43 @@
 
       <!-- Mobile Touch Controls (During Race) -->
       <div class="touch-controls" id="touchControls" hidden>
-        <div class="steer-group">
-          <button type="button" class="ctrl-btn ctrl-steer" id="btnLeft" aria-label="向左轉">◀</button>
-          <button type="button" class="ctrl-btn ctrl-steer" id="btnRight" aria-label="向右轉">▶</button>
+        <div class="wheel-wrap">
+          <div class="steer-wheel" id="steerWheel" role="slider" aria-label="賽車軚盤：按左或右轉彎" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0">
+            <span class="wheel-dir wheel-dir-l" id="wheelDirL" aria-hidden="true">◀</span>
+            <svg class="steer-wheel-svg" id="steerWheelSvg" viewBox="0 0 120 120" aria-hidden="true">
+              <defs>
+                <linearGradient id="rimGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#334155"/>
+                  <stop offset="50%" stop-color="#1e293b"/>
+                  <stop offset="100%" stop-color="#0f172a"/>
+                </linearGradient>
+                <linearGradient id="spokeGrad" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#cbd5e1"/>
+                  <stop offset="100%" stop-color="#64748b"/>
+                </linearGradient>
+              </defs>
+              <!-- Outer Racing Rim -->
+              <circle cx="60" cy="60" r="48" fill="none" stroke="url(#rimGrad)" stroke-width="14"/>
+              <circle cx="60" cy="60" r="48" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="1.5"/>
+              <!-- Red 12-o'clock Center Stripe -->
+              <path d="M54 12.4 A48 48 0 0 1 66 12.4" fill="none" stroke="#e63946" stroke-width="14" stroke-linecap="butt"/>
+              <!-- Left / Right Grip Highlights -->
+              <path d="M13.5 48 A48 48 0 0 0 13.5 72" fill="none" stroke="#22d3ee" stroke-width="3.5" stroke-linecap="round" opacity="0.75"/>
+              <path d="M106.5 48 A48 48 0 0 1 106.5 72" fill="none" stroke="#22d3ee" stroke-width="3.5" stroke-linecap="round" opacity="0.75"/>
+              <!-- 3 Metallic Spokes -->
+              <path d="M17 56 L46 56 L46 66 L17 66 Z" fill="url(#spokeGrad)"/>
+              <path d="M74 56 L103 56 L103 66 L74 66 Z" fill="url(#spokeGrad)"/>
+              <path d="M54 74 L66 74 L68 103 L52 103 Z" fill="url(#spokeGrad)"/>
+              <!-- Center Hub -->
+              <circle cx="60" cy="60" r="18" fill="#0f172a" stroke="#f59e0b" stroke-width="2.6"/>
+              <circle cx="60" cy="60" r="11" fill="#1e293b"/>
+              <circle cx="60" cy="62" r="4.2" fill="#fde047"/>
+              <circle cx="54.5" cy="56.5" r="2" fill="#fde047"/>
+              <circle cx="60" cy="54.5" r="2" fill="#fde047"/>
+              <circle cx="65.5" cy="56.5" r="2" fill="#fde047"/>
+            </svg>
+            <span class="wheel-dir wheel-dir-r" id="wheelDirR" aria-hidden="true">▶</span>
+          </div>
         </div>
         <div class="pedal-group">
           <button type="button" class="ctrl-btn ctrl-drift" id="btnBrake" aria-label="煞車飄移">飄移</button>
@@ -80,7 +114,7 @@
             <p class="brand-sub">香港夜景 · 開篷車手背影實景視角</p>
           </div>
           <div class="garage-top-btns">
-            <button type="button" class="hud-icon-btn" id="viewFlipBtn" title="切換睇車手背面或正面">🔄 背面</button>
+            <button type="button" class="hud-icon-btn" id="viewFlipBtn" title="切換睇車手背面或正面">🔄 睇背面</button>
             <button type="button" class="hud-icon-btn" id="garageSoundBtn" title="開關音效" aria-label="開關音效">🔊</button>
           </div>
         </div>

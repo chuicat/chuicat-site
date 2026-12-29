@@ -311,8 +311,10 @@
   var hudSpeedEl = document.getElementById('hudSpeed');
   var centerCalloutEl = document.getElementById('centerCallout');
   var touchControlsEl = document.getElementById('touchControls');
-  var btnLeft = document.getElementById('btnLeft');
-  var btnRight = document.getElementById('btnRight');
+  var steerWheelEl = document.getElementById('steerWheel');
+  var steerWheelSvgEl = document.getElementById('steerWheelSvg');
+  var wheelDirLEl = document.getElementById('wheelDirL');
+  var wheelDirREl = document.getElementById('wheelDirR');
   var btnBrake = document.getElementById('btnBrake');
   var btnNitro = document.getElementById('btnNitro');
 
@@ -445,7 +447,7 @@
   var records = loadRecords();
   var mode = 'garage'; // 'garage' | 'countdown' | 'race' | 'finish'
   var garageTab = 'driver'; // 'driver' | 'car' | 'track'
-  var garageViewBack = true; // true = rear chase view (head & back), false = front face inspection!
+  var garageViewBack = false; // false = front view when choosing driver/car; true = rear chase preview
   var selectedDriverId = 'naihuangbao';
   var selectedCarId = 'hk_taxi';
   var selectedTrackId = 'harbour';
@@ -502,6 +504,8 @@
     right: false,
     brake: false,
     nitro: false,
+    wheelActive: false,
+    wheelX: 0,
     dragActive: false,
     dragX: 0
   };
@@ -1232,14 +1236,24 @@
       // Classic silver/white HK taxi lower trim stripe
       ctx.fillStyle = car.trimColor;
       ctx.fillRect(-88, 18, 176, 12);
-      // Rollbar with glowing TAXI sign mounted to side so it NEVER blocks the cat's head!
+      // Rollbar with glowing TAXI sign
       ctx.fillStyle = '#fde047';
       ctx.shadowColor = '#facc15'; ctx.shadowBlur = 12;
-      roundRect(ctx, 42, -32, 44, 16, 5); ctx.fill();
+      roundRect(ctx, showFront ? -26 : 42, -32, showFront ? 52 : 44, 16, 5); ctx.fill();
       ctx.shadowBlur = 0;
       ctx.fillStyle = '#111827';
       ctx.font = '900 10px sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText('TAXI', 64, -20);
+      ctx.fillText('TAXI', showFront ? 0 : 64, -20);
+      if (showFront) {
+        // Classic chrome front radiator grille
+        ctx.fillStyle = '#1e293b';
+        ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 2;
+        roundRect(ctx, -38, -4, 76, 16, 4); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.5;
+        for (var gx = -26; gx <= 26; gx += 13) {
+          ctx.beginPath(); ctx.moveTo(gx, -3); ctx.lineTo(gx, 11); ctx.stroke();
+        }
+      }
     } else if (car.style === 'gt') {
       // Sleek Wide Mong Kok Neon GT Spyder
       ctx.fillStyle = bg;
@@ -1248,15 +1262,23 @@
       ctx.moveTo(-98, 38); ctx.lineTo(-92, -8); ctx.lineTo(-64, -18);
       ctx.lineTo(64, -18); ctx.lineTo(92, -8); ctx.lineTo(98, 38);
       ctx.closePath(); ctx.fill(); ctx.stroke();
-      // Carbon rear diffuser
+      // Carbon front splitter OR rear diffuser
       ctx.fillStyle = '#0f172a';
-      roundRect(ctx, -74, 18, 148, 22, 6); ctx.fill();
-      // Low GT Wing (positioned cleanly below driver shoulders!)
-      ctx.fillStyle = '#0f172a';
-      ctx.fillRect(-62, -26, 8, 18);
-      ctx.fillRect(54, -26, 8, 18);
-      ctx.fillStyle = car.accentColor;
-      roundRect(ctx, -104, -30, 208, 10, 4); ctx.fill();
+      roundRect(ctx, -78, 18, 156, 22, 6); ctx.fill();
+      if (!showFront) {
+        // Low GT Rear Wing (rear view only)
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(-62, -26, 8, 18);
+        ctx.fillRect(54, -26, 8, 18);
+        ctx.fillStyle = car.accentColor;
+        roundRect(ctx, -104, -30, 208, 10, 4); ctx.fill();
+      } else {
+        // Aggressive front hood vents & cyan aero lip
+        ctx.fillStyle = '#082f49';
+        roundRect(ctx, -34, -10, 68, 16, 6); ctx.fill();
+        ctx.fillStyle = car.accentColor;
+        roundRect(ctx, -96, 34, 192, 6, 3); ctx.fill();
+      }
     } else if (car.style === 'van') {
       // Hong Kong Red Minibus Chopped Open-Top Turbo!
       ctx.fillStyle = bg;
@@ -1265,25 +1287,29 @@
       // Signature red HK minibus waist stripe
       ctx.fillStyle = '#dc2626';
       ctx.fillRect(-87, 4, 174, 14);
-      // Mini green/white destination badge on left rear corner
+      // Destination plaque (center front in front view, corner in back view)
       ctx.fillStyle = '#ffffff';
-      roundRect(ctx, -80, -32, 54, 16, 4); ctx.fill();
+      roundRect(ctx, showFront ? -34 : -80, -32, showFront ? 68 : 54, 16, 4); ctx.fill();
       ctx.fillStyle = '#dc2626';
-      ctx.font = '900 9px "PingFang HK", sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText('旺角→中環', -53, -21);
+      ctx.font = '900 9.5px "PingFang HK", sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('旺角→中環', showFront ? 0 : -53, -21);
+      if (showFront) {
+        ctx.fillStyle = '#334155';
+        roundRect(ctx, -36, -6, 72, 10, 3); ctx.fill();
+      }
     } else {
-      // Formula Cat Kart — compact rear cowling exposing max driver back!
+      // Formula Cat Kart — compact cowling exposing max driver!
       ctx.fillStyle = bg;
       ctx.strokeStyle = '#78350f'; ctx.lineWidth = 3;
       roundRect(ctx, -64, -8, 128, 48, 16); ctx.fill(); ctx.stroke();
-      // Exposed metallic rear axle & engine pipes
+      // Exposed metallic axle & wing/pipes
       ctx.fillStyle = '#94a3b8';
       ctx.fillRect(-86, 22, 172, 8);
-      ctx.fillStyle = '#e2e8f0';
-      roundRect(ctx, -44, -2, 88, 12, 5); ctx.fill();
+      ctx.fillStyle = showFront ? car.accentColor : '#e2e8f0';
+      roundRect(ctx, showFront ? -84 : -44, showFront ? 32 : -2, showFront ? 168 : 88, showFront ? 9 : 12, 5); ctx.fill();
     }
 
-    // Glowing Tail Lights (or Headlights when flipped to Front View in Garage!)
+    // Glowing Tail Lights (or Headlights + Cute Paws on Steering Wheel when in Front View!)
     if (!showFront) {
       ctx.save();
       ctx.shadowColor = '#ef4444'; ctx.shadowBlur = 16;
@@ -1326,21 +1352,36 @@
         });
       }
     } else {
-      // Glowing White/Amber Headlights when viewing Front in Garage!
+      // Soft glowing headlight cones on the pier floor
+      [-66, 66].forEach(function (hx) {
+        var beam = ctx.createRadialGradient(hx, 16, 4, hx, 38, 52);
+        beam.addColorStop(0, 'rgba(254, 249, 195, 0.42)');
+        beam.addColorStop(1, 'rgba(254, 249, 195, 0)');
+        ctx.fillStyle = beam;
+        ctx.beginPath(); ctx.arc(hx, 34, 46, 0, Math.PI * 2); ctx.fill();
+      });
+      // Glowing White/Amber Headlights
       ctx.save();
       ctx.shadowColor = '#fef08a'; ctx.shadowBlur = 18;
       ctx.fillStyle = '#fef9c3';
       roundRect(ctx, -82, 0, 32, 13, 5); ctx.fill();
       roundRect(ctx, 50, 0, 32, 13, 5); ctx.fill();
       ctx.restore();
+      // Mini Steering Wheel + Cat Paws visible gripping it!
+      ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.arc(0, -16, 15, Math.PI, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = driver.fur;
+      ctx.strokeStyle = driver.outline; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(-15, -16, 7.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.arc(15, -16, 7.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       // White HK Front License Plate
       ctx.fillStyle = '#ffffff';
       ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 2;
-      roundRect(ctx, -32, 14, 64, 19, 4); ctx.fill(); ctx.stroke();
+      roundRect(ctx, -32, 16, 64, 19, 4); ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#0f172a';
       ctx.font = '900 12px monospace';
       ctx.textAlign = 'center';
-      ctx.fillText(car.plate, 0, 28);
+      ctx.fillText(car.plate, 0, 30);
     }
 
     ctx.restore();
@@ -1721,8 +1762,17 @@
     var targetSteer = 0;
     if (input.left) targetSteer -= 1;
     if (input.right) targetSteer += 1;
-    if (input.dragActive) targetSteer = Math.max(-1, Math.min(1, input.dragX));
+    if (input.wheelActive) targetSteer = Math.max(-1, Math.min(1, input.wheelX));
+    else if (input.dragActive) targetSteer = Math.max(-1, Math.min(1, input.dragX));
     p.steer += (targetSteer - p.steer) * Math.min(1, dt * 11);
+
+    // Live-rotate the visual racing steering wheel graphic & direction lights!
+    if (steerWheelSvgEl) {
+      steerWheelSvgEl.style.transform = 'rotate(' + (p.steer * 46).toFixed(1) + 'deg)';
+      wheelDirLEl.classList.toggle('is-lit', p.steer < -0.18);
+      wheelDirREl.classList.toggle('is-lit', p.steer > 0.18);
+      steerWheelEl.setAttribute('aria-valuenow', String(Math.round(p.steer * 100)));
+    }
 
     var curSeg = segments[Math.floor(p.z / SEG_LEN) % segments.length];
     var spdFrac = p.speed / maxSpd;
@@ -1843,6 +1893,10 @@
      ------------------------------------------------------------------------ */
   function openGarage() {
     mode = 'garage';
+    garageViewBack = false;
+    input.wheelActive = false;
+    input.wheelX = 0;
+    if (steerWheelSvgEl) steerWheelSvgEl.style.transform = 'rotate(0deg)';
     updateEngineHum(0, false, false);
     garageOverlayEl.hidden = false;
     raceHudEl.hidden = true;
@@ -2026,10 +2080,43 @@
     el.addEventListener('pointerleave', up);
   }
 
-  bindHoldBtn(btnLeft, 'left');
-  bindHoldBtn(btnRight, 'right');
   bindHoldBtn(btnBrake, 'brake');
   bindHoldBtn(btnNitro, 'nitro');
+
+  // Interactive Racing Steering Wheel (Tap Left/Right side OR Drag thumb across wheel!)
+  var wheelPointerId = null;
+  function updateWheelFromClientX(clientX) {
+    var rect = steerWheelEl.getBoundingClientRect();
+    var rel = ((clientX - rect.left) / rect.width - 0.5) * 2; // -1..+1
+    // Gentle boost near center so tapping either left or right grip steers crisply
+    var mag = Math.min(1, Math.max(0.45, Math.abs(rel) * 1.45));
+    input.wheelX = rel < 0 ? -mag : mag;
+  }
+  steerWheelEl.addEventListener('pointerdown', function (e) {
+    if (e && e.cancelable) e.preventDefault();
+    unlockAudio();
+    wheelPointerId = e.pointerId;
+    if (steerWheelEl.setPointerCapture) {
+      try { steerWheelEl.setPointerCapture(e.pointerId); } catch (_) {}
+    }
+    input.wheelActive = true;
+    steerWheelEl.classList.add('is-active');
+    updateWheelFromClientX(e.clientX);
+  }, { passive: false });
+  steerWheelEl.addEventListener('pointermove', function (e) {
+    if (!input.wheelActive || (wheelPointerId !== null && e.pointerId !== wheelPointerId)) return;
+    if (e && e.cancelable) e.preventDefault();
+    updateWheelFromClientX(e.clientX);
+  }, { passive: false });
+  function releaseWheel(e) {
+    if (wheelPointerId !== null && e && e.pointerId !== undefined && e.pointerId !== wheelPointerId) return;
+    wheelPointerId = null;
+    input.wheelActive = false;
+    input.wheelX = 0;
+    steerWheelEl.classList.remove('is-active');
+  }
+  steerWheelEl.addEventListener('pointerup', releaseWheel);
+  steerWheelEl.addEventListener('pointercancel', releaseWheel);
 
   // Optional direct finger slide steering on canvas
   canvas.addEventListener('pointerdown', function (e) {
@@ -2066,6 +2153,9 @@
       unlockAudio();
       sfx.click();
       garageTab = t.getAttribute('data-pick');
+      if (garageTab === 'driver' || garageTab === 'car') {
+        garageViewBack = false;
+      }
       pickerStripEl.scrollLeft = 0;
       renderGarageUi();
     });

@@ -162,7 +162,7 @@ html, body {
   position: absolute;
   left: 12px;
   right: 12px;
-  bottom: 94px;
+  bottom: 122px;
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
@@ -258,9 +258,9 @@ html, body {
   position: absolute;
   left: 10px;
   right: 10px;
-  bottom: 12px;
+  bottom: 10px;
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: space-between;
   gap: 10px;
   z-index: 12;
@@ -270,16 +270,77 @@ html, body {
   display: none;
 }
 
-.steer-group, .pedal-group {
+.wheel-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.steer-wheel {
+  position: relative;
+  width: 112px;
+  height: 112px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(15, 23, 42, 0.68) 0%, rgba(8, 13, 25, 0.84) 100%);
+  border: 1.5px solid rgba(148, 178, 214, 0.34);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  touch-action: none;
+  backdrop-filter: blur(6px);
+}
+
+.steer-wheel.is-active {
+  border-color: rgba(34, 211, 238, 0.72);
+  box-shadow: 0 0 20px rgba(34, 211, 238, 0.28), 0 8px 24px rgba(0, 0, 0, 0.5);
+}
+
+.steer-wheel-svg {
+  width: 96px;
+  height: 96px;
+  pointer-events: none;
+  will-change: transform;
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.5));
+}
+
+.wheel-dir {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 13px;
+  font-weight: 900;
+  color: rgba(226, 232, 240, 0.65);
+  pointer-events: none;
+  transition: color 0.1s ease, transform 0.1s ease;
+}
+
+.wheel-dir-l {
+  left: 6px;
+}
+
+.wheel-dir-r {
+  right: 6px;
+}
+
+.wheel-dir.is-lit {
+  color: #fde047;
+  text-shadow: 0 0 10px rgba(250, 204, 21, 0.85);
+  transform: translateY(-50%) scale(1.22);
+}
+
+.pedal-group {
   display: flex;
   gap: 8px;
+  padding-bottom: 12px;
 }
 
 .ctrl-btn {
   height: 66px;
   border-radius: 16px;
   border: 1.5px solid rgba(255, 255, 255, 0.24);
-  background: rgba(11, 18, 34, 0.72);
+  background: rgba(11, 18, 34, 0.74);
   color: #fff;
   font-size: 18px;
   font-weight: 900;
@@ -289,11 +350,6 @@ html, body {
   align-items: center;
   justify-content: center;
   transition: transform 0.08s ease, background-color 0.1s ease;
-}
-
-.ctrl-steer {
-  width: 72px;
-  font-size: 24px;
 }
 
 .ctrl-drift {
