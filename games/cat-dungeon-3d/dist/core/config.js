@@ -20,8 +20,8 @@ export const HERO_CONFIGS = {
         color: '#38bdf8',
         accentColor: '#bae6fd',
         furColor: '#d6d3d1',
-        x: -0.26,
-        z: 0.22,
+        x: -0.22,
+        z: 0.34,
         baseHp: 340,
         baseAtk: 24,
         baseDef: 14,
@@ -49,8 +49,8 @@ export const HERO_CONFIGS = {
         color: '#f97316',
         accentColor: '#fed7aa',
         furColor: '#fdba74',
-        x: 0.28,
-        z: 0.25,
+        x: -0.28,
+        z: -0.34,
         baseHp: 235,
         baseAtk: 42,
         baseDef: 9,
@@ -78,8 +78,8 @@ export const HERO_CONFIGS = {
         color: '#fbbf24',
         accentColor: '#fef08a',
         furColor: '#fffbeb',
-        x: 0.0,
-        z: 0.72,
+        x: -0.68,
+        z: -0.44,
         baseHp: 210,
         baseAtk: 34,
         baseDef: 8,
@@ -107,8 +107,8 @@ export const HERO_CONFIGS = {
         color: '#60a5fa',
         accentColor: '#dbeafe',
         furColor: '#93c5fd',
-        x: -0.58,
-        z: 0.64,
+        x: -0.82,
+        z: 0.56,
         baseHp: 185,
         baseAtk: 46,
         baseDef: 6,
@@ -136,8 +136,8 @@ export const HERO_CONFIGS = {
         color: '#fb7185',
         accentColor: '#fecdd3',
         furColor: '#fb923c',
-        x: 0.58,
-        z: 0.64,
+        x: -0.56,
+        z: 0.06,
         baseHp: 205,
         baseAtk: 38,
         baseDef: 7,
@@ -327,24 +327,24 @@ export function buildWaveSpawns(stage, wave) {
         return [
             {
                 archetype: guardArch,
-                x: -0.58,
-                z: -0.28,
+                x: 0.34,
+                z: 0.48,
                 hp: Math.round(baseHp * guardArch.hpMul),
                 atk: Math.round(baseAtk * guardArch.atkMul),
                 def: Math.round(baseDef * guardArch.defMul)
             },
             {
                 archetype: bossArch,
-                x: 0.0,
-                z: -0.44,
+                x: 0.66,
+                z: -0.02,
                 hp: Math.round(baseHp * bossArch.hpMul),
                 atk: Math.round(baseAtk * bossArch.atkMul),
                 def: Math.round(baseDef * bossArch.defMul)
             },
             {
                 archetype: guardArch,
-                x: 0.58,
-                z: -0.28,
+                x: 0.36,
+                z: -0.48,
                 hp: Math.round(baseHp * guardArch.hpMul),
                 atk: Math.round(baseAtk * guardArch.atkMul),
                 def: Math.round(baseDef * guardArch.defMul)
@@ -361,34 +361,34 @@ export function buildWaveSpawns(stage, wave) {
     const count = wave === 3 ? 4 : 3;
     const layouts3 = [
         [
-            -0.5,
+            0.38,
+            0.32
+        ],
+        [
+            0.54,
             -0.34
         ],
         [
-            0.0,
-            -0.24
-        ],
-        [
-            0.5,
-            -0.34
+            0.74,
+            0.04
         ]
     ];
     const layouts4 = [
         [
-            -0.58,
-            -0.28
+            0.34,
+            0.42
         ],
         [
-            -0.18,
-            -0.44
+            0.44,
+            -0.38
         ],
         [
-            0.2,
-            -0.26
+            0.64,
+            0.14
         ],
         [
-            0.58,
-            -0.42
+            0.78,
+            -0.14
         ]
     ];
     const coords = count === 4 ? layouts4 : layouts3;

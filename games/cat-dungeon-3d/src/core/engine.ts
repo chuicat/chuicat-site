@@ -238,15 +238,17 @@ export class DungeonEngine {
     this.updateProjectiles(dt);
 
     if (this.phase === 'WAVE_INTRO') {
-      this.marchOffset += dt * 1.45;
+      this.marchOffset += dt * 2.55;
       this.waveIntroTimer -= dt;
-      const t = 1 - Math.max(0, this.waveIntroTimer) / 0.85;
+      const t = 1 - Math.max(0, this.waveIntroTimer) / 0.95;
       const ease = 1 - Math.pow(1 - Math.min(1, Math.max(0, t)), 3);
       for (const enemy of this.enemies) {
-        enemy.z = -1.15 + (enemy.homeZ - -1.15) * ease;
+        enemy.x = 1.48 + (enemy.homeX - 1.48) * ease;
+        enemy.z = enemy.homeZ;
       }
       if (this.waveIntroTimer <= 0) {
         for (const enemy of this.enemies) {
+          enemy.x = enemy.homeX;
           enemy.z = enemy.homeZ;
         }
         this.phase = 'BATTLING';
@@ -254,8 +256,8 @@ export class DungeonEngine {
       return;
     }
 
-    // Active BATTLING phase
-    this.marchOffset += dt * 0.16;
+    // Active BATTLING phase: continuous left-to-right forward march feel
+    this.marchOffset += dt * 0.72;
     this.stepHeroes(dt);
     this.stepGuest(dt);
     this.stepEnemies(dt);
@@ -359,11 +361,11 @@ export class DungeonEngine {
       accentColor: cfg.accentColor,
       furColor: '#fde68a',
       isBoss: false,
-      radiusScale: 0.9,
-      x: -0.78,
-      z: 0.16,
-      homeX: -0.78,
-      homeZ: 0.16,
+      radiusScale: 1.0,
+      x: -0.04,
+      z: 0.64,
+      homeX: -0.04,
+      homeZ: 0.64,
       hp: 999,
       maxHp: 999,
       mp: 50,
@@ -378,8 +380,8 @@ export class DungeonEngine {
       hitFlashTimer: 0,
       attackAnimTimer: 0,
       castAnimTimer: 0,
-      targetX: 0,
-      targetZ: -0.35,
+      targetX: 0.5,
+      targetZ: 0,
     };
   }
 
@@ -398,8 +400,8 @@ export class DungeonEngine {
       furColor: spec.archetype.color,
       isBoss: spec.archetype.isBoss,
       radiusScale: spec.archetype.radiusScale,
-      x: spec.x,
-      z: -1.15,
+      x: 1.48,
+      z: spec.z,
       homeX: spec.x,
       homeZ: spec.z,
       hp: spec.hp,
@@ -416,12 +418,12 @@ export class DungeonEngine {
       hitFlashTimer: 0,
       attackAnimTimer: 0,
       castAnimTimer: 0,
-      targetX: 0,
-      targetZ: 0.35,
+      targetX: -0.25,
+      targetZ: 0.1,
     }));
 
     this.phase = 'WAVE_INTRO';
-    this.waveIntroTimer = 0.85;
+    this.waveIntroTimer = 0.95;
     this.waveBannerTimer = 1.4;
 
     if (isBossStage(this.stage) && waveNum === TOTAL_WAVES_PER_STAGE) {
@@ -795,7 +797,7 @@ export class DungeonEngine {
   private pickFrontmostEnemy(aliveEnemies: UnitState[]): UnitState {
     let best = aliveEnemies[0];
     for (const e of aliveEnemies) {
-      if (e.z > best.z) best = e;
+      if (e.x < best.x) best = e;
     }
     return best;
   }

@@ -1,9 +1,22 @@
 import { SoundEffects } from './audio/sfx.js';
 import { DungeonEngine } from './core/engine.js';
 import { Canvas2DRenderer } from './render/canvas2dRenderer.js';
+import { ThreeJs3DRenderer } from './render/threeRenderer.js';
 import { GuestWheelModal } from './ui/guestWheelModal.js';
 import { HudController } from './ui/hud.js';
 import { UpgradeModal } from './ui/upgradeModal.js';
+function createBestRenderer(mountEl) {
+    try {
+        const threeRenderer = new ThreeJs3DRenderer();
+        threeRenderer.mount(mountEl);
+        return threeRenderer;
+    } catch (err) {
+        console.warn('WebGL 3D renderer unavailable, falling back to Canvas2D:', err);
+        const fallback = new Canvas2DRenderer();
+        fallback.mount(mountEl);
+        return fallback;
+    }
+}
 function boot() {
     const mountEl = document.getElementById('rendererMount');
     if (!mountEl) {
@@ -11,8 +24,7 @@ function boot() {
     }
     const engine = new DungeonEngine();
     const sfx = new SoundEffects(engine.isSoundMuted());
-    const renderer = new Canvas2DRenderer();
-    renderer.mount(mountEl);
+    const renderer = createBestRenderer(mountEl);
     const upgradeModal = new UpgradeModal(engine, sfx);
     const guestWheel = new GuestWheelModal(engine, sfx);
     const hud = new HudController(engine, sfx, {
