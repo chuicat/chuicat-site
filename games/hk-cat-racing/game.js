@@ -71,6 +71,33 @@
       bonusNitro: 1.02
     },
     {
+      id: 'pearl',
+      name: '上水珍珠',
+      emoji: '🍊',
+      tag: '真貓新角色',
+      desc: '橘白虎斑大佬 · 綠頸圈＋霸氣極速',
+      frontImg: 'assets/pearl_front.webp',
+      backImg: 'assets/pearl_back.webp',
+      photoH: 132,
+      photoBottomY: 22,
+      fur: '#e88b3a',
+      furShade: '#c26921',
+      outline: '#4a260b',
+      earBack: '#d97a2b',
+      earInner: '#f7b5c4',
+      eyeColor: '#d97706',
+      jacket: '#15803d',
+      jacketTrim: '#fde047',
+      accessory: 'scarf',
+      accColor: '#84cc16',
+      accAccent: '#fde047',
+      tailColor: '#d97a2b',
+      bonusSpeed: 1.07,
+      bonusAccel: 1.05,
+      bonusHandle: 1.03,
+      bonusNitro: 1.14
+    },
+    {
       id: 'momo',
       name: '賓士貓墨墨',
       emoji: '🖤',
@@ -310,7 +337,7 @@
   var hudRankEl = document.getElementById('hudRank');
   var hudLapEl = document.getElementById('hudLap');
   var hudTimeEl = document.getElementById('hudTime');
-  var hudCoinsEl = document.getElementById('hudCoins');
+  var hudScoreEl = document.getElementById('hudScore');
   var hudGarageBtn = document.getElementById('hudGarageBtn');
   var hudSoundBtn = document.getElementById('hudSoundBtn');
 
@@ -327,6 +354,7 @@
   var btnNitro = document.getElementById('btnNitro');
 
   var garageOverlayEl = document.getElementById('garageOverlay');
+  var garageLbBtn = document.getElementById('garageLbBtn');
   var viewFlipBtn = document.getElementById('viewFlipBtn');
   var garageSoundBtn = document.getElementById('garageSoundBtn');
   var previewTagEl = document.getElementById('previewTag');
@@ -335,13 +363,24 @@
   var miniStatsEl = document.getElementById('miniStats');
   var startRaceBtn = document.getElementById('startRaceBtn');
 
+  var lbOverlayEl = document.getElementById('lbOverlay');
+  var garageLbBoxEl = document.getElementById('garageLbBox');
+  var garageLbModeEl = document.getElementById('garageLbMode');
+  var lbCloseBtn = document.getElementById('lbCloseBtn');
+
   var resultOverlayEl = document.getElementById('resultOverlay');
   var resultBadgeEl = document.getElementById('resultBadge');
   var resultTitleEl = document.getElementById('resultTitle');
   var resultSubEl = document.getElementById('resultSub');
+  var resScoreEl = document.getElementById('resScore');
   var resTimeEl = document.getElementById('resTime');
-  var resBestEl = document.getElementById('resBest');
-  var resCoinsEl = document.getElementById('resCoins');
+  var resStuntsEl = document.getElementById('resStunts');
+  var resLbForm = document.getElementById('resLbForm');
+  var resLbName = document.getElementById('resLbName');
+  var resLbSubmitBtn = document.getElementById('resLbSubmitBtn');
+  var resLbStatus = document.getElementById('resLbStatus');
+  var resLbBoxEl = document.getElementById('resLbBox');
+  var resLbModeEl = document.getElementById('resLbMode');
   var resGarageBtn = document.getElementById('resGarageBtn');
   var resRetryBtn = document.getElementById('resRetryBtn');
 
@@ -437,6 +476,19 @@
     beep: function (go) { tone(go ? 988 : 494, go ? 0.28 : 0.14, 'square', 0.06, 0, go ? 1175 : 494); },
     coin: function () { tone(880, 0.07, 'sine', 0.06, 0, 1320); tone(1320, 0.09, 'sine', 0.05, 0.05, 1760); },
     nitro: function () { tone(240, 0.28, 'sawtooth', 0.075, 0, 820); },
+    padBoost: function () {
+      tone(420, 0.14, 'sawtooth', 0.065, 0, 980);
+      tone(660, 0.18, 'triangle', 0.06, 0.06, 1480);
+    },
+    launch: function () {
+      tone(220, 0.35, 'sawtooth', 0.075, 0, 1280);
+      tone(523, 0.16, 'triangle', 0.065, 0.08, 1046);
+      tone(784, 0.22, 'sine', 0.06, 0.18, 1568);
+    },
+    land: function () {
+      tone(190, 0.14, 'triangle', 0.085, 0, 75);
+      [659, 880, 1318].forEach(function (f, i) { tone(f, 0.12, 'sine', 0.06, 0.04 + i * 0.045); });
+    },
     bump: function () { tone(140, 0.16, 'sawtooth', 0.08, 0, 52); },
     lap: function () { [587, 740, 880, 1175].forEach(function (f, i) { tone(f, 0.12, 'triangle', 0.065, i * 0.06); }); },
     win: function () { [523, 659, 784, 1046, 1318].forEach(function (f, i) { tone(f, 0.18, 'triangle', 0.07, i * 0.08); }); }
@@ -485,7 +537,11 @@
   var rivals = [];
   var traffic = [];
   var pickups = [];
+  var boostPads = [];
+  var jumpRamps = [];
   var sparks = [];
+  var cachedTop3 = [];
+  var scoreSubmittedThisRace = false;
 
   // Player Physics
   var p = {
@@ -496,9 +552,20 @@
     steer: 0,
     nitro: 55,
     boosting: false,
+    padBoostTimer: 0,
+    airTimer: 0,
+    airDuration: 1.25,
+    airHeight: 0,
+    flipAngle: 0,
+    flipDir: 1,
+    landBounce: 0,
     lap: 1,
     raceTime: 0,
     coins: 0,
+    score: 0,
+    distScoreAcc: 0,
+    padHits: 0,
+    rampFlips: 0,
     skyOffset: 0,
     bumpShake: 0,
     calloutTimer: 0,
@@ -529,58 +596,62 @@
     var idx = 0;
     var curY = 0;
     var layout = track.layout;
-    for (var s = 0; s < layout.length; s++) {
-      var sec = layout[s];
-      var enter = Math.floor(sec.len * 0.25);
-      var hold = Math.floor(sec.len * 0.5);
-      var leave = sec.len - enter - hold;
-      for (var i = 0; i < sec.len; i++) {
-        var frac = i < enter ? (i / Math.max(1, enter)) : (i < enter + hold ? 1 : 1 - ((i - enter - hold) / Math.max(1, leave)));
-        var ease = 0.5 - Math.cos(Math.max(0, Math.min(1, frac)) * Math.PI) / 2;
-        var curve = sec.curve * ease;
-        var dy = sec.hill * Math.sin((i / sec.len) * Math.PI);
-        var y1 = curY;
-        curY += dy * 14;
-        var y2 = curY;
+    // Build 2 varied halves per lap so every Hong Kong track is 2x longer & richly paced!
+    for (var half = 0; half < 2; half++) {
+      var curveFlip = half === 0 ? 1 : -1;
+      for (var s = 0; s < layout.length; s++) {
+        var sec = layout[s];
+        var enter = Math.floor(sec.len * 0.25);
+        var hold = Math.floor(sec.len * 0.5);
+        var leave = sec.len - enter - hold;
+        for (var i = 0; i < sec.len; i++) {
+          var frac = i < enter ? (i / Math.max(1, enter)) : (i < enter + hold ? 1 : 1 - ((i - enter - hold) / Math.max(1, leave)));
+          var ease = 0.5 - Math.cos(Math.max(0, Math.min(1, frac)) * Math.PI) / 2;
+          var curve = sec.curve * curveFlip * ease;
+          var dy = sec.hill * Math.sin((i / sec.len) * Math.PI);
+          var y1 = curY;
+          curY += dy * 14;
+          var y2 = curY;
 
-        var props = [];
-        // Streetlamps every 9 segments
-        if (idx % 9 === 0) {
-          props.push({ type: 'lamp', side: -1.16 });
-          props.push({ type: 'lamp', side: 1.16 });
-        }
-        // Skyscrapers & Hong Kong neon signs
-        var neonStep = Math.max(4, Math.round(7 / track.neonDensity));
-        if (idx % neonStep === 2) {
-          var signL = HK_NEON_TEXTS[(idx * 3) % HK_NEON_TEXTS.length];
-          props.push({ type: 'building', side: -1.78, h: 1.4 + ((idx * 17) % 10) * 0.14, sign: signL });
-        }
-        if (idx % neonStep === Math.floor(neonStep / 2)) {
-          var signR = HK_NEON_TEXTS[(idx * 5 + 2) % HK_NEON_TEXTS.length];
-          props.push({ type: 'building', side: 1.78, h: 1.35 + ((idx * 13) % 10) * 0.15, sign: signR });
-        }
-        // HK Expressway overhead green gantry every 56 segments
-        if (idx > 12 && idx % 56 === 0) {
-          props.push({ type: 'gantry', side: 0, text: GANTRY_SIGNS[(idx / 56 | 0) % GANTRY_SIGNS.length] });
-        }
+          var props = [];
+          // Streetlamps every 9 segments
+          if (idx % 9 === 0) {
+            props.push({ type: 'lamp', side: -1.16 });
+            props.push({ type: 'lamp', side: 1.16 });
+          }
+          // Skyscrapers & Hong Kong neon signs
+          var neonStep = Math.max(4, Math.round(7 / track.neonDensity));
+          if (idx % neonStep === 2) {
+            var signL = HK_NEON_TEXTS[(idx * 3) % HK_NEON_TEXTS.length];
+            props.push({ type: 'building', side: -1.78, h: 1.4 + ((idx * 17) % 10) * 0.14, sign: signL });
+          }
+          if (idx % neonStep === Math.floor(neonStep / 2)) {
+            var signR = HK_NEON_TEXTS[(idx * 5 + 2) % HK_NEON_TEXTS.length];
+            props.push({ type: 'building', side: 1.78, h: 1.35 + ((idx * 13) % 10) * 0.15, sign: signR });
+          }
+          // HK Expressway overhead green gantry every 56 segments
+          if (idx > 12 && idx % 56 === 0) {
+            props.push({ type: 'gantry', side: 0, text: GANTRY_SIGNS[(idx / 56 | 0) % GANTRY_SIGNS.length] });
+          }
 
-        segments.push({
-          index: idx,
-          z1: idx * SEG_LEN,
-          z2: (idx + 1) * SEG_LEN,
-          y1: y1,
-          y2: y2,
-          curve: curve,
-          props: props,
-          p1: {},
-          p2: {},
-          clip: VIEW_H
-        });
-        idx++;
+          segments.push({
+            index: idx,
+            z1: idx * SEG_LEN,
+            z2: (idx + 1) * SEG_LEN,
+            y1: y1,
+            y2: y2,
+            curve: curve,
+            props: props,
+            p1: {},
+            p2: {},
+            clip: VIEW_H
+          });
+          idx++;
+        }
       }
     }
-    // Smoothly close elevation loop back to y=0 over last 24 segments
-    var closeN = Math.min(24, segments.length);
+    // Smoothly close elevation loop back to y=0 over last 32 segments
+    var closeN = Math.min(32, segments.length);
     var endY = segments[segments.length - 1].y2;
     for (var k = 0; k < closeN; k++) {
       var seg = segments[segments.length - closeN + k];
@@ -590,6 +661,35 @@
       seg.y2 -= endY * t1;
     }
     trackLen = segments.length * SEG_LEN;
+  }
+
+  function randomizeRoadStunts() {
+    boostPads = [];
+    jumpRamps = [];
+    var lanes = [-0.62, 0, 0.62];
+
+    // 22 Randomized Glowing Ground Boost Pads across the 2x track!
+    var padCount = 22;
+    for (var b = 0; b < padCount; b++) {
+      var baseFrac = (b + 0.3 + Math.random() * 0.45) / padCount;
+      var zPos = Math.floor(Math.max(SEG_LEN * 10, Math.min(trackLen - SEG_LEN * 8, baseFrac * trackLen)));
+      var laneX = lanes[Math.floor(Math.random() * lanes.length)] + (Math.random() - 0.5) * 0.12;
+      boostPads.push({ z: zPos, x: laneX, cooldown: 0 });
+    }
+
+    // 14 Randomized 360° Aerial Launch Ramps across the 2x track (guaranteed clear of boost pads!)
+    var rampCount = 14;
+    for (var j = 0; j < rampCount; j++) {
+      var rFrac = (j + 0.25 + Math.random() * 0.5) / rampCount;
+      var rz = Math.floor(Math.max(SEG_LEN * 14, Math.min(trackLen - SEG_LEN * 12, rFrac * trackLen)));
+      var rx = lanes[Math.floor(Math.random() * lanes.length)];
+      var clash = false;
+      for (var bi = 0; bi < boostPads.length; bi++) {
+        if (Math.abs(boostPads[bi].z - rz) < SEG_LEN * 3) { clash = true; break; }
+      }
+      if (clash) rz = (rz + SEG_LEN * 4) % (trackLen - SEG_LEN * 10);
+      jumpRamps.push({ z: rz, x: rx, cooldown: 0 });
+    }
   }
 
   function spawnEntities(track) {
@@ -606,8 +706,8 @@
       rivals.push({
         driver: drv,
         car: car,
-        z: (r + 1) * 950,
-        totalZ: (r + 1) * 950,
+        z: (r + 1) * 1150,
+        totalZ: (r + 1) * 1150,
         x: (r % 2 === 0 ? -0.45 : 0.45),
         targetX: (r % 2 === 0 ? -0.42 : 0.42),
         speed: 9400 + r * 430,
@@ -617,19 +717,20 @@
       });
     }
 
-    // HK Night Traffic (Red Taxi, Green Minibus, Double-Decker Bus)
+    // HK Night Traffic scaled for 2x track length (Red Taxi, Green Minibus, Double-Decker Bus)
     var tKinds = ['hk_taxi', 'minibus', 'bus'];
-    for (var t = 0; t < track.trafficCount; t++) {
+    var totalTraffic = Math.round(track.trafficCount * 1.8);
+    for (var t = 0; t < totalTraffic; t++) {
       traffic.push({
         kind: tKinds[t % tKinds.length],
-        z: Math.floor(((t + 0.5) / track.trafficCount) * trackLen),
+        z: Math.floor(((t + 0.5) / totalTraffic) * trackLen),
         x: [-0.62, 0, 0.62][t % 3],
         speed: 3600 + (t % 3) * 950
       });
     }
 
-    // Gold Fish Coins & Nitro Orbs scattered cleanly along racing lines
-    var count = 34;
+    // Gold Fish Coins & Nitro Orbs scaled for 2x track length
+    var count = 64;
     for (var i = 0; i < count; i++) {
       var isNitro = i % 5 === 2;
       pickups.push({
@@ -639,6 +740,8 @@
         cooldown: 0
       });
     }
+
+    randomizeRoadStunts();
   }
 
   function formatRaceTime(sec) {
@@ -1507,6 +1610,102 @@
     ctx.restore();
   }
 
+  /* 3D Ground Boost Pad Renderer (Glowing Animated Neon Chevrons on Asphalt!) */
+  function drawRoadBoostPad(pad, sx, sy, sw, scale) {
+    var s = scale * 1250;
+    if (s < 0.06) return;
+    var w = Math.max(14, sw * 0.32);
+    var h = Math.max(8, 34 * s);
+    ctx.save();
+    ctx.translate(sx, sy);
+    // Perspective neon trapezoid flat on the road
+    var topW = w * 0.72;
+    ctx.fillStyle = 'rgba(6, 182, 212, 0.28)';
+    ctx.strokeStyle = '#22d3ee';
+    ctx.shadowColor = '#22d3ee';
+    ctx.shadowBlur = Math.min(18, 16 * s);
+    ctx.lineWidth = Math.max(1.5, 3 * s);
+    ctx.beginPath();
+    ctx.moveTo(-w, 0);
+    ctx.lineTo(-topW, -h);
+    ctx.lineTo(topW, -h);
+    ctx.lineTo(w, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Animated glowing forward chevrons (>>>)
+    var pulse = (animTime * 6) % 1;
+    for (var c = 0; c < 3; c++) {
+      var frac = ((c / 3) + pulse) % 1;
+      var cy = -frac * h;
+      var cw = (w * (1 - frac * 0.28)) * 0.62;
+      var ch = Math.max(3, h * 0.22);
+      ctx.strokeStyle = c === 1 ? '#fde047' : '#a5f3fc';
+      ctx.lineWidth = Math.max(1.5, 4 * s);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-cw, cy);
+      ctx.lineTo(0, cy - ch);
+      ctx.lineTo(cw, cy);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  /* 3D Aerial 360° Stunt Launch Ramp Renderer (Bold Glowing Neon Orange-Gold Wedge!) */
+  function drawLaunchRamp(ramp, sx, sy, sw, scale) {
+    var s = scale * 1250;
+    if (s < 0.06) return;
+    var w = Math.max(16, sw * 0.36);
+    var h = Math.max(12, 62 * s);
+    ctx.save();
+    ctx.translate(sx, sy);
+
+    // Side metallic support walls
+    ctx.fillStyle = '#7c2d12';
+    ctx.beginPath();
+    ctx.moveTo(-w, 0); ctx.lineTo(-w * 0.84, -h); ctx.lineTo(-w * 0.84, 0); ctx.closePath(); ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(w, 0); ctx.lineTo(w * 0.84, -h); ctx.lineTo(w * 0.84, 0); ctx.closePath(); ctx.fill();
+
+    // Sloped glowing ramp deck
+    var rg = ctx.createLinearGradient(0, 0, 0, -h);
+    rg.addColorStop(0, '#ea580c');
+    rg.addColorStop(0.55, '#f59e0b');
+    rg.addColorStop(1, '#fef08a');
+    ctx.fillStyle = rg;
+    ctx.strokeStyle = '#fde047';
+    ctx.shadowColor = '#f97316';
+    ctx.shadowBlur = Math.min(20, 18 * s);
+    ctx.lineWidth = Math.max(1.5, 3 * s);
+    ctx.beginPath();
+    ctx.moveTo(-w, 0);
+    ctx.lineTo(-w * 0.84, -h);
+    ctx.lineTo(w * 0.84, -h);
+    ctx.lineTo(w, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Animated upward launch arrows on the ramp face
+    var shift = (animTime * 5) % 1;
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = Math.max(1.5, 4.2 * s);
+    ctx.lineCap = 'round';
+    for (var a = 0; a < 2; a++) {
+      var af = ((a * 0.5) + shift) % 1;
+      var ay = -af * h * 0.85 - h * 0.08;
+      var aw = w * 0.45;
+      ctx.beginPath();
+      ctx.moveTo(-aw, ay + h * 0.14);
+      ctx.lineTo(0, ay - h * 0.08);
+      ctx.lineTo(aw, ay + h * 0.14);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   /* ------------------------------------------------------------------------
      Garage Showcase Canvas Render (Live 3D HK Night Turntable!)
      ------------------------------------------------------------------------ */
@@ -1553,7 +1752,8 @@
     var car = getCar(selectedCarId);
     var driver = getDriver(selectedDriverId);
     var maxSpd = car.maxSpeed * driver.bonusSpeed;
-    var speedRatio = Math.min(1.25, p.speed / maxSpd);
+    var speedRatio = Math.min(1.4, p.speed / maxSpd);
+    var isTurboVisual = p.boosting || p.padBoostTimer > 0;
 
     ctx.save();
     if (p.bumpShake > 0) {
@@ -1576,8 +1776,8 @@
       var looped = seg.index < baseIndex;
       var camZ = p.z - (looped ? trackLen : 0);
 
-      projectPoint(seg.p1, p.x * ROAD_W - xAcc, playerY + CAM_H, camZ, 0, seg.y1, seg.z1);
-      projectPoint(seg.p2, p.x * ROAD_W - xAcc - dx, playerY + CAM_H, camZ, 0, seg.y2, seg.z2);
+      projectPoint(seg.p1, p.x * ROAD_W - xAcc, playerY + CAM_H + p.airHeight * 2.1, camZ, 0, seg.y1, seg.z1);
+      projectPoint(seg.p2, p.x * ROAD_W - xAcc - dx, playerY + CAM_H + p.airHeight * 2.1, camZ, 0, seg.y2, seg.z2);
 
       xAcc += dx;
       dx += seg.curve;
@@ -1627,13 +1827,29 @@
       }
     }
 
-    // 4. Draw Roadside Buildings, Neon Signs, Gantries, Pickups, Traffic & Rivals back-to-front!
+    // 4. Draw Roadside Buildings, Boost Pads, Launch Ramps, Pickups, Traffic & Rivals back-to-front!
     for (var v = visibleSegs.length - 1; v >= 0; v--) {
       var sg = visibleSegs[v];
 
       // Roadside Props
       for (var pr = 0; pr < sg.props.length; pr++) {
         drawRoadsideProp(sg.props[pr], sg.p1.x, sg.p1.y, sg.p1.w, sg.p1.scale);
+      }
+
+      // Ground Boost Pads on this segment
+      for (var bp = 0; bp < boostPads.length; bp++) {
+        var pad = boostPads[bp];
+        if (Math.floor(pad.z / SEG_LEN) % segments.length === sg.index) {
+          drawRoadBoostPad(pad, sg.p1.x + pad.x * sg.p1.w, sg.p1.y, sg.p1.w, sg.p1.scale);
+        }
+      }
+
+      // 360° Aerial Launch Ramps on this segment
+      for (var jr = 0; jr < jumpRamps.length; jr++) {
+        var rmp = jumpRamps[jr];
+        if (Math.floor(rmp.z / SEG_LEN) % segments.length === sg.index) {
+          drawLaunchRamp(rmp, sg.p1.x + rmp.x * sg.p1.w, sg.p1.y, sg.p1.w, sg.p1.scale);
+        }
       }
 
       // Pickups on this segment
@@ -1684,9 +1900,9 @@
     }
     ctx.globalAlpha = 1;
 
-    if (p.boosting) {
+    if (isTurboVisual || p.airTimer > 0) {
       ctx.save();
-      ctx.strokeStyle = 'rgba(34, 211, 238, 0.34)';
+      ctx.strokeStyle = p.airTimer > 0 ? 'rgba(250, 204, 21, 0.36)' : 'rgba(34, 211, 238, 0.34)';
       ctx.lineWidth = 3;
       for (var sl = 0; sl < 12; sl++) {
         var ang = (Math.PI * 2 * sl) / 12 + Math.sin(animTime * 20 + sl) * 0.08;
@@ -1698,18 +1914,46 @@
       ctx.restore();
     }
 
-    // 6. Player Open-Top Car + Cat Driver (HEAD & BACK Prominently Framed!)
-    drawVehicleWithDriver(
-      car,
-      driver,
-      VIEW_W / 2,
-      VIEW_H - 252,
-      1.36,
-      p.steer,
-      speedRatio,
-      p.boosting,
-      false
-    );
+    // 6. Player Open-Top Car + Cat Driver (With Airborne Elevation + Full 360° Mid-Air Spin!)
+    var baseCarY = VIEW_H - 252 + (p.landBounce > 0 ? Math.sin(p.landBounce * 26) * 10 : 0);
+    if (p.airHeight > 2) {
+      // Ground shadow stays down on the wet road & shrinks with altitude!
+      var airFrac = Math.min(1, p.airHeight / 290);
+      ctx.save();
+      ctx.fillStyle = 'rgba(0, 0, 0, ' + (0.48 - airFrac * 0.25).toFixed(2) + ')';
+      ctx.beginPath();
+      ctx.ellipse(VIEW_W / 2, VIEW_H - 188, 138 * (1 - airFrac * 0.45), 24 * (1 - airFrac * 0.45), 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // Golden airborne halo & full 360° spinning vehicle high in the HK night sky!
+      var airY = baseCarY - p.airHeight;
+      var airScale = 1.36 * (1 + airFrac * 0.16);
+      ctx.save();
+      ctx.translate(VIEW_W / 2, airY);
+      var halo = ctx.createRadialGradient(0, 0, 20, 0, 0, 185);
+      halo.addColorStop(0, 'rgba(250, 204, 21, 0.34)');
+      halo.addColorStop(0.6, 'rgba(34, 211, 238, 0.16)');
+      halo.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = halo;
+      ctx.beginPath(); ctx.arc(0, 0, 185, 0, Math.PI * 2); ctx.fill();
+
+      ctx.rotate(p.flipAngle);
+      drawVehicleWithDriver(car, driver, 0, 0, airScale, p.steer, speedRatio, true, false);
+      ctx.restore();
+    } else {
+      drawVehicleWithDriver(
+        car,
+        driver,
+        VIEW_W / 2,
+        baseCarY,
+        1.36,
+        p.steer,
+        speedRatio,
+        isTurboVisual,
+        false
+      );
+    }
 
     ctx.restore();
   }
@@ -1748,6 +1992,8 @@
       if (p.calloutTimer <= 0 && mode === 'race') centerCalloutEl.hidden = true;
     }
     if (p.bumpShake > 0) p.bumpShake = Math.max(0, p.bumpShake - dt);
+    if (p.padBoostTimer > 0) p.padBoostTimer = Math.max(0, p.padBoostTimer - dt);
+    if (p.landBounce > 0) p.landBounce = Math.max(0, p.landBounce - dt);
 
     // Countdown Phase (3 - 2 - 1 - GO!)
     if (mode === 'countdown') {
@@ -1775,6 +2021,53 @@
     var accel = car.accel * driver.bonusAccel;
     var handling = car.handling * driver.bonusHandle;
 
+    // Update 360° Aerial Ramp Jump Flight & Landing!
+    var isAirborne = p.airTimer > 0;
+    if (isAirborne) {
+      p.airTimer = Math.max(0, p.airTimer - dt);
+      var airProg = 1 - (p.airTimer / p.airDuration);
+      p.airHeight = Math.sin(airProg * Math.PI) * 290;
+      p.flipAngle = airProg * Math.PI * 2 * p.flipDir;
+      // Trail golden stardust sparks while spinning high in the Hong Kong night sky!
+      if (Math.random() < 0.72) {
+        sparks.push({
+          x: VIEW_W / 2 + (Math.random() - 0.5) * 90,
+          y: VIEW_H - 252 - p.airHeight + (Math.random() - 0.5) * 60,
+          vx: (Math.random() - 0.5) * 160,
+          vy: 50 + Math.random() * 90,
+          r: 3.5 + Math.random() * 4.5,
+          color: Math.random() < 0.5 ? '#fde047' : '#22d3ee',
+          life: 0.35 + Math.random() * 0.2,
+          maxLife: 0.55
+        });
+      }
+      if (p.airTimer <= 0) {
+        // Touchdown! Landing bounce, golden spark burst, nitro refill & stunt bonus!
+        p.airHeight = 0;
+        p.flipAngle = 0;
+        p.landBounce = 0.28;
+        p.padBoostTimer = Math.max(p.padBoostTimer, 0.9);
+        p.nitro = Math.min(100, p.nitro + 35);
+        p.score += 600;
+        p.rampFlips += 1;
+        sfx.land();
+        showCallout('🌀 飛天 360°！+600', 1.15);
+        for (var ls = 0; ls < 14; ls++) {
+          var la = (Math.PI * 2 * ls) / 14;
+          sparks.push({
+            x: VIEW_W / 2 + Math.cos(la) * 60,
+            y: VIEW_H - 196,
+            vx: Math.cos(la) * (120 + Math.random() * 110),
+            vy: -40 - Math.random() * 110,
+            r: 4 + Math.random() * 4,
+            color: ls % 2 === 0 ? '#fde047' : '#f97316',
+            life: 0.45 + Math.random() * 0.2,
+            maxLife: 0.65
+          });
+        }
+      }
+    }
+
     // Nitro Boost
     if (input.nitro && p.nitro > 4 && !input.brake) {
       if (!p.boosting) sfx.nitro();
@@ -1785,11 +2078,14 @@
       p.nitro = Math.min(100, p.nitro + dt * 4.5 * driver.bonusNitro);
     }
 
-    var effectiveMax = p.boosting ? maxSpd * 1.28 : maxSpd;
-    var effectiveAccel = p.boosting ? accel * 1.75 : accel;
+    var padActive = p.padBoostTimer > 0;
+    var boostMult = padActive ? 1.38 : (p.boosting ? 1.28 : 1.0);
+    if (isAirborne) boostMult = Math.max(boostMult, 1.32);
+    var effectiveMax = maxSpd * boostMult;
+    var effectiveAccel = (p.boosting || padActive) ? accel * 1.9 : accel;
 
     // Auto-Accelerate (Mobile-friendly! Hold Brake/Drift to slow/drift)
-    if (input.brake) {
+    if (input.brake && !isAirborne) {
       p.speed = Math.max(2400, p.speed - accel * 1.65 * dt);
     } else if (p.speed < effectiveMax) {
       p.speed = Math.min(effectiveMax, p.speed + effectiveAccel * dt);
@@ -1797,8 +2093,8 @@
       p.speed = Math.max(effectiveMax, p.speed - accel * 0.9 * dt);
     }
 
-    // Off-road curb slowdown
-    if (Math.abs(p.x) > 1.02) {
+    // Off-road curb slowdown (ignored while soaring mid-air!)
+    if (!isAirborne && Math.abs(p.x) > 1.02) {
       p.speed = Math.max(3000, p.speed - accel * 1.15 * dt);
     }
 
@@ -1823,20 +2119,28 @@
     var driftBoost = input.brake ? 1.32 : 1.0;
 
     p.x += p.steer * handling * driftBoost * dt * (0.45 + spdFrac * 0.65);
-    p.x -= curSeg.curve * spdFrac * spdFrac * 0.44 * dt;
+    p.x -= curSeg.curve * spdFrac * spdFrac * (isAirborne ? 0.2 : 0.44) * dt;
     p.x = Math.max(-1.35, Math.min(1.35, p.x));
     p.skyOffset += curSeg.curve * spdFrac * 34 * dt;
 
     // Drifting around corners charges Nitro + throws neon sparks!
-    if (Math.abs(p.steer) > 0.65 && spdFrac > 0.55) {
+    if (!isAirborne && Math.abs(p.steer) > 0.65 && spdFrac > 0.55) {
       p.nitro = Math.min(100, p.nitro + dt * 9.5 * driver.bonusNitro);
-      if (Math.random() < 0.45) spawnDriftSparks(p.steer, p.boosting);
+      if (Math.random() < 0.45) spawnDriftSparks(p.steer, p.boosting || padActive);
     }
 
-    // Advance Z & Check Lap Completion
+    // Advance Z, Accumulate Distance Score & Check Lap Completion
+    var prevZ = p.z;
     var dz = p.speed * dt;
     p.z += dz;
     p.totalZ += dz;
+    p.distScoreAcc += dz;
+    if (p.distScoreAcc >= 260) {
+      var pts = Math.floor(p.distScoreAcc / 260);
+      p.score += pts * (p.boosting || padActive ? 2 : 1);
+      p.distScoreAcc -= pts * 260;
+    }
+
     if (p.z >= trackLen) {
       p.z -= trackLen;
       p.lap += 1;
@@ -1844,8 +2148,50 @@
         finishRace();
         return;
       }
+      randomizeRoadStunts();
       sfx.lap();
       showCallout(p.lap === track.laps ? '🔥 最後一圈 FINAL LAP!' : '第 ' + p.lap + ' 圈！', 1.3);
+    }
+
+    function crossedZ(targetZ) {
+      if (Math.abs(targetZ - p.z) < 250) return true;
+      return prevZ <= targetZ && p.z >= targetZ;
+    }
+
+    // Check Ground Boost Pads!
+    for (var bp = 0; bp < boostPads.length; bp++) {
+      var pad = boostPads[bp];
+      if (pad.cooldown > 0) { pad.cooldown -= dt; continue; }
+      if (!isAirborne && crossedZ(pad.z) && Math.abs(pad.x - p.x) < 0.44) {
+        pad.cooldown = 3.0;
+        p.padBoostTimer = 1.15;
+        p.speed = Math.max(p.speed, maxSpd * 1.34);
+        p.nitro = Math.min(100, p.nitro + 22);
+        p.score += 250;
+        p.padHits += 1;
+        sfx.padBoost();
+        showCallout('⚡ 地下加速！+250', 0.85);
+        spawnDriftSparks(-1, true);
+        spawnDriftSparks(1, true);
+      }
+    }
+
+    // Check 360° Aerial Launch Ramps!
+    for (var jr = 0; jr < jumpRamps.length; jr++) {
+      var rmp = jumpRamps[jr];
+      if (rmp.cooldown > 0) { rmp.cooldown -= dt; continue; }
+      if (!isAirborne && crossedZ(rmp.z) && Math.abs(rmp.x - p.x) < 0.46) {
+        rmp.cooldown = 4.0;
+        p.airDuration = 1.25;
+        p.airTimer = p.airDuration;
+        p.airHeight = 16;
+        p.flipAngle = 0;
+        p.flipDir = p.steer < -0.1 ? -1 : 1;
+        p.speed = Math.max(p.speed, maxSpd * 1.32);
+        sfx.launch();
+        showCallout('🚀 飛上高空 360°！', 1.0);
+        isAirborne = true;
+      }
     }
 
     // Update Rivals
@@ -1869,9 +2215,9 @@
       rv.steer = Math.max(-1, Math.min(1, (rv.x - prevX) * 28));
       if (rv.totalZ > p.totalZ) aheadCount++;
 
-      // Rival bump check
+      // Rival bump check (fly cleanly OVER rivals while airborne!)
       var zGap = Math.abs(rv.z - p.z);
-      if (zGap < 150 && Math.abs(rv.x - p.x) < 0.34) {
+      if (!isAirborne && zGap < 150 && Math.abs(rv.x - p.x) < 0.34) {
         p.speed = Math.max(3600, p.speed * 0.84);
         p.x += (p.x >= rv.x ? 0.16 : -0.16);
         p.bumpShake = 0.22;
@@ -1880,12 +2226,12 @@
     }
     p.finishRank = aheadCount + 1;
 
-    // Update HK Traffic & Collision
+    // Update HK Traffic & Collision (fly cleanly OVER traffic while airborne!)
     for (var t = 0; t < traffic.length; t++) {
       var tv = traffic[t];
       tv.z = (tv.z + tv.speed * dt) % trackLen;
       var tz = Math.abs(tv.z - p.z);
-      if (tz < 140 && Math.abs(tv.x - p.x) < 0.36) {
+      if (!isAirborne && tz < 140 && Math.abs(tv.x - p.x) < 0.36) {
         p.speed = Math.max(2600, p.speed * 0.62);
         p.bumpShake = 0.32;
         p.x += (p.x >= tv.x ? 0.22 : -0.22);
@@ -1906,9 +2252,11 @@
         sfx.coin();
         if (pk.kind === 'nitro') {
           p.nitro = Math.min(100, p.nitro + 34);
+          p.score += 100;
           showCallout('⚡ NITRO +34%', 0.7);
         } else {
           p.coins += 1;
+          p.score += 150;
         }
       }
     }
@@ -1926,10 +2274,23 @@
     hudRankEl.textContent = p.finishRank + '/6';
     hudLapEl.textContent = Math.min(track.laps, p.lap) + '/' + track.laps;
     hudTimeEl.textContent = formatRaceTime(p.raceTime);
-    hudCoinsEl.textContent = String(p.coins);
+    hudScoreEl.textContent = String(Math.floor(p.score));
     hudSpeedEl.textContent = String(kmh);
     nitroFillEl.style.width = Math.round(p.nitro) + '%';
-    updateEngineHum(Math.min(1.1, spdFrac), p.boosting, true);
+    updateEngineHum(Math.min(1.2, spdFrac), p.boosting || padActive || isAirborne, true);
+  }
+
+  /* ------------------------------------------------------------------------
+     Top-3 Global Leaderboard Sync (Cloudflare KV via ChuiCatLeaderboard)
+     ------------------------------------------------------------------------ */
+  function refreshTop3Boards(targetBoxEl, modeLabelEl) {
+    if (!window.ChuiCatLeaderboard) return Promise.resolve([]);
+    return window.ChuiCatLeaderboard.fetchTop3('hk-cat-racing').then(function (res) {
+      cachedTop3 = res.top3 || [];
+      if (targetBoxEl) targetBoxEl.innerHTML = window.ChuiCatLeaderboard.renderTop3Html(cachedTop3);
+      if (modeLabelEl) modeLabelEl.textContent = res.online ? '🌐 全服同步' : '📱 本機紀錄';
+      return cachedTop3;
+    });
   }
 
   /* ------------------------------------------------------------------------
@@ -1943,6 +2304,7 @@
     if (steerWheelSvgEl) steerWheelSvgEl.style.transform = 'rotate(0deg)';
     updateEngineHum(0, false, false);
     garageOverlayEl.hidden = false;
+    lbOverlayEl.hidden = true;
     raceHudEl.hidden = true;
     speedClusterEl.hidden = true;
     touchControlsEl.hidden = true;
@@ -1962,16 +2324,27 @@
     p.steer = 0;
     p.nitro = 55;
     p.boosting = false;
+    p.padBoostTimer = 0;
+    p.airTimer = 0;
+    p.airHeight = 0;
+    p.flipAngle = 0;
+    p.landBounce = 0;
     p.lap = 1;
     p.raceTime = 0;
     p.coins = 0;
+    p.score = 0;
+    p.distScoreAcc = 0;
+    p.padHits = 0;
+    p.rampFlips = 0;
     p.bumpShake = 0;
     p.countdown = 3.1;
     p.lastCountdownInt = 4;
     p.finishRank = 6;
+    scoreSubmittedThisRace = false;
 
     mode = 'countdown';
     garageOverlayEl.hidden = true;
+    lbOverlayEl.hidden = true;
     resultOverlayEl.hidden = true;
     raceHudEl.hidden = false;
     speedClusterEl.hidden = false;
@@ -1979,7 +2352,7 @@
     hudRankEl.textContent = '6/6';
     hudLapEl.textContent = '1/' + track.laps;
     hudTimeEl.textContent = '00:00.0';
-    hudCoinsEl.textContent = '0';
+    hudScoreEl.textContent = '0';
     hudSpeedEl.textContent = '0';
     nitroFillEl.style.width = '55%';
     unlockAudio();
@@ -1993,6 +2366,11 @@
     var driver = getDriver(selectedDriverId);
     var car = getCar(selectedCarId);
 
+    // Add Finish Rank Bonus to Final Score!
+    var rankBonusMap = [0, 3000, 2000, 1200, 700, 450, 250];
+    var rankBonus = rankBonusMap[p.finishRank] || 250;
+    p.score = Math.floor(p.score + rankBonus);
+
     var prevBest = records[track.id];
     var isNewRecord = !prevBest || p.raceTime < prevBest;
     if (isNewRecord) {
@@ -2001,16 +2379,28 @@
     }
 
     var medal = p.finishRank === 1 ? '🏆 第 1 名冠軍！' : (p.finishRank <= 3 ? ('🥈 第 ' + p.finishRank + ' 名頒獎台！') : ('🏁 第 ' + p.finishRank + ' 名完賽！'));
-    resultBadgeEl.textContent = isNewRecord ? (medal + ' · 新紀錄') : medal;
+    resultBadgeEl.textContent = isNewRecord ? (medal + ' · 新時間紀錄') : medal;
     resultTitleEl.textContent = track.name + ' 衝線！';
     resultSubEl.textContent = driver.emoji + ' ' + driver.name + ' × ' + car.emoji + ' ' + car.name;
+    resScoreEl.textContent = p.score.toLocaleString();
     resTimeEl.textContent = formatRaceTime(p.raceTime);
-    resBestEl.textContent = formatRaceTime(records[track.id]);
-    resCoinsEl.textContent = '🐟 ' + p.coins;
+    resStuntsEl.textContent = '⚡' + p.padHits + ' 🌀' + p.rampFlips;
+
+    resLbForm.hidden = true;
+    resLbStatus.hidden = true;
+    resLbSubmitBtn.disabled = false;
+    resLbBoxEl.innerHTML = '<p class="lb-empty">載入排行榜中…</p>';
 
     centerCalloutEl.hidden = true;
     touchControlsEl.hidden = true;
     resultOverlayEl.hidden = false;
+
+    refreshTop3Boards(resLbBoxEl, resLbModeEl).then(function (top3) {
+      if (window.ChuiCatLeaderboard && window.ChuiCatLeaderboard.qualifiesForTop3(p.score, top3)) {
+        resLbName.value = window.ChuiCatLeaderboard.getSavedName() || '';
+        resLbForm.hidden = false;
+      }
+    });
   }
 
   /* ------------------------------------------------------------------------
@@ -2226,6 +2616,48 @@
   hudSoundBtn.addEventListener('click', toggleMute);
   garageSoundBtn.addEventListener('click', toggleMute);
 
+  garageLbBtn.addEventListener('click', function () {
+    unlockAudio();
+    sfx.click();
+    garageLbBoxEl.innerHTML = '<p class="lb-empty">載入排行榜中…</p>';
+    lbOverlayEl.hidden = false;
+    refreshTop3Boards(garageLbBoxEl, garageLbModeEl);
+  });
+
+  lbCloseBtn.addEventListener('click', function () {
+    unlockAudio();
+    sfx.click();
+    lbOverlayEl.hidden = true;
+  });
+
+  resLbForm.addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (scoreSubmittedThisRace || !window.ChuiCatLeaderboard) return;
+    unlockAudio();
+    var nick = (resLbName.value || '').trim().slice(0, 12);
+    if (!nick) {
+      resLbName.focus();
+      return;
+    }
+    resLbSubmitBtn.disabled = true;
+    var drv = getDriver(selectedDriverId);
+    var car = getCar(selectedCarId);
+    var note = (drv.name + '·' + car.name).slice(0, 14);
+    window.ChuiCatLeaderboard.submitScore('hk-cat-racing', nick, p.score, note).then(function (res) {
+      if (res && res.ok) {
+        scoreSubmittedThisRace = true;
+        resLbForm.hidden = true;
+        resLbStatus.textContent = res.madeTop3 ? ('🎉 恭喜登上全服第 ' + res.rank + ' 名！') : '✅ 分數已記錄！';
+        resLbStatus.hidden = false;
+        resLbBoxEl.innerHTML = window.ChuiCatLeaderboard.renderTop3Html(res.top3 || []);
+        resLbModeEl.textContent = res.online ? '🌐 全服同步' : '📱 本機紀錄';
+        sfx.win();
+      } else {
+        resLbSubmitBtn.disabled = false;
+      }
+    });
+  });
+
   startRaceBtn.addEventListener('click', startRace);
   hudGarageBtn.addEventListener('click', openGarage);
   resGarageBtn.addEventListener('click', openGarage);
@@ -2235,7 +2667,7 @@
   var lastTouchEnd = 0;
   document.addEventListener('touchend', function (e) {
     var now = Date.now();
-    if (now - lastTouchEnd <= 320 && e.cancelable && !(e.target && e.target.closest && e.target.closest('button'))) {
+    if (now - lastTouchEnd <= 320 && e.cancelable && !(e.target && e.target.closest && e.target.closest('button, input'))) {
       e.preventDefault();
     }
     lastTouchEnd = now;

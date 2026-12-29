@@ -37,7 +37,7 @@
           </div>
         </div>
         <div class="hud-right">
-          <div class="hud-coins" aria-label="魚仔幣">🐟 <strong id="hudCoins">0</strong></div>
+          <div class="hud-coins" aria-label="即時分數">⭐ <strong id="hudScore">0</strong></div>
           <button type="button" class="hud-icon-btn" id="hudGarageBtn" title="返回車房" aria-label="返回車房">🏠</button>
           <button type="button" class="hud-icon-btn" id="hudSoundBtn" title="開關音效" aria-label="開關音效">🔊</button>
         </div>
@@ -112,6 +112,7 @@
             <p class="brand-sub">香港夜景 · 開篷車手背影實景視角</p>
           </div>
           <div class="garage-top-btns">
+            <button type="button" class="hud-icon-btn" id="garageLbBtn" title="查看全服前 3 名高分榜">🏆 前3名</button>
             <button type="button" class="hud-icon-btn" id="viewFlipBtn" title="切換睇車手背面或正面">🔄 睇背面</button>
             <button type="button" class="hud-icon-btn" id="garageSoundBtn" title="開關音效" aria-label="開關音效">🔊</button>
           </div>
@@ -142,6 +143,20 @@
         </div>
       </section>
 
+      <!-- Garage Top-3 Leaderboard Modal -->
+      <section class="result-overlay" id="lbOverlay" hidden aria-label="全服前 3 名高分榜">
+        <div class="result-card">
+          <div class="result-badge">🏆 全服高分排行榜</div>
+          <h2 class="result-title">維港夜飆 Top 3</h2>
+          <p class="result-sub">踩地下加速帶 (+250) · 飛天跳台轉一圈 (+600) · 衝線冠軍 (+3000)</p>
+          <div class="lb-section">
+            <div class="lb-heading"><span>🔥 目前前 3 名車神</span><span id="garageLbMode">雲端同步</span></div>
+            <div id="garageLbBox"></div>
+          </div>
+          <button type="button" class="start-race-btn" id="lbCloseBtn">返回車房</button>
+        </div>
+      </section>
+
       <!-- Finish / Results Modal -->
       <section class="result-overlay" id="resultOverlay" hidden aria-label="比賽成績">
         <div class="result-card">
@@ -150,18 +165,30 @@
           <p class="result-sub" id="resultSub">勇者奶黃包 · 紅的開篷戰車</p>
           <div class="result-grid">
             <div class="res-box">
-              <span>總時間</span>
+              <span>總分數</span>
+              <strong id="resScore">0</strong>
+            </div>
+            <div class="res-box">
+              <span>完賽時間</span>
               <strong id="resTime">00:00.0</strong>
             </div>
             <div class="res-box">
-              <span>最佳紀錄</span>
-              <strong id="resBest">00:00.0</strong>
-            </div>
-            <div class="res-box">
-              <span>收集魚仔</span>
-              <strong id="resCoins">🐟 0</strong>
+              <span>加速／飛天</span>
+              <strong id="resStunts">⚡0 🌀0</strong>
             </div>
           </div>
+
+          <form class="lb-submit-form" id="resLbForm" hidden>
+            <input type="text" class="lb-input" id="resLbName" maxlength="12" placeholder="輸入車手大名登上前 3 名！" autocomplete="off">
+            <button type="submit" class="lb-submit-btn" id="resLbSubmitBtn">🏆 登榜</button>
+          </form>
+          <p class="lb-submit-status" id="resLbStatus" hidden></p>
+
+          <div class="lb-section">
+            <div class="lb-heading"><span>🏆 全服前 3 名高分榜</span><span id="resLbMode">Top 3</span></div>
+            <div id="resLbBox"></div>
+          </div>
+
           <div class="result-actions">
             <button type="button" class="secondary-btn" id="resGarageBtn">🔧 換車／換角色</button>
             <button type="button" class="start-race-btn" id="resRetryBtn">🔁 再飆一鋪！</button>
@@ -171,6 +198,7 @@
     </main>
   </div>
 
+  <script src="../shared/leaderboard.js" defer></script>
   <script src="game.js" defer></script>
 </body>
 </html>
