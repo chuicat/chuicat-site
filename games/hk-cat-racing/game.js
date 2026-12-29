@@ -1,0 +1,2110 @@
+/* ==========================================================================
+   🏎️ ChuiCat 維港夜飆 3D — Hong Kong Night 3D Open-Top Cat Racing Game
+   Pure HTML5 Canvas 3D Projection + Web Audio API · Zero Dependencies
+   ========================================================================== */
+(function () {
+  'use strict';
+
+  var RECORDS_KEY = 'chuicat_hk_racing_records_v1';
+  var VIEW_W = 780;
+  var VIEW_H = 1200;
+
+  /* ------------------------------------------------------------------------
+     MODULAR DRIVER REGISTRY
+     To add new cat characters later, simply append a new object to DRIVERS!
+     ------------------------------------------------------------------------ */
+  var DRIVERS = [
+    {
+      id: 'naihuangbao',
+      name: '勇者奶黃包',
+      emoji: '🤍',
+      tag: '主角',
+      desc: '純白貓劍士 · 紅披風隨風飄揚',
+      fur: '#ffffff',
+      furShade: '#e5ebf2',
+      outline: '#3a322d',
+      earBack: '#ffffff',
+      earInner: '#f7b5c4',
+      eyeColor: '#7ac142',
+      jacket: '#2563eb',
+      jacketTrim: '#facc15',
+      accessory: 'cape', // crimson hero cape
+      accColor: '#dc2626',
+      accAccent: '#fde047',
+      tailColor: '#ffffff',
+      bonusSpeed: 1.0,
+      bonusAccel: 1.08,
+      bonusHandle: 1.02,
+      bonusNitro: 1.04
+    },
+    {
+      id: 'chuicat',
+      name: '隨貓隨影',
+      emoji: '💛',
+      tag: '招牌',
+      desc: '招牌黃貓 · 黑耳背＋紅頭帶飄移王',
+      fur: '#f7cf54',
+      furShade: '#dfa932',
+      outline: '#2b2114',
+      earBack: '#171514', // Unmistakable jet-black ear backs!
+      earInner: '#262321',
+      eyeColor: '#161413',
+      jacket: '#1e293b',
+      jacketTrim: '#ef4444',
+      accessory: 'headband', // red martial headband with twin tails
+      accColor: '#e63946',
+      accAccent: '#fde047',
+      tailColor: '#f7cf54',
+      curlyTail: true,
+      thickBrows: true,
+      bonusSpeed: 1.02,
+      bonusAccel: 1.03,
+      bonusHandle: 1.12,
+      bonusNitro: 1.02
+    },
+    {
+      id: 'momo',
+      name: '賓士貓墨墨',
+      emoji: '🖤',
+      tag: '極速',
+      desc: '黑白紳士貓 · 午夜極速專家',
+      fur: '#222630',
+      furShade: '#11141c',
+      outline: '#090b10',
+      earBack: '#1e222b',
+      earInner: '#e79faa',
+      eyeColor: '#34d399',
+      jacket: '#334155',
+      jacketTrim: '#38bdf8',
+      accessory: 'scarf',
+      accColor: '#0ea5e9',
+      accAccent: '#e0f2fe',
+      tailColor: '#222630',
+      tuxedo: true,
+      bonusSpeed: 1.09,
+      bonusAccel: 0.99,
+      bonusHandle: 1.02,
+      bonusNitro: 1.0
+    },
+    {
+      id: 'huahua',
+      name: '三花貓花花',
+      emoji: '🧡',
+      tag: '氮氣',
+      desc: '招財三花貓 · 氮氣充能最快',
+      fur: '#fff7eb',
+      furShade: '#e8d9c5',
+      outline: '#4a3525',
+      earBack: '#e58840',
+      earBackRight: '#3f2e22',
+      earInner: '#f6b3be',
+      eyeColor: '#d97706',
+      jacket: '#db2777',
+      jacketTrim: '#fde047',
+      accessory: 'ribbon',
+      accColor: '#f43f5e',
+      accAccent: '#fde047',
+      tailColor: '#3f2e22',
+      calico: true,
+      bonusSpeed: 1.01,
+      bonusAccel: 1.04,
+      bonusHandle: 1.04,
+      bonusNitro: 1.15
+    }
+    /* ADD NEW DRIVERS HERE — append another character object anytime! */
+  ];
+
+  /* ------------------------------------------------------------------------
+     MODULAR OPEN-TOP CAR REGISTRY (All Open-Cockpit to Show Driver Head & Back)
+     ------------------------------------------------------------------------ */
+  var CARS = [
+    {
+      id: 'hk_taxi',
+      name: '紅的開篷戰車',
+      emoji: '🚕',
+      tag: '香港經典',
+      desc: '經典紅銀的士改裝開篷版',
+      bodyColor: '#dc2626',
+      bodyDark: '#991b1b',
+      trimColor: '#e2e8f0',
+      accentColor: '#fde047',
+      plate: 'HK 888',
+      style: 'taxi',
+      statSpeed: 84,
+      statAccel: 86,
+      statHandle: 88,
+      maxSpeed: 11800,
+      accel: 4600,
+      handling: 2.35
+    },
+    {
+      id: 'neon_gt',
+      name: '旺角霓虹超跑',
+      emoji: '🏎️',
+      tag: '最高極速',
+      desc: '低趴開篷超跑＋闊尾翼',
+      bodyColor: '#0284c7',
+      bodyDark: '#0c4a6e',
+      trimColor: '#0f172a',
+      accentColor: '#22d3ee',
+      plate: 'MK 999',
+      style: 'gt',
+      statSpeed: 96,
+      statAccel: 84,
+      statHandle: 82,
+      maxSpeed: 12700,
+      accel: 4550,
+      handling: 2.2
+    },
+    {
+      id: 'red_van',
+      name: '紅Van 暴走開篷',
+      emoji: '🚐',
+      tag: '旺角神車',
+      desc: '米白紅間開篷小巴飄移王',
+      bodyColor: '#fef3c7',
+      bodyDark: '#d97706',
+      trimColor: '#dc2626',
+      accentColor: '#ef4444',
+      plate: 'MK→HK',
+      style: 'van',
+      statSpeed: 82,
+      statAccel: 94,
+      statHandle: 90,
+      maxSpeed: 11650,
+      accel: 5150,
+      handling: 2.45
+    },
+    {
+      id: 'cat_kart',
+      name: '喵喵方程式',
+      emoji: '⚡',
+      tag: '全景車手',
+      desc: '開放式賽車清楚睇晒成個背影',
+      bodyColor: '#f59e0b',
+      bodyDark: '#b45309',
+      trimColor: '#ffffff',
+      accentColor: '#38bdf8',
+      plate: 'CAT 01',
+      style: 'kart',
+      statSpeed: 88,
+      statAccel: 92,
+      statHandle: 96,
+      maxSpeed: 12100,
+      accel: 5000,
+      handling: 2.65
+    }
+  ];
+
+  /* ------------------------------------------------------------------------
+     3 HONG KONG NIGHT TRACKS
+     ------------------------------------------------------------------------ */
+  var TRACKS = [
+    {
+      id: 'harbour',
+      name: '維港海傍夜道',
+      emoji: '🌃',
+      tag: '海景高速',
+      desc: '中銀 IFC 維港倒影 · 暢快大彎',
+      skyTop: '#050a18',
+      skyMid: '#0d1d3a',
+      skyHorizon: '#1d3257',
+      roadGlow: 'rgba(34, 211, 238, 0.14)',
+      neonDensity: 1.0,
+      trafficCount: 16,
+      laps: 3,
+      layout: [
+        { len: 55, curve: 0, hill: 0 },
+        { len: 65, curve: 2.4, hill: 14 },
+        { len: 45, curve: 0, hill: -12 },
+        { len: 70, curve: -2.8, hill: 18 },
+        { len: 50, curve: 1.8, hill: -16 },
+        { len: 60, curve: -2.1, hill: 8 },
+        { len: 55, curve: 2.6, hill: -10 },
+        { len: 50, curve: 0, hill: 0 }
+      ]
+    },
+    {
+      id: 'mongkok',
+      name: '旺角霓虹彌敦道',
+      emoji: '🏮',
+      tag: '霓虹街戰',
+      desc: '密集香港招牌 · 紅的小巴穿梭',
+      skyTop: '#090612',
+      skyMid: '#1c1028',
+      skyHorizon: '#3a1a2d',
+      roadGlow: 'rgba(230, 57, 70, 0.18)',
+      neonDensity: 1.65,
+      trafficCount: 22,
+      laps: 3,
+      layout: [
+        { len: 45, curve: 0, hill: 0 },
+        { len: 55, curve: 3.3, hill: 6 },
+        { len: 45, curve: -3.5, hill: -6 },
+        { len: 55, curve: 3.0, hill: 8 },
+        { len: 40, curve: 0, hill: 0 },
+        { len: 60, curve: -3.4, hill: -8 },
+        { len: 55, curve: 3.1, hill: 6 },
+        { len: 45, curve: -2.2, hill: 0 }
+      ]
+    },
+    {
+      id: 'peak',
+      name: '太平山夜飆',
+      emoji: '⛰️',
+      tag: '山道起伏',
+      desc: '超刺激 3D 大上落斜俯瞰香港',
+      skyTop: '#040914',
+      skyMid: '#0b1830',
+      skyHorizon: '#232f4d',
+      roadGlow: 'rgba(245, 158, 11, 0.15)',
+      neonDensity: 0.85,
+      trafficCount: 15,
+      laps: 3,
+      layout: [
+        { len: 45, curve: 0, hill: 22 },
+        { len: 60, curve: -3.2, hill: 36 },
+        { len: 50, curve: 2.8, hill: -44 },
+        { len: 55, curve: -2.6, hill: 34 },
+        { len: 55, curve: 3.4, hill: -38 },
+        { len: 50, curve: -2.9, hill: 26 },
+        { len: 55, curve: 2.2, hill: -28 },
+        { len: 45, curve: 0, hill: 0 }
+      ]
+    }
+  ];
+
+  var HK_NEON_TEXTS = [
+    { text: '隨貓隨影', color: '#fde047', bg: '#261408' },
+    { text: '旺角夜市', color: '#fb7185', bg: '#290912' },
+    { text: '尖沙咀', color: '#22d3ee', bg: '#07222b' },
+    { text: '茶餐廳', color: '#4ade80', bg: '#082414' },
+    { text: '奶黃包車房', color: '#fbbf24', bg: '#241606' },
+    { text: '大排檔', color: '#f97316', bg: '#2b1205' },
+    { text: '香港夜飆', color: '#38bdf8', bg: '#071b2d' },
+    { text: '的士站', color: '#f87171', bg: '#2a0909' },
+    { text: '維港海傍', color: '#67e8f9', bg: '#061f29' }
+  ];
+
+  var GANTRY_SIGNS = [
+    '↑ 中環 CENTRAL   尖沙咀 TST ↗',
+    '↑ 旺角 MONG KOK   紅磡隧道 ↗',
+    '↑ 維港快線 HARBOUR   太平山 ↗'
+  ];
+
+  /* ------------------------------------------------------------------------
+     DOM Elements & Retina Canvas Setup
+     ------------------------------------------------------------------------ */
+  var canvas = document.getElementById('raceCanvas');
+  var ctx = canvas.getContext('2d');
+
+  var raceHudEl = document.getElementById('raceHud');
+  var hudRankEl = document.getElementById('hudRank');
+  var hudLapEl = document.getElementById('hudLap');
+  var hudTimeEl = document.getElementById('hudTime');
+  var hudCoinsEl = document.getElementById('hudCoins');
+  var hudGarageBtn = document.getElementById('hudGarageBtn');
+  var hudSoundBtn = document.getElementById('hudSoundBtn');
+
+  var speedClusterEl = document.getElementById('speedCluster');
+  var nitroFillEl = document.getElementById('nitroFill');
+  var hudSpeedEl = document.getElementById('hudSpeed');
+  var centerCalloutEl = document.getElementById('centerCallout');
+  var touchControlsEl = document.getElementById('touchControls');
+  var btnLeft = document.getElementById('btnLeft');
+  var btnRight = document.getElementById('btnRight');
+  var btnBrake = document.getElementById('btnBrake');
+  var btnNitro = document.getElementById('btnNitro');
+
+  var garageOverlayEl = document.getElementById('garageOverlay');
+  var viewFlipBtn = document.getElementById('viewFlipBtn');
+  var garageSoundBtn = document.getElementById('garageSoundBtn');
+  var previewTagEl = document.getElementById('previewTag');
+  var pickerTabs = document.querySelectorAll('.picker-tab');
+  var pickerStripEl = document.getElementById('pickerStrip');
+  var miniStatsEl = document.getElementById('miniStats');
+  var startRaceBtn = document.getElementById('startRaceBtn');
+
+  var resultOverlayEl = document.getElementById('resultOverlay');
+  var resultBadgeEl = document.getElementById('resultBadge');
+  var resultTitleEl = document.getElementById('resultTitle');
+  var resultSubEl = document.getElementById('resultSub');
+  var resTimeEl = document.getElementById('resTime');
+  var resBestEl = document.getElementById('resBest');
+  var resCoinsEl = document.getElementById('resCoins');
+  var resGarageBtn = document.getElementById('resGarageBtn');
+  var resRetryBtn = document.getElementById('resRetryBtn');
+
+  function setupRetinaCanvas() {
+    var dpr = Math.min(window.devicePixelRatio || 1, 2.25);
+    canvas.width = Math.round(VIEW_W * dpr);
+    canvas.height = Math.round(VIEW_H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+  }
+  setupRetinaCanvas();
+  window.addEventListener('resize', setupRetinaCanvas);
+
+  /* ------------------------------------------------------------------------
+     Web Audio API Engine Synth & Arcade SFX
+     ------------------------------------------------------------------------ */
+  var audioCtx = null;
+  var muted = false;
+  var engineOsc = null;
+  var engineGain = null;
+
+  function unlockAudio() {
+    if (muted) return null;
+    try {
+      if (!audioCtx) {
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(function () {});
+      }
+    } catch (_) { return null; }
+    return audioCtx;
+  }
+
+  function startEngineHum() {
+    var ac = unlockAudio();
+    if (!ac || engineOsc) return;
+    try {
+      engineOsc = ac.createOscillator();
+      var filt = ac.createBiquadFilter();
+      engineGain = ac.createGain();
+      engineOsc.type = 'sawtooth';
+      engineOsc.frequency.value = 65;
+      filt.type = 'lowpass';
+      filt.frequency.value = 260;
+      engineGain.gain.value = 0.0001;
+      engineOsc.connect(filt);
+      filt.connect(engineGain);
+      engineGain.connect(ac.destination);
+      engineOsc.start();
+    } catch (_) {}
+  }
+
+  function updateEngineHum(speedRatio, isBoosting, active) {
+    if (!engineOsc || !engineGain || !audioCtx) return;
+    try {
+      var now = audioCtx.currentTime;
+      if (muted || !active) {
+        engineGain.gain.setTargetAtTime(0.0001, now, 0.08);
+        return;
+      }
+      var targetFreq = 58 + speedRatio * 145 + (isBoosting ? 42 : 0);
+      var targetVol = 0.018 + speedRatio * 0.025 + (isBoosting ? 0.015 : 0);
+      engineOsc.frequency.setTargetAtTime(targetFreq, now, 0.06);
+      engineGain.gain.setTargetAtTime(targetVol, now, 0.06);
+    } catch (_) {}
+  }
+
+  function tone(freq, dur, type, vol, delay, endFreq) {
+    var ac = unlockAudio();
+    if (!ac) return;
+    try {
+      var t0 = ac.currentTime + (delay || 0);
+      var osc = ac.createOscillator();
+      var g = ac.createGain();
+      osc.type = type || 'triangle';
+      osc.frequency.setValueAtTime(freq, t0);
+      if (endFreq) osc.frequency.exponentialRampToValueAtTime(endFreq, t0 + dur);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.linearRampToValueAtTime(vol || 0.06, t0 + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + Math.max(0.03, dur));
+      osc.connect(g);
+      g.connect(ac.destination);
+      osc.start(t0);
+      osc.stop(t0 + Math.max(0.03, dur) + 0.02);
+    } catch (_) {}
+  }
+
+  var sfx = {
+    click: function () { tone(560, 0.05, 'triangle', 0.05, 0, 720); },
+    beep: function (go) { tone(go ? 988 : 494, go ? 0.28 : 0.14, 'square', 0.06, 0, go ? 1175 : 494); },
+    coin: function () { tone(880, 0.07, 'sine', 0.06, 0, 1320); tone(1320, 0.09, 'sine', 0.05, 0.05, 1760); },
+    nitro: function () { tone(240, 0.28, 'sawtooth', 0.075, 0, 820); },
+    bump: function () { tone(140, 0.16, 'sawtooth', 0.08, 0, 52); },
+    lap: function () { [587, 740, 880, 1175].forEach(function (f, i) { tone(f, 0.12, 'triangle', 0.065, i * 0.06); }); },
+    win: function () { [523, 659, 784, 1046, 1318].forEach(function (f, i) { tone(f, 0.18, 'triangle', 0.07, i * 0.08); }); }
+  };
+
+  /* ------------------------------------------------------------------------
+     Selection, Records & Race State
+     ------------------------------------------------------------------------ */
+  function loadRecords() {
+    try { return JSON.parse(localStorage.getItem(RECORDS_KEY) || '{}') || {}; } catch (_) { return {}; }
+  }
+  function saveRecords(r) {
+    try { localStorage.setItem(RECORDS_KEY, JSON.stringify(r)); } catch (_) {}
+  }
+
+  var records = loadRecords();
+  var mode = 'garage'; // 'garage' | 'countdown' | 'race' | 'finish'
+  var garageTab = 'driver'; // 'driver' | 'car' | 'track'
+  var garageViewBack = true; // true = rear chase view (head & back), false = front face inspection!
+  var selectedDriverId = 'naihuangbao';
+  var selectedCarId = 'hk_taxi';
+  var selectedTrackId = 'harbour';
+
+  function getDriver(id) {
+    for (var i = 0; i < DRIVERS.length; i++) if (DRIVERS[i].id === id) return DRIVERS[i];
+    return DRIVERS[0];
+  }
+  function getCar(id) {
+    for (var i = 0; i < CARS.length; i++) if (CARS[i].id === id) return CARS[i];
+    return CARS[0];
+  }
+  function getTrack(id) {
+    for (var i = 0; i < TRACKS.length; i++) if (TRACKS[i].id === id) return TRACKS[i];
+    return TRACKS[0];
+  }
+
+  // 3D Road Constants
+  var SEG_LEN = 200;
+  var ROAD_W = 2150;
+  var CAM_H = 1120;
+  var CAM_D = 0.84;
+  var DRAW_DIST = 140;
+
+  var segments = [];
+  var trackLen = 1;
+  var rivals = [];
+  var traffic = [];
+  var pickups = [];
+  var sparks = [];
+
+  // Player Physics
+  var p = {
+    z: 0,
+    totalZ: 0,
+    x: 0,
+    speed: 0,
+    steer: 0,
+    nitro: 55,
+    boosting: false,
+    lap: 1,
+    raceTime: 0,
+    coins: 0,
+    skyOffset: 0,
+    bumpShake: 0,
+    calloutTimer: 0,
+    countdown: 0,
+    lastCountdownInt: 4,
+    finishRank: 1
+  };
+
+  var input = {
+    left: false,
+    right: false,
+    brake: false,
+    nitro: false,
+    dragActive: false,
+    dragX: 0
+  };
+
+  var animTime = 0;
+  var lastTs = performance.now();
+
+  /* ------------------------------------------------------------------------
+     3D Track Builder (Curves, Hills, HK Neon Signs, Gantries, Streetlamps)
+     ------------------------------------------------------------------------ */
+  function buildTrack(track) {
+    segments = [];
+    var idx = 0;
+    var curY = 0;
+    var layout = track.layout;
+    for (var s = 0; s < layout.length; s++) {
+      var sec = layout[s];
+      var enter = Math.floor(sec.len * 0.25);
+      var hold = Math.floor(sec.len * 0.5);
+      var leave = sec.len - enter - hold;
+      for (var i = 0; i < sec.len; i++) {
+        var frac = i < enter ? (i / Math.max(1, enter)) : (i < enter + hold ? 1 : 1 - ((i - enter - hold) / Math.max(1, leave)));
+        var ease = 0.5 - Math.cos(Math.max(0, Math.min(1, frac)) * Math.PI) / 2;
+        var curve = sec.curve * ease;
+        var dy = sec.hill * Math.sin((i / sec.len) * Math.PI);
+        var y1 = curY;
+        curY += dy * 14;
+        var y2 = curY;
+
+        var props = [];
+        // Streetlamps every 9 segments
+        if (idx % 9 === 0) {
+          props.push({ type: 'lamp', side: -1.16 });
+          props.push({ type: 'lamp', side: 1.16 });
+        }
+        // Skyscrapers & Hong Kong neon signs
+        var neonStep = Math.max(4, Math.round(7 / track.neonDensity));
+        if (idx % neonStep === 2) {
+          var signL = HK_NEON_TEXTS[(idx * 3) % HK_NEON_TEXTS.length];
+          props.push({ type: 'building', side: -1.78, h: 1.4 + ((idx * 17) % 10) * 0.14, sign: signL });
+        }
+        if (idx % neonStep === Math.floor(neonStep / 2)) {
+          var signR = HK_NEON_TEXTS[(idx * 5 + 2) % HK_NEON_TEXTS.length];
+          props.push({ type: 'building', side: 1.78, h: 1.35 + ((idx * 13) % 10) * 0.15, sign: signR });
+        }
+        // HK Expressway overhead green gantry every 56 segments
+        if (idx > 12 && idx % 56 === 0) {
+          props.push({ type: 'gantry', side: 0, text: GANTRY_SIGNS[(idx / 56 | 0) % GANTRY_SIGNS.length] });
+        }
+
+        segments.push({
+          index: idx,
+          z1: idx * SEG_LEN,
+          z2: (idx + 1) * SEG_LEN,
+          y1: y1,
+          y2: y2,
+          curve: curve,
+          props: props,
+          p1: {},
+          p2: {},
+          clip: VIEW_H
+        });
+        idx++;
+      }
+    }
+    // Smoothly close elevation loop back to y=0 over last 24 segments
+    var closeN = Math.min(24, segments.length);
+    var endY = segments[segments.length - 1].y2;
+    for (var k = 0; k < closeN; k++) {
+      var seg = segments[segments.length - closeN + k];
+      var t0 = k / closeN;
+      var t1 = (k + 1) / closeN;
+      seg.y1 -= endY * t0;
+      seg.y2 -= endY * t1;
+    }
+    trackLen = segments.length * SEG_LEN;
+  }
+
+  function spawnEntities(track) {
+    rivals = [];
+    traffic = [];
+    pickups = [];
+    sparks = [];
+
+    // 5 AI Rival Cat Racers (different drivers & cars!)
+    var otherDrivers = DRIVERS.filter(function (d) { return d.id !== selectedDriverId; });
+    for (var r = 0; r < 5; r++) {
+      var drv = otherDrivers[r % otherDrivers.length] || DRIVERS[r % DRIVERS.length];
+      var car = CARS[(r + 1) % CARS.length];
+      rivals.push({
+        driver: drv,
+        car: car,
+        z: (r + 1) * 950,
+        totalZ: (r + 1) * 950,
+        x: (r % 2 === 0 ? -0.45 : 0.45),
+        targetX: (r % 2 === 0 ? -0.42 : 0.42),
+        speed: 9400 + r * 430,
+        baseSpeed: 9800 + r * 420,
+        steer: 0,
+        laneTimer: 1.5 + Math.random() * 2.5
+      });
+    }
+
+    // HK Night Traffic (Red Taxi, Green Minibus, Double-Decker Bus)
+    var tKinds = ['hk_taxi', 'minibus', 'bus'];
+    for (var t = 0; t < track.trafficCount; t++) {
+      traffic.push({
+        kind: tKinds[t % tKinds.length],
+        z: Math.floor(((t + 0.5) / track.trafficCount) * trackLen),
+        x: [-0.62, 0, 0.62][t % 3],
+        speed: 3600 + (t % 3) * 950
+      });
+    }
+
+    // Gold Fish Coins & Nitro Orbs scattered cleanly along racing lines
+    var count = 34;
+    for (var i = 0; i < count; i++) {
+      var isNitro = i % 5 === 2;
+      pickups.push({
+        kind: isNitro ? 'nitro' : 'coin',
+        z: Math.floor(((i + 0.6) / count) * trackLen),
+        x: [-0.55, 0, 0.55][(i * 2) % 3],
+        cooldown: 0
+      });
+    }
+  }
+
+  function formatRaceTime(sec) {
+    var totalTenth = Math.max(0, Math.floor(sec * 10));
+    var tenths = totalTenth % 10;
+    var totalSec = Math.floor(totalTenth / 10);
+    var mins = Math.floor(totalSec / 60);
+    var secs = totalSec % 60;
+    return (mins < 10 ? '0' : '') + mins + ':' + (secs < 10 ? '0' : '') + secs + '.' + tenths;
+  }
+
+  /* ------------------------------------------------------------------------
+     Drawing Helpers & Hong Kong Victoria Harbour Night Skyline
+     ------------------------------------------------------------------------ */
+  function roundRect(c, x, y, w, h, r) {
+    var rad = Math.min(r, w / 2, h / 2);
+    c.beginPath();
+    c.moveTo(x + rad, y);
+    c.arcTo(x + w, y, x + w, y + h, rad);
+    c.arcTo(x + w, y + h, x, y + h, rad);
+    c.arcTo(x, y + h, x, y, rad);
+    c.arcTo(x, y, x + w, y, rad);
+    c.closePath();
+  }
+
+  function drawHongKongSkyline(track, horizonY, parallaxOffset) {
+    var sg = ctx.createLinearGradient(0, 0, 0, horizonY);
+    sg.addColorStop(0, track.skyTop);
+    sg.addColorStop(0.58, track.skyMid);
+    sg.addColorStop(1, track.skyHorizon);
+    ctx.fillStyle = sg;
+    ctx.fillRect(0, 0, VIEW_W, horizonY + 12);
+
+    // Twinkling stars
+    ctx.fillStyle = 'rgba(255, 250, 230, 0.72)';
+    for (var st = 0; st < 28; st++) {
+      var sx = ((st * 137 + parallaxOffset * 0.08) % VIEW_W + VIEW_W) % VIEW_W;
+      var sy = 24 + (st * 67) % Math.max(80, horizonY - 190);
+      var sr = 1.2 + Math.sin(animTime * 2.4 + st) * 0.7;
+      ctx.beginPath(); ctx.arc(sx, sy, Math.max(0.5, sr), 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Glowing Crescent Moon over Victoria Peak
+    var moonX = ((620 + parallaxOffset * 0.05) % VIEW_W + VIEW_W) % VIEW_W;
+    ctx.save();
+    var mg = ctx.createRadialGradient(moonX, 118, 10, moonX, 118, 66);
+    mg.addColorStop(0, 'rgba(254, 240, 138, 0.42)');
+    mg.addColorStop(1, 'rgba(254, 240, 138, 0)');
+    ctx.fillStyle = mg;
+    ctx.beginPath(); ctx.arc(moonX, 118, 66, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fef3c7';
+    ctx.beginPath(); ctx.arc(moonX, 118, 24, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = track.skyTop;
+    ctx.beginPath(); ctx.arc(moonX + 10, 112, 21, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+
+    // Distant Victoria Peak / Lion Rock Mountain Silhouette
+    var pOff = ((parallaxOffset * 0.35) % VIEW_W + VIEW_W) % VIEW_W;
+    ctx.fillStyle = '#091224';
+    ctx.beginPath();
+    ctx.moveTo(0, horizonY);
+    for (var mx = -VIEW_W; mx <= VIEW_W * 2; mx += 130) {
+      var px = mx - pOff;
+      var peakH = 85 + Math.sin(mx * 0.008) * 44 + Math.cos(mx * 0.017) * 28;
+      ctx.lineTo(px, horizonY - peakH);
+    }
+    ctx.lineTo(VIEW_W, horizonY);
+    ctx.closePath();
+    ctx.fill();
+
+    // Iconic Hong Kong Victoria Harbour Skyscrapers (Repeating panoramic strip)
+    var bOff = ((parallaxOffset * 0.7) % 900 + 900) % 900;
+    for (var rep = -1; rep <= 1; rep++) {
+      var baseX = rep * 900 - bOff;
+
+      // 1. Two IFC (Tall tapering glass skyscraper with lit vertical fins)
+      drawSkyscraper(baseX + 80, horizonY, 74, 246, '#0f213d', '#38bdf8', 'ifc');
+
+      // 2. Mid-Levels Apartment Towers
+      drawSkyscraper(baseX + 170, horizonY, 54, 152, '#132038', '#fcd34d', 'grid');
+      drawSkyscraper(baseX + 236, horizonY, 48, 178, '#101d34', '#f472b6', 'grid');
+
+      // 3. BANK OF CHINA TOWER (Iconic glowing white triangular X-trusses!)
+      drawBankOfChina(baseX + 318, horizonY, 78, 265);
+
+      // 4. Hong Kong Observation Wheel (Glowing Cyan Ferris Wheel on harbourfront!)
+      var wx = baseX + 455, wy = horizonY - 62;
+      ctx.save();
+      ctx.strokeStyle = 'rgba(34, 211, 238, 0.78)';
+      ctx.lineWidth = 3.5;
+      ctx.beginPath(); ctx.arc(wx, wy, 42, 0, Math.PI * 2); ctx.stroke();
+      ctx.lineWidth = 1.6;
+      for (var sp = 0; sp < 8; sp++) {
+        var ang = animTime * 0.35 + (Math.PI * 2 * sp) / 8;
+        ctx.beginPath(); ctx.moveTo(wx, wy); ctx.lineTo(wx + Math.cos(ang) * 42, wy + Math.sin(ang) * 42); ctx.stroke();
+      }
+      ctx.restore();
+
+      // 5. Central Plaza & Kowloon Towers
+      drawSkyscraper(baseX + 528, horizonY, 64, 220, '#13233f', '#fbbf24', 'spire');
+      drawSkyscraper(baseX + 610, horizonY, 58, 165, '#111d36', '#fb7185', 'grid');
+      drawSkyscraper(baseX + 684, horizonY, 72, 198, '#0f1c34', '#38bdf8', 'grid');
+      drawSkyscraper(baseX + 776, horizonY, 66, 146, '#15223c', '#f59e0b', 'grid');
+    }
+
+    // Victoria Harbour Water Strip with Shimmering Neon Reflections!
+    var waterH = 38;
+    var wg = ctx.createLinearGradient(0, horizonY - waterH, 0, horizonY);
+    wg.addColorStop(0, '#09172e');
+    wg.addColorStop(1, '#050c1b');
+    ctx.fillStyle = wg;
+    ctx.fillRect(0, horizonY - waterH, VIEW_W, waterH + 2);
+
+    var refColors = ['#22d3ee', '#fbbf24', '#fb7185', '#f8fafc', '#38bdf8'];
+    for (var rf = 0; rf < 26; rf++) {
+      var rx = ((rf * 47 - bOff * 0.85) % VIEW_W + VIEW_W) % VIEW_W;
+      var rw = 12 + (rf % 4) * 8 + Math.sin(animTime * 4 + rf) * 4;
+      var ry = horizonY - waterH + 6 + (rf % 4) * 8;
+      ctx.fillStyle = refColors[rf % refColors.length];
+      ctx.globalAlpha = 0.24 + Math.sin(animTime * 3.5 + rf) * 0.1;
+      ctx.fillRect(rx, ry, rw, 3);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function drawSkyscraper(x, baseY, w, h, bodyCol, glowCol, style) {
+    if (x + w < -20 || x > VIEW_W + 20) return;
+    var topY = baseY - h;
+    ctx.fillStyle = bodyCol;
+    ctx.fillRect(x, topY, w, h);
+
+    if (style === 'ifc') {
+      // Iconic crown fins
+      ctx.fillStyle = '#183259';
+      ctx.fillRect(x + 8, topY - 18, w - 16, 18);
+      ctx.strokeStyle = glowCol;
+      ctx.lineWidth = 2;
+      ctx.globalAlpha = 0.65;
+      for (var fx = x + 10; fx < x + w - 6; fx += 14) {
+        ctx.beginPath(); ctx.moveTo(fx, topY - 12); ctx.lineTo(fx, baseY - 38); ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+    } else if (style === 'spire') {
+      ctx.fillStyle = '#1e365c';
+      ctx.beginPath(); ctx.moveTo(x + 12, topY); ctx.lineTo(x + w / 2, topY - 34); ctx.lineTo(x + w - 12, topY); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = glowCol; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.moveTo(x + w / 2, topY - 34); ctx.lineTo(x + w / 2, topY - 56); ctx.stroke();
+    }
+
+    // Lit Office Windows
+    ctx.fillStyle = glowCol;
+    ctx.globalAlpha = 0.42;
+    for (var wy = topY + 12; wy < baseY - 42; wy += 14) {
+      for (var wx = x + 7; wx < x + w - 10; wx += 11) {
+        if (((wx + wy) % 7) !== 0) ctx.fillRect(wx, wy, 6, 6);
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function drawBankOfChina(x, baseY, w, h) {
+    if (x + w < -20 || x > VIEW_W + 20) return;
+    var topY = baseY - h;
+    ctx.save();
+    ctx.fillStyle = '#0d1b33';
+    ctx.fillRect(x, topY + 46, w, h - 46);
+    // Diagonal slanted upper prism
+    ctx.beginPath();
+    ctx.moveTo(x, topY + 46);
+    ctx.lineTo(x + w * 0.55, topY);
+    ctx.lineTo(x + w, topY + 46);
+    ctx.closePath();
+    ctx.fill();
+    // Twin roof antennas
+    ctx.strokeStyle = '#e0f2fe';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(x + w * 0.35, topY + 18); ctx.lineTo(x + w * 0.35, topY - 26);
+    ctx.moveTo(x + w * 0.65, topY + 18); ctx.lineTo(x + w * 0.65, topY - 30);
+    ctx.stroke();
+
+    // Signature glowing white geometric X-brace lines of Bank of China Tower!
+    ctx.strokeStyle = '#e0f7ff';
+    ctx.shadowColor = '#38bdf8';
+    ctx.shadowBlur = 10;
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(x, baseY - 38); ctx.lineTo(x, topY + 46); ctx.lineTo(x + w * 0.55, topY); ctx.lineTo(x + w, topY + 46); ctx.lineTo(x + w, baseY - 38);
+    // X-crosses
+    var segH = (h - 84) / 3;
+    for (var i = 0; i < 3; i++) {
+      var sy0 = topY + 46 + i * segH;
+      var sy1 = sy0 + segH;
+      ctx.moveTo(x, sy0); ctx.lineTo(x + w, sy1);
+      ctx.moveTo(x + w, sy0); ctx.lineTo(x, sy1);
+      ctx.moveTo(x, sy0); ctx.lineTo(x + w, sy0);
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  /* ------------------------------------------------------------------------
+     3D Projection & Road Renderer
+     ------------------------------------------------------------------------ */
+  function projectPoint(pt, camX, camY, camZ, worldX, worldY, worldZ) {
+    var dz = Math.max(10, worldZ - camZ);
+    var scale = CAM_D / dz;
+    pt.scale = scale;
+    pt.x = Math.round(VIEW_W / 2 + scale * (worldX - camX) * (VIEW_W / 2));
+    pt.y = Math.round(VIEW_H * 0.44 - scale * (worldY - camY) * (VIEW_H / 2));
+    pt.w = Math.round(scale * ROAD_W * (VIEW_W / 2));
+  }
+
+  function drawQuad(x1, y1, w1, x2, y2, w2, color) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(x1 - w1, y1);
+    ctx.lineTo(x2 - w2, y2);
+    ctx.lineTo(x2 + w2, y2);
+    ctx.lineTo(x1 + w1, y1);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  function drawRoadsideProp(prop, sx, sy, sw, scale) {
+    if (scale < 0.00004 || sy > VIEW_H + 140) return;
+    ctx.save();
+    if (prop.type === 'lamp') {
+      var lx = sx + prop.side * sw;
+      var lh = Math.max(12, scale * 195000);
+      var lw = Math.max(1.5, scale * 4600);
+      var armDir = prop.side < 0 ? 1 : -1;
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = lw;
+      ctx.beginPath();
+      ctx.moveTo(lx, sy);
+      ctx.lineTo(lx, sy - lh);
+      ctx.lineTo(lx + armDir * lh * 0.34, sy - lh);
+      ctx.stroke();
+      // Warm HK tungsten lamp halo
+      var bx = lx + armDir * lh * 0.34;
+      var by = sy - lh + 2;
+      var rad = Math.max(4, lh * 0.16);
+      var lg = ctx.createRadialGradient(bx, by, 1, bx, by, rad * 2.2);
+      lg.addColorStop(0, 'rgba(255, 232, 163, 0.95)');
+      lg.addColorStop(0.4, 'rgba(245, 158, 11, 0.35)');
+      lg.addColorStop(1, 'rgba(245, 158, 11, 0)');
+      ctx.fillStyle = lg;
+      ctx.beginPath(); ctx.arc(bx, by, rad * 2.2, 0, Math.PI * 2); ctx.fill();
+    } else if (prop.type === 'building') {
+      var bx0 = sx + prop.side * sw;
+      var bw = Math.max(14, scale * 145000);
+      var bh = Math.max(30, scale * 290000 * prop.h);
+      var leftX = prop.side < 0 ? bx0 - bw : bx0;
+      ctx.fillStyle = '#0d1527';
+      ctx.fillRect(leftX, sy - bh, bw, bh);
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.18)';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(leftX, sy - bh, bw, bh);
+
+      // Warm lit HK residential flat windows
+      if (bw > 22) {
+        ctx.fillStyle = 'rgba(253, 224, 71, 0.36)';
+        var cols = 3, rows = 5;
+        for (var r = 0; r < rows; r++) {
+          for (var c = 0; c < cols; c++) {
+            if ((r + c) % 2 === 0) {
+              ctx.fillRect(leftX + bw * (0.14 + c * 0.28), sy - bh * (0.86 - r * 0.15), bw * 0.16, bh * 0.06);
+            }
+          }
+        }
+      }
+
+      // Authentic Hong Kong Cantilevered Neon Sign jutting over the road!
+      if (prop.sign && bw > 18) {
+        var dir = prop.side < 0 ? 1 : -1;
+        var signW = Math.min(220, bw * 1.15);
+        var signH = Math.max(14, signW * 0.34);
+        var signY = sy - bh * 0.56;
+        var signX = prop.side < 0 ? (leftX + bw - 4) : (leftX - signW + 4);
+        // Steel brackets
+        ctx.strokeStyle = '#475569'; ctx.lineWidth = Math.max(1.5, bw * 0.04);
+        ctx.beginPath();
+        ctx.moveTo(prop.side < 0 ? leftX + bw : leftX, signY + 4);
+        ctx.lineTo(signX + (dir > 0 ? signW * 0.3 : signW * 0.7), signY + 4);
+        ctx.stroke();
+
+        ctx.fillStyle = prop.sign.bg;
+        ctx.strokeStyle = prop.sign.color;
+        ctx.shadowColor = prop.sign.color;
+        ctx.shadowBlur = Math.min(18, signH * 0.5);
+        ctx.lineWidth = Math.max(1.6, signH * 0.08);
+        roundRect(ctx, signX, signY, signW, signH, Math.max(3, signH * 0.18));
+        ctx.fill();
+        ctx.stroke();
+
+        if (signH >= 16) {
+          ctx.fillStyle = prop.sign.color;
+          ctx.font = '900 ' + Math.round(signH * 0.52) + 'px "PingFang HK", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(prop.sign.text, signX + signW / 2, signY + signH / 2 + 1);
+        }
+      }
+    } else if (prop.type === 'gantry') {
+      // Iconic Hong Kong Expressway Green Overhead Gantry!
+      var span = sw * 1.18;
+      var gh = Math.max(20, scale * 225000);
+      var postW = Math.max(2, scale * 7500);
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(sx - span - postW, sy - gh, postW, gh);
+      ctx.fillRect(sx + span, sy - gh, postW, gh);
+      var boardH = Math.max(12, gh * 0.25);
+      ctx.fillStyle = '#046c4e'; // Classic HK highway green
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = Math.max(1.5, boardH * 0.08);
+      roundRect(ctx, sx - span, sy - gh, span * 2, boardH, Math.max(3, boardH * 0.14));
+      ctx.fill(); ctx.stroke();
+      if (boardH >= 18) {
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '800 ' + Math.round(boardH * 0.48) + 'px "PingFang HK", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(prop.text, sx, sy - gh + boardH / 2 + 1);
+      }
+    }
+    ctx.restore();
+  }
+
+  /* ------------------------------------------------------------------------
+     THE STAR: Open-Top Car + Visible Cat Driver (HEAD & BACK!) Renderer
+     Works in BOTH Race Chase-Cam (back view) AND Garage (back OR front flip!)
+     ------------------------------------------------------------------------ */
+  function drawDriverInCockpit(driver, cx, cy, scale, steerLean, speedRatio, showFront) {
+    ctx.save();
+    ctx.translate(cx + steerLean * 14 * scale, cy);
+    ctx.rotate(steerLean * 0.16);
+    ctx.scale(scale, scale);
+
+    var wind = Math.sin(animTime * (9 + speedRatio * 20)) * (4 + speedRatio * 10);
+    var headBob = Math.sin(animTime * (6 + speedRatio * 10)) * 1.6;
+
+    // 1. Driver's Shoulders & Upper Back (Clearly visible above the open-top seat!)
+    ctx.fillStyle = driver.jacket;
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(-40, 26);
+    ctx.quadraticCurveTo(-44, -14, -22, -24);
+    ctx.lineTo(22, -24);
+    ctx.quadraticCurveTo(44, -14, 40, 26);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Racing stripe down the back of jacket
+    ctx.fillStyle = driver.jacketTrim;
+    ctx.fillRect(-7, -23, 14, 46);
+
+    // 2. Flowing Back Accessories (Cape / Scarf / Headband Tails / Curly Tail!)
+    if (!showFront) {
+      if (driver.curlyTail) {
+        // 隨貓隨影's iconic curly yellow tail peeking cheerfully over the seat!
+        var twag = Math.sin(animTime * 8) * 6;
+        ctx.strokeStyle = driver.tailColor;
+        ctx.lineWidth = 11;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(14, 4);
+        ctx.bezierCurveTo(46 + twag, 8, 56 + twag, -26, 36 + twag * 0.5, -24);
+        ctx.stroke();
+        ctx.strokeStyle = driver.outline;
+        ctx.lineWidth = 2.4;
+        ctx.stroke();
+      }
+
+      if (driver.accessory === 'cape') {
+        // 勇者奶黃包's billowing crimson hero cape!
+        ctx.fillStyle = driver.accColor;
+        ctx.strokeStyle = '#7f1d1d';
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.moveTo(-26, -20);
+        ctx.lineTo(26, -20);
+        ctx.quadraticCurveTo(44 + wind * 0.8, 6, 36 + wind, 34 + Math.abs(wind) * 0.25);
+        ctx.quadraticCurveTo(wind * 0.5, 24, -36 + wind * 0.7, 34 + Math.abs(wind) * 0.2);
+        ctx.quadraticCurveTo(-44 + wind * 0.5, 6, -26, -20);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        // Gold cape clasp & trim
+        ctx.strokeStyle = driver.accAccent;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(-31 + wind * 0.6, 26);
+        ctx.quadraticCurveTo(wind * 0.4, 19, 31 + wind * 0.85, 26);
+        ctx.stroke();
+      } else if (driver.accessory === 'scarf') {
+        ctx.fillStyle = driver.accColor;
+        roundRect(ctx, -28, -28, 56, 14, 7); ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(8, -18);
+        ctx.quadraticCurveTo(28 + wind, -6, 36 + wind * 1.4, 18);
+        ctx.lineTo(20 + wind * 1.1, 22);
+        ctx.quadraticCurveTo(14 + wind * 0.5, 2, 0, -14);
+        ctx.closePath(); ctx.fill();
+      } else if (driver.accessory === 'ribbon') {
+        ctx.fillStyle = driver.accColor;
+        roundRect(ctx, -24, -26, 48, 10, 5); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(0, -21); ctx.lineTo(-18 + wind * 0.5, 6); ctx.lineTo(-6 + wind * 0.4, 8); ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(0, -21); ctx.lineTo(18 + wind * 0.6, 6); ctx.lineTo(6 + wind * 0.5, 8); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = driver.accAccent;
+        ctx.beginPath(); ctx.arc(0, -20, 6, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+
+    // 3. Cat Head (Back view OR Front inspection view!)
+    var hy = -54 + headBob;
+    var earLCol = showFront ? driver.earBack : driver.earBack;
+    var earRCol = driver.earBackRight || driver.earBack;
+
+    // Ears
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = driver.outline;
+    ctx.fillStyle = earLCol;
+    ctx.beginPath();
+    ctx.moveTo(-34, hy - 8); ctx.lineTo(-30, hy - 44); ctx.lineTo(-6, hy - 26); ctx.closePath();
+    ctx.fill(); ctx.stroke();
+
+    ctx.fillStyle = earRCol;
+    ctx.beginPath();
+    ctx.moveTo(34, hy - 8); ctx.lineTo(30, hy - 44); ctx.lineTo(6, hy - 26); ctx.closePath();
+    ctx.fill(); ctx.stroke();
+
+    // Inner ears visible on front view (or glimpsed slightly when leaning sharply!)
+    if (showFront && driver.id !== 'chuicat') {
+      ctx.fillStyle = driver.earInner;
+      ctx.beginPath(); ctx.moveTo(-28, hy - 12); ctx.lineTo(-26, hy - 35); ctx.lineTo(-12, hy - 23); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(28, hy - 12); ctx.lineTo(26, hy - 35); ctx.lineTo(12, hy - 23); ctx.closePath(); ctx.fill();
+    }
+
+    // Round Fluffy Cat Head
+    var hg = ctx.createRadialGradient(-8, hy - 10, 6, 0, hy, 42);
+    hg.addColorStop(0, driver.fur);
+    hg.addColorStop(1, driver.furShade);
+    ctx.fillStyle = hg;
+    ctx.strokeStyle = driver.outline;
+    ctx.lineWidth = 3.2;
+    ctx.beginPath();
+    ctx.ellipse(0, hy, 39, 34, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Back-of-head markings (Calico patches / Tuxedo neck / Soft fur tufts!)
+    if (driver.calico) {
+      ctx.fillStyle = '#e58840';
+      ctx.beginPath(); ctx.arc(-18, hy - 12, 15, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#3f2e22';
+      ctx.beginPath(); ctx.arc(19, hy - 4, 13, 0, Math.PI * 2); ctx.fill();
+    } else if (driver.tuxedo && showFront) {
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.ellipse(0, hy + 14, 21, 14, 0, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // 隨貓隨影's Red Martial Headband wrapped cleanly around the head (with twin fluttering ribbons in back!)
+    if (driver.accessory === 'headband') {
+      ctx.fillStyle = driver.accColor;
+      roundRect(ctx, -38, hy - 18, 76, 11, 5); ctx.fill();
+      if (!showFront) {
+        // Knot + twin fluttering headband ribbons trailing in the wind!
+        ctx.fillStyle = '#b91c1c';
+        ctx.beginPath(); ctx.arc(0, hy - 12, 7.5, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = driver.accColor;
+        ctx.lineWidth = 7;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-2, hy - 11);
+        ctx.quadraticCurveTo(-18 + wind * 0.9, hy + 6, -28 + wind * 1.4, hy + 24);
+        ctx.moveTo(2, hy - 11);
+        ctx.quadraticCurveTo(18 + wind, hy + 6, 30 + wind * 1.5, hy + 22);
+        ctx.stroke();
+      }
+    }
+
+    // Subtle side whiskers visible even from behind!
+    ctx.strokeStyle = driver.id === 'chuicat' ? '#161413' : 'rgba(75, 58, 46, 0.72)';
+    ctx.lineWidth = driver.id === 'chuicat' ? 2.4 : 1.8;
+    for (var w = -1; w <= 1; w++) {
+      ctx.beginPath(); ctx.moveTo(-34, hy + 4 + w * 5); ctx.lineTo(-49, hy + 3 + w * 7); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(34, hy + 4 + w * 5); ctx.lineTo(49, hy + 3 + w * 7); ctx.stroke();
+    }
+
+    if (showFront) {
+      // Cute Front Face (When user clicks 🔄 正面 in Garage!)
+      if (driver.thickBrows) {
+        // 隨貓隨影's iconic thick bold straight black eyebrows!
+        ctx.strokeStyle = '#141211'; ctx.lineWidth = 6; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(-24, hy - 10); ctx.lineTo(-7, hy - 10); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(7, hy - 10); ctx.lineTo(24, hy - 10); ctx.stroke();
+        // Solid dot eyes
+        ctx.fillStyle = '#141211';
+        ctx.beginPath(); ctx.arc(-15, hy + 1, 4.5, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(15, hy + 1, 4.5, 0, Math.PI * 2); ctx.fill();
+      } else {
+        // Expressive glossy eyes with catchlights
+        ctx.fillStyle = driver.eyeColor;
+        ctx.beginPath(); ctx.ellipse(-14, hy + 1, 7, 7.5, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(14, hy + 1, 7, 7.5, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#111827';
+        ctx.beginPath(); ctx.ellipse(-14, hy + 1, 3.8, 5.2, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(14, hy + 1, 3.8, 5.2, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(-16.5, hy - 2, 2.2, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(11.5, hy - 2, 2.2, 0, Math.PI * 2); ctx.fill();
+      }
+      // Nose & :3 mouth
+      ctx.fillStyle = driver.id === 'chuicat' ? '#141211' : '#f197a9';
+      ctx.beginPath(); ctx.ellipse(0, hy + 9, 4, 3, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#291e17'; ctx.lineWidth = 2.4; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.arc(-4.5, hy + 14, 4.5, 0.1, Math.PI - 0.1); ctx.stroke();
+      ctx.beginPath(); ctx.arc(4.5, hy + 14, 4.5, 0.1, Math.PI - 0.1); ctx.stroke();
+    } else {
+      // Back-of-head soft fur highlight & cute steering glance!
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
+      ctx.beginPath(); ctx.ellipse(-10, hy - 14, 14, 7, -0.35, 0, Math.PI * 2); ctx.fill();
+
+      // When turning hard, catch a cute 3/4 peek of cheek/brow on the turn side!
+      if (Math.abs(steerLean) > 0.32) {
+        var side = steerLean > 0 ? 1 : -1;
+        if (driver.thickBrows) {
+          ctx.strokeStyle = '#141211'; ctx.lineWidth = 4.5;
+          ctx.beginPath(); ctx.moveTo(side * 24, hy - 6); ctx.lineTo(side * 34, hy - 6); ctx.stroke();
+        }
+        ctx.fillStyle = 'rgba(244, 114, 182, 0.45)';
+        ctx.beginPath(); ctx.ellipse(side * 30, hy + 8, 5, 3, 0, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+
+    ctx.restore();
+  }
+
+  function drawVehicleWithDriver(car, driver, cx, cy, scale, steer, speedRatio, boosting, showFront) {
+    ctx.save();
+    var bounce = Math.sin(animTime * (14 + speedRatio * 20)) * (1.2 + speedRatio * 2.2) * scale;
+    ctx.translate(cx, cy + bounce);
+    ctx.rotate(steer * 0.065);
+    ctx.scale(scale, scale);
+
+    // Wet neon ground underglow & shadow
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.52)';
+    ctx.beginPath(); ctx.ellipse(0, 52, 118, 22, 0, 0, Math.PI * 2); ctx.fill();
+    var glowCol = boosting ? 'rgba(34, 211, 238, 0.45)' : 'rgba(230, 57, 70, 0.24)';
+    var ug = ctx.createRadialGradient(0, 48, 12, 0, 48, 116);
+    ug.addColorStop(0, glowCol);
+    ug.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = ug;
+    ctx.beginPath(); ctx.ellipse(0, 48, 116, 28, 0, 0, Math.PI * 2); ctx.fill();
+
+    // Rear Tires (wider for GT & Kart!)
+    var tireW = car.style === 'kart' ? 34 : 30;
+    var tireX = car.style === 'kart' ? 88 : 80;
+    ctx.fillStyle = '#0f172a';
+    roundRect(ctx, -tireX - tireW / 2, 10, tireW, 46, 8); ctx.fill();
+    roundRect(ctx, tireX - tireW / 2, 10, tireW, 46, 8); ctx.fill();
+    // Tire tread animation
+    ctx.strokeStyle = '#334155'; ctx.lineWidth = 2.5;
+    var treadShift = (animTime * (20 + speedRatio * 140)) % 12;
+    for (var ty = 14 + treadShift; ty < 52; ty += 12) {
+      ctx.beginPath();
+      ctx.moveTo(-tireX - tireW / 2 + 4, ty); ctx.lineTo(-tireX + tireW / 2 - 4, ty);
+      ctx.moveTo(tireX - tireW / 2 + 4, ty); ctx.lineTo(tireX + tireW / 2 - 4, ty);
+      ctx.stroke();
+    }
+
+    // Open-Top Windshield Frame (seen ahead of driver in back view, behind in front view)
+    if (!showFront) {
+      ctx.strokeStyle = 'rgba(186, 230, 253, 0.55)';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(-64, -22); ctx.lineTo(-54, -56); ctx.lineTo(54, -56); ctx.lineTo(64, -22);
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.14)';
+      ctx.fill();
+    }
+
+    // Seat Bucket Backrest (sculpted low so driver's head & upper back are prominently visible!)
+    ctx.fillStyle = '#1e293b';
+    roundRect(ctx, -46, -24, 92, 42, 14); ctx.fill();
+
+    // DRAW THE CAT DRIVER (HEAD & BACK!) right inside the open cockpit!
+    drawDriverInCockpit(driver, 0, -20, 0.94, steer, speedRatio, showFront);
+
+    // Car Rear / Front Bodywork by Style
+    var bg = ctx.createLinearGradient(0, -22, 0, 44);
+    bg.addColorStop(0, car.bodyColor);
+    bg.addColorStop(1, car.bodyDark);
+
+    if (car.style === 'taxi') {
+      // Iconic HK Red Taxi Convertible Roadster!
+      ctx.fillStyle = bg;
+      ctx.strokeStyle = '#450a0a'; ctx.lineWidth = 3;
+      roundRect(ctx, -90, -14, 180, 56, 14); ctx.fill(); ctx.stroke();
+      // Classic silver/white HK taxi lower trim stripe
+      ctx.fillStyle = car.trimColor;
+      ctx.fillRect(-88, 18, 176, 12);
+      // Rollbar with glowing TAXI sign mounted to side so it NEVER blocks the cat's head!
+      ctx.fillStyle = '#fde047';
+      ctx.shadowColor = '#facc15'; ctx.shadowBlur = 12;
+      roundRect(ctx, 42, -32, 44, 16, 5); ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = '#111827';
+      ctx.font = '900 10px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('TAXI', 64, -20);
+    } else if (car.style === 'gt') {
+      // Sleek Wide Mong Kok Neon GT Spyder
+      ctx.fillStyle = bg;
+      ctx.strokeStyle = '#082f49'; ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(-98, 38); ctx.lineTo(-92, -8); ctx.lineTo(-64, -18);
+      ctx.lineTo(64, -18); ctx.lineTo(92, -8); ctx.lineTo(98, 38);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      // Carbon rear diffuser
+      ctx.fillStyle = '#0f172a';
+      roundRect(ctx, -74, 18, 148, 22, 6); ctx.fill();
+      // Low GT Wing (positioned cleanly below driver shoulders!)
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(-62, -26, 8, 18);
+      ctx.fillRect(54, -26, 8, 18);
+      ctx.fillStyle = car.accentColor;
+      roundRect(ctx, -104, -30, 208, 10, 4); ctx.fill();
+    } else if (car.style === 'van') {
+      // Hong Kong Red Minibus Chopped Open-Top Turbo!
+      ctx.fillStyle = bg;
+      ctx.strokeStyle = '#78350f'; ctx.lineWidth = 3;
+      roundRect(ctx, -88, -18, 176, 62, 12); ctx.fill(); ctx.stroke();
+      // Signature red HK minibus waist stripe
+      ctx.fillStyle = '#dc2626';
+      ctx.fillRect(-87, 4, 174, 14);
+      // Mini green/white destination badge on left rear corner
+      ctx.fillStyle = '#ffffff';
+      roundRect(ctx, -80, -32, 54, 16, 4); ctx.fill();
+      ctx.fillStyle = '#dc2626';
+      ctx.font = '900 9px "PingFang HK", sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('旺角→中環', -53, -21);
+    } else {
+      // Formula Cat Kart — compact rear cowling exposing max driver back!
+      ctx.fillStyle = bg;
+      ctx.strokeStyle = '#78350f'; ctx.lineWidth = 3;
+      roundRect(ctx, -64, -8, 128, 48, 16); ctx.fill(); ctx.stroke();
+      // Exposed metallic rear axle & engine pipes
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillRect(-86, 22, 172, 8);
+      ctx.fillStyle = '#e2e8f0';
+      roundRect(ctx, -44, -2, 88, 12, 5); ctx.fill();
+    }
+
+    // Glowing Tail Lights (or Headlights when flipped to Front View in Garage!)
+    if (!showFront) {
+      ctx.save();
+      ctx.shadowColor = '#ef4444'; ctx.shadowBlur = 16;
+      ctx.fillStyle = '#ff3b4e';
+      roundRect(ctx, -82, 0, 32, 12, 4); ctx.fill();
+      roundRect(ctx, 50, 0, 32, 12, 4); ctx.fill();
+      ctx.fillStyle = '#fef08a';
+      ctx.fillRect(-78, 3, 10, 6);
+      ctx.fillRect(68, 3, 10, 6);
+      ctx.restore();
+
+      // Hong Kong Yellow Rear License Plate!
+      ctx.fillStyle = '#facc15';
+      ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 2;
+      roundRect(ctx, -32, 12, 64, 20, 4); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#0f172a';
+      ctx.font = '900 12px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(car.plate, 0, 26);
+
+      // Twin Exhaust Pipes + Roaring Nitro Flames!
+      ctx.fillStyle = '#334155';
+      ctx.beginPath(); ctx.arc(-44, 38, 7, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(44, 38, 7, 0, Math.PI * 2); ctx.fill();
+
+      if (boosting || speedRatio > 0.72) {
+        var flameLen = boosting ? (34 + Math.random() * 24) : (10 + Math.random() * 8);
+        [-44, 44].forEach(function (ex) {
+          var fg = ctx.createLinearGradient(ex, 38, ex, 38 + flameLen);
+          fg.addColorStop(0, '#ffffff');
+          fg.addColorStop(0.35, boosting ? '#22d3ee' : '#fbbf24');
+          fg.addColorStop(1, boosting ? 'rgba(56,189,248,0)' : 'rgba(239,68,68,0)');
+          ctx.fillStyle = fg;
+          ctx.beginPath();
+          ctx.moveTo(ex - 7, 38);
+          ctx.lineTo(ex + 7, 38);
+          ctx.lineTo(ex, 38 + flameLen);
+          ctx.closePath();
+          ctx.fill();
+        });
+      }
+    } else {
+      // Glowing White/Amber Headlights when viewing Front in Garage!
+      ctx.save();
+      ctx.shadowColor = '#fef08a'; ctx.shadowBlur = 18;
+      ctx.fillStyle = '#fef9c3';
+      roundRect(ctx, -82, 0, 32, 13, 5); ctx.fill();
+      roundRect(ctx, 50, 0, 32, 13, 5); ctx.fill();
+      ctx.restore();
+      // White HK Front License Plate
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 2;
+      roundRect(ctx, -32, 14, 64, 19, 4); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#0f172a';
+      ctx.font = '900 12px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(car.plate, 0, 28);
+    }
+
+    ctx.restore();
+  }
+
+  /* Hong Kong Traffic Vehicle Renderer (Red Taxi, Green Minibus, Double-Decker Bus) */
+  function drawTrafficVehicle(tr, sx, sy, scale) {
+    var s = scale * 1250;
+    if (s < 0.08) return;
+    ctx.save();
+    ctx.translate(sx, sy);
+    ctx.scale(s, s);
+    ctx.fillStyle = 'rgba(0,0,0,0.45)';
+    ctx.beginPath(); ctx.ellipse(0, 6, 86, 16, 0, 0, Math.PI * 2); ctx.fill();
+
+    if (tr.kind === 'bus') {
+      // Iconic Hong Kong Double-Decker Bus (KMB Champagne/Red!)
+      ctx.fillStyle = '#b91c1c';
+      roundRect(ctx, -74, -184, 148, 184, 14); ctx.fill();
+      ctx.fillStyle = '#f5e6c8';
+      ctx.fillRect(-74, -100, 148, 30);
+      // Upper & lower rear windows
+      ctx.fillStyle = '#1e293b';
+      roundRect(ctx, -60, -168, 120, 52, 8); ctx.fill();
+      roundRect(ctx, -60, -60, 120, 32, 6); ctx.fill();
+      // Route LED board
+      ctx.fillStyle = '#fbbf24';
+      ctx.font = '900 18px monospace'; ctx.textAlign = 'center';
+      ctx.fillText('968', 0, -134);
+    } else if (tr.kind === 'minibus') {
+      // Hong Kong Green/Cream Public Light Bus
+      ctx.fillStyle = '#fef3c7';
+      roundRect(ctx, -66, -118, 132, 118, 14); ctx.fill();
+      ctx.fillStyle = '#15803d';
+      ctx.fillRect(-66, -118, 132, 26);
+      ctx.fillRect(-66, -54, 132, 14);
+      ctx.fillStyle = '#1e293b';
+      roundRect(ctx, -52, -84, 104, 26, 6); ctx.fill();
+    } else {
+      // Classic HK Red Taxi
+      ctx.fillStyle = '#dc2626';
+      roundRect(ctx, -72, -62, 144, 62, 12); ctx.fill();
+      ctx.fillStyle = '#e2e8f0';
+      roundRect(ctx, -56, -98, 112, 40, 12); ctx.fill();
+      ctx.fillStyle = '#1e293b';
+      roundRect(ctx, -46, -90, 92, 26, 6); ctx.fill();
+      ctx.fillStyle = '#fde047';
+      roundRect(ctx, -20, -110, 40, 12, 4); ctx.fill();
+    }
+    // Tail lights
+    ctx.fillStyle = '#ff3b4e';
+    ctx.fillRect(-64, -22, 22, 10);
+    ctx.fillRect(42, -22, 22, 10);
+    ctx.restore();
+  }
+
+  /* 3D Pickup Renderer (Gold Fish Coin or Cyan Nitro Cell) */
+  function drawPickup(pk, sx, sy, scale) {
+    var s = scale * 1250;
+    if (s < 0.08) return;
+    ctx.save();
+    var bob = Math.sin(animTime * 6 + pk.z * 0.01) * 14 * s;
+    ctx.translate(sx, sy - 38 * s + bob);
+    ctx.scale(s, s);
+    var col = pk.kind === 'nitro' ? '#22d3ee' : '#facc15';
+    var rg = ctx.createRadialGradient(0, 0, 4, 0, 0, 36);
+    rg.addColorStop(0, col);
+    rg.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = rg;
+    ctx.beginPath(); ctx.arc(0, 0, 36, 0, Math.PI * 2); ctx.fill();
+
+    ctx.fillStyle = pk.kind === 'nitro' ? '#0891b2' : '#d97706';
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(0, 0, 22, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.font = '900 22px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(pk.kind === 'nitro' ? '⚡' : '🐟', 0, 1);
+    ctx.restore();
+  }
+
+  /* ------------------------------------------------------------------------
+     Garage Showcase Canvas Render (Live 3D HK Night Turntable!)
+     ------------------------------------------------------------------------ */
+  function renderGarageScene() {
+    var track = getTrack(selectedTrackId);
+    var car = getCar(selectedCarId);
+    var driver = getDriver(selectedDriverId);
+
+    // Hong Kong Night Skyline Panorama
+    drawHongKongSkyline(track, 540, animTime * 22);
+
+    // Wet Midnight Victoria Harbour Pier Floor
+    var fg = ctx.createLinearGradient(0, 540, 0, VIEW_H);
+    fg.addColorStop(0, '#0c1424');
+    fg.addColorStop(0.5, '#111c33');
+    fg.addColorStop(1, '#070b15');
+    ctx.fillStyle = fg;
+    ctx.fillRect(0, 540, VIEW_W, VIEW_H - 540);
+
+    // Glowing Neon Showcase Turntable Platform
+    var tx = VIEW_W / 2;
+    var ty = 626;
+    var pg = ctx.createRadialGradient(tx, ty, 20, tx, ty, 270);
+    pg.addColorStop(0, 'rgba(34, 211, 238, 0.25)');
+    pg.addColorStop(0.65, 'rgba(230, 57, 70, 0.14)');
+    pg.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = pg;
+    ctx.beginPath(); ctx.ellipse(tx, ty, 270, 74, 0, 0, Math.PI * 2); ctx.fill();
+
+    ctx.strokeStyle = 'rgba(34, 211, 238, 0.55)';
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.ellipse(tx, ty, 218, 54, 0, 0, Math.PI * 2); ctx.stroke();
+
+    // Gently swaying preview so you see driver's cape/headband & head clearly!
+    var gentleSteer = Math.sin(animTime * 1.4) * 0.28;
+    drawVehicleWithDriver(car, driver, tx, ty - 68, 1.56, gentleSteer, 0.45, false, !garageViewBack);
+  }
+
+  /* ------------------------------------------------------------------------
+     3D Race Scene Render
+     ------------------------------------------------------------------------ */
+  function renderRaceScene() {
+    var track = getTrack(selectedTrackId);
+    var car = getCar(selectedCarId);
+    var driver = getDriver(selectedDriverId);
+    var maxSpd = car.maxSpeed * driver.bonusSpeed;
+    var speedRatio = Math.min(1.25, p.speed / maxSpd);
+
+    ctx.save();
+    if (p.bumpShake > 0) {
+      ctx.translate((Math.random() - 0.5) * 16, (Math.random() - 0.5) * 16);
+    }
+
+    var baseIndex = Math.floor(p.z / SEG_LEN) % segments.length;
+    var basePercent = (p.z % SEG_LEN) / SEG_LEN;
+    var baseSeg = segments[baseIndex];
+    var playerY = baseSeg.y1 + (baseSeg.y2 - baseSeg.y1) * basePercent;
+
+    // 1. Project 3D Road Segments first to find exact dynamic hill horizonY
+    var maxY = VIEW_H;
+    var xAcc = 0;
+    var dx = -(baseSeg.curve * basePercent);
+    var visibleSegs = [];
+
+    for (var n = 0; n < DRAW_DIST; n++) {
+      var seg = segments[(baseIndex + n) % segments.length];
+      var looped = seg.index < baseIndex;
+      var camZ = p.z - (looped ? trackLen : 0);
+
+      projectPoint(seg.p1, p.x * ROAD_W - xAcc, playerY + CAM_H, camZ, 0, seg.y1, seg.z1);
+      projectPoint(seg.p2, p.x * ROAD_W - xAcc - dx, playerY + CAM_H, camZ, 0, seg.y2, seg.z2);
+
+      xAcc += dx;
+      dx += seg.curve;
+
+      seg.clip = maxY;
+      if (seg.p2.y >= maxY || seg.p2.y >= seg.p1.y) continue;
+
+      maxY = seg.p2.y;
+      visibleSegs.push(seg);
+    }
+
+    // 2. Draw Hong Kong Night Sky + Skyline anchored seamlessly at road horizon!
+    var dynamicHorizon = Math.round(Math.max(VIEW_H * 0.42, Math.min(VIEW_H * 0.72, maxY + 6)));
+    drawHongKongSkyline(track, dynamicHorizon, p.skyOffset);
+
+    // 3. Dark night ground beneath horizon + 3D Road Quads
+    ctx.fillStyle = '#080e1c';
+    ctx.fillRect(0, dynamicHorizon, VIEW_W, VIEW_H - dynamicHorizon);
+
+    for (var q = 0; q < visibleSegs.length; q++) {
+      var rseg = visibleSegs[q];
+      var dark = Math.floor(rseg.index / 3) % 2 === 0;
+      ctx.fillStyle = dark ? '#0b1325' : '#0f1930';
+      ctx.fillRect(0, rseg.p2.y, VIEW_W, rseg.p1.y - rseg.p2.y + 1);
+
+      // Wet Hong Kong night asphalt
+      drawQuad(rseg.p1.x, rseg.p1.y, rseg.p1.w, rseg.p2.x, rseg.p2.y, rseg.p2.w, dark ? '#161e2e' : '#1c263b');
+
+      // Subtle neon reflection sheen down center of wet road
+      drawQuad(rseg.p1.x, rseg.p1.y, rseg.p1.w * 0.55, rseg.p2.x, rseg.p2.y, rseg.p2.w * 0.55, track.roadGlow);
+
+      // Red & White Hong Kong Road Curbs
+      var r1 = rseg.p1.w * 1.13, r2 = rseg.p2.w * 1.13;
+      var curbCol = dark ? '#e63946' : '#f1f5f9';
+      drawQuad(rseg.p1.x - rseg.p1.w, rseg.p1.y, (r1 - rseg.p1.w), rseg.p2.x - rseg.p2.w, rseg.p2.y, (r2 - rseg.p2.w), curbCol);
+      drawQuad(rseg.p1.x + rseg.p1.w, rseg.p1.y, (r1 - rseg.p1.w), rseg.p2.x + rseg.p2.w, rseg.p2.y, (r2 - rseg.p2.w), curbCol);
+
+      // Start / Finish Checkered Line!
+      if (rseg.index < 3) {
+        drawQuad(rseg.p1.x, rseg.p1.y, rseg.p1.w, rseg.p2.x, rseg.p2.y, rseg.p2.w, rseg.index % 2 === 0 ? '#ffffff' : '#111827');
+      } else if (!dark) {
+        // Dashed 3-lane highway markers
+        var lw1 = Math.max(1.5, rseg.p1.w * 0.022);
+        var lw2 = Math.max(1, rseg.p2.w * 0.022);
+        drawQuad(rseg.p1.x - rseg.p1.w * 0.34, rseg.p1.y, lw1, rseg.p2.x - rseg.p2.w * 0.34, rseg.p2.y, lw2, 'rgba(254, 240, 138, 0.78)');
+        drawQuad(rseg.p1.x + rseg.p1.w * 0.34, rseg.p1.y, lw1, rseg.p2.x + rseg.p2.w * 0.34, rseg.p2.y, lw2, 'rgba(254, 240, 138, 0.78)');
+      }
+    }
+
+    // 4. Draw Roadside Buildings, Neon Signs, Gantries, Pickups, Traffic & Rivals back-to-front!
+    for (var v = visibleSegs.length - 1; v >= 0; v--) {
+      var sg = visibleSegs[v];
+
+      // Roadside Props
+      for (var pr = 0; pr < sg.props.length; pr++) {
+        drawRoadsideProp(sg.props[pr], sg.p1.x, sg.p1.y, sg.p1.w, sg.p1.scale);
+      }
+
+      // Pickups on this segment
+      for (var pk = 0; pk < pickups.length; pk++) {
+        var item = pickups[pk];
+        if (item.cooldown > 0) continue;
+        if (Math.floor(item.z / SEG_LEN) % segments.length === sg.index) {
+          drawPickup(item, sg.p1.x + item.x * sg.p1.w, sg.p1.y, sg.p1.scale);
+        }
+      }
+
+      // HK Traffic on this segment
+      for (var tr = 0; tr < traffic.length; tr++) {
+        var tv = traffic[tr];
+        if (Math.floor(tv.z / SEG_LEN) % segments.length === sg.index) {
+          drawTrafficVehicle(tv, sg.p1.x + tv.x * sg.p1.w, sg.p1.y, sg.p1.scale);
+        }
+      }
+
+      // AI Rival Cat Racers (You see THEIR cat drivers' heads & backs too!)
+      for (var rv = 0; rv < rivals.length; rv++) {
+        var rCar = rivals[rv];
+        if (Math.floor(rCar.z / SEG_LEN) % segments.length === sg.index) {
+          var rScale = sg.p1.scale * 1350;
+          if (rScale > 0.08) {
+            drawVehicleWithDriver(
+              rCar.car,
+              rCar.driver,
+              sg.p1.x + rCar.x * sg.p1.w,
+              sg.p1.y - 46 * rScale,
+              rScale,
+              rCar.steer,
+              0.7,
+              false,
+              false
+            );
+          }
+        }
+      }
+    }
+
+    // 5. Drift Sparks & Nitro Speed Lines
+    for (var sp = 0; sp < sparks.length; sp++) {
+      var sk = sparks[sp];
+      ctx.fillStyle = sk.color;
+      ctx.globalAlpha = Math.max(0, sk.life / sk.maxLife);
+      ctx.beginPath(); ctx.arc(sk.x, sk.y, sk.r, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    if (p.boosting) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(34, 211, 238, 0.34)';
+      ctx.lineWidth = 3;
+      for (var sl = 0; sl < 12; sl++) {
+        var ang = (Math.PI * 2 * sl) / 12 + Math.sin(animTime * 20 + sl) * 0.08;
+        ctx.beginPath();
+        ctx.moveTo(VIEW_W / 2 + Math.cos(ang) * 210, VIEW_H * 0.56 + Math.sin(ang) * 210);
+        ctx.lineTo(VIEW_W / 2 + Math.cos(ang) * 520, VIEW_H * 0.56 + Math.sin(ang) * 520);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // 6. Player Open-Top Car + Cat Driver (HEAD & BACK Prominently Framed!)
+    drawVehicleWithDriver(
+      car,
+      driver,
+      VIEW_W / 2,
+      VIEW_H - 252,
+      1.36,
+      p.steer,
+      speedRatio,
+      p.boosting,
+      false
+    );
+
+    ctx.restore();
+  }
+
+  /* ------------------------------------------------------------------------
+     Race Simulation Physics & AI Update
+     ------------------------------------------------------------------------ */
+  function showCallout(text, dur) {
+    centerCalloutEl.textContent = text;
+    centerCalloutEl.hidden = false;
+    p.calloutTimer = dur || 1.1;
+  }
+
+  function spawnDriftSparks(side, isNitro) {
+    for (var i = 0; i < 3; i++) {
+      sparks.push({
+        x: VIEW_W / 2 + (side < 0 ? -98 : 98) + (Math.random() - 0.5) * 24,
+        y: VIEW_H - 190 + (Math.random() - 0.5) * 14,
+        vx: -side * (80 + Math.random() * 140),
+        vy: -40 - Math.random() * 90,
+        r: 3 + Math.random() * 4,
+        color: isNitro ? '#22d3ee' : '#fde047',
+        life: 0.35 + Math.random() * 0.2,
+        maxLife: 0.55
+      });
+    }
+  }
+
+  function updateRace(dt) {
+    var track = getTrack(selectedTrackId);
+    var car = getCar(selectedCarId);
+    var driver = getDriver(selectedDriverId);
+
+    if (p.calloutTimer > 0) {
+      p.calloutTimer -= dt;
+      if (p.calloutTimer <= 0 && mode === 'race') centerCalloutEl.hidden = true;
+    }
+    if (p.bumpShake > 0) p.bumpShake = Math.max(0, p.bumpShake - dt);
+
+    // Countdown Phase (3 - 2 - 1 - GO!)
+    if (mode === 'countdown') {
+      p.countdown -= dt;
+      var cInt = Math.ceil(p.countdown);
+      if (cInt !== p.lastCountdownInt && cInt > 0) {
+        p.lastCountdownInt = cInt;
+        sfx.beep(false);
+        showCallout(String(cInt), 0.9);
+      }
+      if (p.countdown <= 0) {
+        mode = 'race';
+        sfx.beep(true);
+        showCallout('GO! 維港夜飆！', 1.0);
+        startEngineHum();
+      }
+      return;
+    }
+
+    if (mode !== 'race') return;
+
+    p.raceTime += dt;
+
+    var maxSpd = car.maxSpeed * driver.bonusSpeed;
+    var accel = car.accel * driver.bonusAccel;
+    var handling = car.handling * driver.bonusHandle;
+
+    // Nitro Boost
+    if (input.nitro && p.nitro > 4 && !input.brake) {
+      if (!p.boosting) sfx.nitro();
+      p.boosting = true;
+      p.nitro = Math.max(0, p.nitro - dt * 34);
+    } else {
+      p.boosting = false;
+      p.nitro = Math.min(100, p.nitro + dt * 4.5 * driver.bonusNitro);
+    }
+
+    var effectiveMax = p.boosting ? maxSpd * 1.28 : maxSpd;
+    var effectiveAccel = p.boosting ? accel * 1.75 : accel;
+
+    // Auto-Accelerate (Mobile-friendly! Hold Brake/Drift to slow/drift)
+    if (input.brake) {
+      p.speed = Math.max(2400, p.speed - accel * 1.65 * dt);
+    } else if (p.speed < effectiveMax) {
+      p.speed = Math.min(effectiveMax, p.speed + effectiveAccel * dt);
+    } else {
+      p.speed = Math.max(effectiveMax, p.speed - accel * 0.9 * dt);
+    }
+
+    // Off-road curb slowdown
+    if (Math.abs(p.x) > 1.02) {
+      p.speed = Math.max(3000, p.speed - accel * 1.15 * dt);
+    }
+
+    // Steering + Centrifugal Force on Curves
+    var targetSteer = 0;
+    if (input.left) targetSteer -= 1;
+    if (input.right) targetSteer += 1;
+    if (input.dragActive) targetSteer = Math.max(-1, Math.min(1, input.dragX));
+    p.steer += (targetSteer - p.steer) * Math.min(1, dt * 11);
+
+    var curSeg = segments[Math.floor(p.z / SEG_LEN) % segments.length];
+    var spdFrac = p.speed / maxSpd;
+    var driftBoost = input.brake ? 1.32 : 1.0;
+
+    p.x += p.steer * handling * driftBoost * dt * (0.45 + spdFrac * 0.65);
+    p.x -= curSeg.curve * spdFrac * spdFrac * 0.44 * dt;
+    p.x = Math.max(-1.35, Math.min(1.35, p.x));
+    p.skyOffset += curSeg.curve * spdFrac * 34 * dt;
+
+    // Drifting around corners charges Nitro + throws neon sparks!
+    if (Math.abs(p.steer) > 0.65 && spdFrac > 0.55) {
+      p.nitro = Math.min(100, p.nitro + dt * 9.5 * driver.bonusNitro);
+      if (Math.random() < 0.45) spawnDriftSparks(p.steer, p.boosting);
+    }
+
+    // Advance Z & Check Lap Completion
+    var dz = p.speed * dt;
+    p.z += dz;
+    p.totalZ += dz;
+    if (p.z >= trackLen) {
+      p.z -= trackLen;
+      p.lap += 1;
+      if (p.lap > track.laps) {
+        finishRace();
+        return;
+      }
+      sfx.lap();
+      showCallout(p.lap === track.laps ? '🔥 最後一圈 FINAL LAP!' : '第 ' + p.lap + ' 圈！', 1.3);
+    }
+
+    // Update Rivals
+    var aheadCount = 0;
+    for (var r = 0; r < rivals.length; r++) {
+      var rv = rivals[r];
+      // Gentle rubber-banding so races stay exciting!
+      var diff = p.totalZ - rv.totalZ;
+      var targetSpd = rv.baseSpeed + Math.max(-1400, Math.min(1650, diff * 0.22));
+      rv.speed += (targetSpd - rv.speed) * Math.min(1, dt * 1.5);
+      var rdz = rv.speed * dt;
+      rv.z = (rv.z + rdz) % trackLen;
+      rv.totalZ += rdz;
+      rv.laneTimer -= dt;
+      if (rv.laneTimer <= 0) {
+        rv.laneTimer = 2 + Math.random() * 3;
+        rv.targetX = [-0.62, -0.18, 0.22, 0.62][Math.floor(Math.random() * 4)];
+      }
+      var prevX = rv.x;
+      rv.x += (rv.targetX - rv.x) * Math.min(1, dt * 2.2);
+      rv.steer = Math.max(-1, Math.min(1, (rv.x - prevX) * 28));
+      if (rv.totalZ > p.totalZ) aheadCount++;
+
+      // Rival bump check
+      var zGap = Math.abs(rv.z - p.z);
+      if (zGap < 150 && Math.abs(rv.x - p.x) < 0.34) {
+        p.speed = Math.max(3600, p.speed * 0.84);
+        p.x += (p.x >= rv.x ? 0.16 : -0.16);
+        p.bumpShake = 0.22;
+        sfx.bump();
+      }
+    }
+    p.finishRank = aheadCount + 1;
+
+    // Update HK Traffic & Collision
+    for (var t = 0; t < traffic.length; t++) {
+      var tv = traffic[t];
+      tv.z = (tv.z + tv.speed * dt) % trackLen;
+      var tz = Math.abs(tv.z - p.z);
+      if (tz < 140 && Math.abs(tv.x - p.x) < 0.36) {
+        p.speed = Math.max(2600, p.speed * 0.62);
+        p.bumpShake = 0.32;
+        p.x += (p.x >= tv.x ? 0.22 : -0.22);
+        sfx.bump();
+        tv.z = (tv.z + 320) % trackLen;
+      }
+    }
+
+    // Update Pickups
+    for (var k = 0; k < pickups.length; k++) {
+      var pk = pickups[k];
+      if (pk.cooldown > 0) {
+        pk.cooldown -= dt;
+        continue;
+      }
+      if (Math.abs(pk.z - p.z) < 160 && Math.abs(pk.x - p.x) < 0.38) {
+        pk.cooldown = 6;
+        sfx.coin();
+        if (pk.kind === 'nitro') {
+          p.nitro = Math.min(100, p.nitro + 34);
+          showCallout('⚡ NITRO +34%', 0.7);
+        } else {
+          p.coins += 1;
+        }
+      }
+    }
+
+    // Update Sparks
+    for (var s = sparks.length - 1; s >= 0; s--) {
+      sparks[s].x += sparks[s].vx * dt;
+      sparks[s].y += sparks[s].vy * dt;
+      sparks[s].life -= dt;
+      if (sparks[s].life <= 0) sparks.splice(s, 1);
+    }
+
+    // Sync HUD & Engine Audio
+    var kmh = Math.round((p.speed / 12700) * 298);
+    hudRankEl.textContent = p.finishRank + '/6';
+    hudLapEl.textContent = Math.min(track.laps, p.lap) + '/' + track.laps;
+    hudTimeEl.textContent = formatRaceTime(p.raceTime);
+    hudCoinsEl.textContent = String(p.coins);
+    hudSpeedEl.textContent = String(kmh);
+    nitroFillEl.style.width = Math.round(p.nitro) + '%';
+    updateEngineHum(Math.min(1.1, spdFrac), p.boosting, true);
+  }
+
+  /* ------------------------------------------------------------------------
+     Mode Transitions (Garage <-> Race <-> Results)
+     ------------------------------------------------------------------------ */
+  function openGarage() {
+    mode = 'garage';
+    updateEngineHum(0, false, false);
+    garageOverlayEl.hidden = false;
+    raceHudEl.hidden = true;
+    speedClusterEl.hidden = true;
+    touchControlsEl.hidden = true;
+    centerCalloutEl.hidden = true;
+    resultOverlayEl.hidden = true;
+    renderGarageUi();
+  }
+
+  function startRace() {
+    var track = getTrack(selectedTrackId);
+    buildTrack(track);
+    spawnEntities(track);
+    p.z = 0;
+    p.totalZ = 0;
+    p.x = 0;
+    p.speed = 0;
+    p.steer = 0;
+    p.nitro = 55;
+    p.boosting = false;
+    p.lap = 1;
+    p.raceTime = 0;
+    p.coins = 0;
+    p.bumpShake = 0;
+    p.countdown = 3.1;
+    p.lastCountdownInt = 4;
+    p.finishRank = 6;
+
+    mode = 'countdown';
+    garageOverlayEl.hidden = true;
+    resultOverlayEl.hidden = true;
+    raceHudEl.hidden = false;
+    speedClusterEl.hidden = false;
+    touchControlsEl.hidden = false;
+    hudRankEl.textContent = '6/6';
+    hudLapEl.textContent = '1/' + track.laps;
+    hudTimeEl.textContent = '00:00.0';
+    hudCoinsEl.textContent = '0';
+    hudSpeedEl.textContent = '0';
+    nitroFillEl.style.width = '55%';
+    unlockAudio();
+  }
+
+  function finishRace() {
+    mode = 'finish';
+    updateEngineHum(0, false, false);
+    sfx.win();
+    var track = getTrack(selectedTrackId);
+    var driver = getDriver(selectedDriverId);
+    var car = getCar(selectedCarId);
+
+    var prevBest = records[track.id];
+    var isNewRecord = !prevBest || p.raceTime < prevBest;
+    if (isNewRecord) {
+      records[track.id] = p.raceTime;
+      saveRecords(records);
+    }
+
+    var medal = p.finishRank === 1 ? '🏆 第 1 名冠軍！' : (p.finishRank <= 3 ? ('🥈 第 ' + p.finishRank + ' 名頒獎台！') : ('🏁 第 ' + p.finishRank + ' 名完賽！'));
+    resultBadgeEl.textContent = isNewRecord ? (medal + ' · 新紀錄') : medal;
+    resultTitleEl.textContent = track.name + ' 衝線！';
+    resultSubEl.textContent = driver.emoji + ' ' + driver.name + ' × ' + car.emoji + ' ' + car.name;
+    resTimeEl.textContent = formatRaceTime(p.raceTime);
+    resBestEl.textContent = formatRaceTime(records[track.id]);
+    resCoinsEl.textContent = '🐟 ' + p.coins;
+
+    centerCalloutEl.hidden = true;
+    touchControlsEl.hidden = true;
+    resultOverlayEl.hidden = false;
+  }
+
+  /* ------------------------------------------------------------------------
+     Garage UI Rendering (Driver / Car / Track Picker)
+     ------------------------------------------------------------------------ */
+  function renderGarageUi() {
+    var drv = getDriver(selectedDriverId);
+    var car = getCar(selectedCarId);
+    var trk = getTrack(selectedTrackId);
+
+    previewTagEl.textContent = drv.emoji + ' ' + drv.name + ' × ' + car.emoji + ' ' + car.name + ' · ' + trk.emoji + ' ' + trk.name;
+    viewFlipBtn.textContent = garageViewBack ? '🔄 睇正面' : '🔄 睇背面';
+
+    pickerTabs.forEach(function (t) {
+      var on = t.getAttribute('data-pick') === garageTab;
+      t.classList.toggle('is-active', on);
+      t.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+
+    pickerStripEl.innerHTML = '';
+    if (garageTab === 'driver') {
+      DRIVERS.forEach(function (d) {
+        pickerStripEl.appendChild(makePickCard(d.emoji, d.name, d.tag, d.desc, d.id === selectedDriverId, false, function () {
+          selectedDriverId = d.id;
+          sfx.click();
+          renderGarageUi();
+        }));
+      });
+      // Future-ready expandable character preview slot
+      pickerStripEl.appendChild(makePickCard('✨', '新角色開發中', '即將登場', '後期可隨時加入更多 ChuiCat 貓咪！', false, true, null));
+    } else if (garageTab === 'car') {
+      CARS.forEach(function (c) {
+        pickerStripEl.appendChild(makePickCard(c.emoji, c.name, c.tag, c.desc, c.id === selectedCarId, false, function () {
+          selectedCarId = c.id;
+          sfx.click();
+          renderGarageUi();
+        }));
+      });
+    } else {
+      TRACKS.forEach(function (tr) {
+        var best = records[tr.id] ? ('最佳 ' + formatRaceTime(records[tr.id])) : tr.tag;
+        pickerStripEl.appendChild(makePickCard(tr.emoji, tr.name, best, tr.desc, tr.id === selectedTrackId, false, function () {
+          selectedTrackId = tr.id;
+          sfx.click();
+          renderGarageUi();
+        }));
+      });
+    }
+
+    // Combined Car + Driver Stat Bars
+    var spd = Math.min(100, Math.round(car.statSpeed * drv.bonusSpeed));
+    var acc = Math.min(100, Math.round(car.statAccel * drv.bonusAccel));
+    var hdl = Math.min(100, Math.round(car.statHandle * drv.bonusHandle));
+    miniStatsEl.innerHTML =
+      '<div class="stat-cell"><span>極速 ' + spd + '</span><div class="stat-bar"><i style="width:' + spd + '%"></i></div></div>' +
+      '<div class="stat-cell"><span>加速 ' + acc + '</span><div class="stat-bar"><i style="width:' + acc + '%"></i></div></div>' +
+      '<div class="stat-cell"><span>操控 ' + hdl + '</span><div class="stat-bar"><i style="width:' + hdl + '%"></i></div></div>';
+  }
+
+  function makePickCard(emoji, name, chip, desc, selected, soon, onClick) {
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'pick-card' + (selected ? ' is-selected' : '') + (soon ? ' is-soon' : '');
+    btn.innerHTML =
+      '<div class="pick-head"><span class="pick-emoji">' + emoji + '</span><span class="pick-chip">' + chip + '</span></div>' +
+      '<div class="pick-name">' + name + '</div>' +
+      '<div class="pick-desc">' + desc + '</div>';
+    if (onClick) {
+      btn.addEventListener('click', function () {
+        unlockAudio();
+        onClick();
+      });
+    }
+    return btn;
+  }
+
+  /* ------------------------------------------------------------------------
+     Main Animation Loop
+     ------------------------------------------------------------------------ */
+  function tick(ts) {
+    var dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
+    lastTs = ts;
+    animTime += dt;
+
+    if (mode === 'garage') {
+      renderGarageScene();
+    } else {
+      updateRace(dt);
+      renderRaceScene();
+    }
+    requestAnimationFrame(tick);
+  }
+
+  /* ------------------------------------------------------------------------
+     Event Wiring (Touch Buttons, Canvas Drag, Keyboard, Garage)
+     ------------------------------------------------------------------------ */
+  function bindHoldBtn(el, key) {
+    function down(e) {
+      if (e && e.cancelable) e.preventDefault();
+      unlockAudio();
+      input[key] = true;
+      el.classList.add('is-pressed');
+    }
+    function up() {
+      input[key] = false;
+      el.classList.remove('is-pressed');
+    }
+    el.addEventListener('pointerdown', down, { passive: false });
+    el.addEventListener('pointerup', up);
+    el.addEventListener('pointercancel', up);
+    el.addEventListener('pointerleave', up);
+  }
+
+  bindHoldBtn(btnLeft, 'left');
+  bindHoldBtn(btnRight, 'right');
+  bindHoldBtn(btnBrake, 'brake');
+  bindHoldBtn(btnNitro, 'nitro');
+
+  // Optional direct finger slide steering on canvas
+  canvas.addEventListener('pointerdown', function (e) {
+    if (mode !== 'race') return;
+    unlockAudio();
+    input.dragActive = true;
+    var rect = canvas.getBoundingClientRect();
+    input.dragX = ((e.clientX - rect.left) / rect.width - 0.5) * 2.4;
+  });
+  canvas.addEventListener('pointermove', function (e) {
+    if (!input.dragActive || mode !== 'race') return;
+    var rect = canvas.getBoundingClientRect();
+    input.dragX = ((e.clientX - rect.left) / rect.width - 0.5) * 2.4;
+  });
+  function stopDrag() { input.dragActive = false; input.dragX = 0; }
+  canvas.addEventListener('pointerup', stopDrag);
+  canvas.addEventListener('pointercancel', stopDrag);
+
+  window.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') { e.preventDefault(); input.left = true; }
+    else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') { e.preventDefault(); input.right = true; }
+    else if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') { e.preventDefault(); input.brake = true; }
+    else if (e.key === ' ' || e.key === 'Shift') { e.preventDefault(); input.nitro = true; }
+  });
+  window.addEventListener('keyup', function (e) {
+    if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') input.left = false;
+    else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') input.right = false;
+    else if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') input.brake = false;
+    else if (e.key === ' ' || e.key === 'Shift') input.nitro = false;
+  });
+
+  pickerTabs.forEach(function (t) {
+    t.addEventListener('click', function () {
+      unlockAudio();
+      sfx.click();
+      garageTab = t.getAttribute('data-pick');
+      pickerStripEl.scrollLeft = 0;
+      renderGarageUi();
+    });
+  });
+
+  viewFlipBtn.addEventListener('click', function () {
+    unlockAudio();
+    sfx.click();
+    garageViewBack = !garageViewBack;
+    renderGarageUi();
+  });
+
+  function toggleMute() {
+    muted = !muted;
+    var icon = muted ? '🔇' : '🔊';
+    hudSoundBtn.textContent = icon;
+    garageSoundBtn.textContent = icon;
+    if (!muted) { unlockAudio(); sfx.click(); }
+    else updateEngineHum(0, false, false);
+  }
+  hudSoundBtn.addEventListener('click', toggleMute);
+  garageSoundBtn.addEventListener('click', toggleMute);
+
+  startRaceBtn.addEventListener('click', startRace);
+  hudGarageBtn.addEventListener('click', openGarage);
+  resGarageBtn.addEventListener('click', openGarage);
+  resRetryBtn.addEventListener('click', startRace);
+
+  // Prevent iOS accidental double-tap zoom
+  var lastTouchEnd = 0;
+  document.addEventListener('touchend', function (e) {
+    var now = Date.now();
+    if (now - lastTouchEnd <= 320 && e.cancelable && !(e.target && e.target.closest && e.target.closest('button'))) {
+      e.preventDefault();
+    }
+    lastTouchEnd = now;
+  }, { passive: false });
+  document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
+
+  openGarage();
+  requestAnimationFrame(tick);
+})();
