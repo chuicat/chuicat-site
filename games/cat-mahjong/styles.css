@@ -36,7 +36,10 @@ body {
   min-height: 100svh;
   font-family: "Noto Sans TC", "PingFang HK", "Microsoft JhengHei", sans-serif;
   color: var(--cream);
-  background: radial-gradient(circle at 50% 0%, #174c25 0%, #0b2613 60%, #07170b 100%);
+  background:
+    linear-gradient(180deg, rgba(6, 22, 11, 0.34) 0%, rgba(6, 22, 11, 0.56) 100%),
+    url("assets/bg_parlour.webp") center top / cover no-repeat fixed,
+    radial-gradient(circle at 50% 0%, #174c25 0%, #0b2613 60%, #07170b 100%);
   overflow-x: hidden;
   overscroll-behavior: none;
   touch-action: manipulation;
@@ -96,7 +99,7 @@ button {
 .topbar-tools {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 3px;
   flex-shrink: 0;
 }
 
@@ -105,14 +108,14 @@ button {
   align-items: center;
   justify-content: center;
   gap: 3px;
-  min-height: 32px;
-  padding: 4px 8px;
+  min-height: 30px;
+  padding: 3px 7px;
   border-radius: 999px;
   border: 2px solid var(--ink);
   background: var(--cream);
   color: var(--ink);
   font-weight: 800;
-  font-size: clamp(0.7rem, 2.9vw, 0.78rem);
+  font-size: clamp(0.66rem, 2.7vw, 0.76rem);
   box-shadow: 2px 2px 0 var(--ink);
   transition: transform 0.08s ease;
   white-space: nowrap;
@@ -120,7 +123,7 @@ button {
 }
 
 .pill-btn--back {
-  padding: 4px 10px;
+  padding: 3px 8px;
   font-weight: 900;
 }
 
@@ -133,6 +136,11 @@ button {
   background: var(--gold);
 }
 
+.pill-btn--shop {
+  background: linear-gradient(180deg, #ffe4b5 0%, #fb923c 100%);
+  color: #1f1104;
+}
+
 .pill-btn--dark {
   background: #163b21;
   color: var(--gold);
@@ -140,10 +148,15 @@ button {
 }
 
 .icon-btn {
-  width: 31px;
-  height: 31px;
+  width: 29px;
+  height: 29px;
   padding: 0;
-  font-size: 0.86rem;
+  font-size: 0.82rem;
+}
+
+.icon-btn.is-muted {
+  opacity: 0.58;
+  filter: grayscale(0.7);
 }
 
 /* Cat Opponent Compact Cabinet Header */
@@ -1706,3 +1719,216 @@ button {
   75%  { opacity: 1; }
   100% { transform: translate(var(--dx), var(--dy)) scale(1.35) rotate(var(--rot, 180deg)); opacity: 0; }
 }
+
+/* ==========================================================================
+   Retro HK Parlour Table Themes, Quick Item Bar & Shop Modal
+   ========================================================================== */
+.arcade-table {
+  background:
+    radial-gradient(ellipse at 50% 42%, rgba(28, 128, 52, 0.88) 0%, rgba(18, 92, 36, 0.92) 58%, rgba(10, 56, 22, 0.95) 100%);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+}
+
+body.theme-sakura .arcade-table {
+  background:
+    radial-gradient(ellipse at 50% 42%, rgba(154, 48, 88, 0.88) 0%, rgba(106, 28, 60, 0.93) 60%, rgba(64, 15, 36, 0.96) 100%);
+  border-color: #f9a8d4;
+}
+
+body.theme-sakura .opp-banner {
+  background: linear-gradient(180deg, #5c1d39 0%, #3a1124 100%);
+  border-color: #f9a8d4;
+}
+
+body.theme-neon .arcade-table {
+  background:
+    radial-gradient(ellipse at 50% 42%, rgba(22, 56, 118, 0.9) 0%, rgba(14, 32, 74, 0.94) 60%, rgba(9, 17, 44, 0.97) 100%);
+  border-color: #38bdf8;
+  box-shadow:
+    0 14px 36px rgba(0, 0, 0, 0.65),
+    0 0 18px rgba(56, 189, 248, 0.35),
+    0 0 0 3px #091326,
+    inset 0 0 30px rgba(56, 189, 248, 0.22);
+}
+
+body.theme-neon .opp-banner {
+  background: linear-gradient(180deg, #162952 0%, #0d1836 100%);
+  border-color: #38bdf8;
+}
+
+.buff-pill {
+  margin-top: 4px;
+  text-align: center;
+  font-size: 0.62rem;
+  font-weight: 900;
+  color: #14532d;
+  background: linear-gradient(90deg, #bef264 0%, #fde047 100%);
+  border-radius: 999px;
+  padding: 2px 6px;
+  box-shadow: 0 0 10px rgba(250, 204, 21, 0.7);
+  animation: powerPulse 0.65s ease-in-out infinite alternate;
+}
+
+.item-quickbar {
+  margin-top: 5px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 3px;
+}
+
+.item-qbtn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 3px 2px;
+  border-radius: 6px;
+  border: 1.5px solid rgba(255, 224, 102, 0.55);
+  background: rgba(11, 36, 18, 0.85);
+  color: #fff9db;
+  font-size: 0.7rem;
+  font-weight: 900;
+  transition: transform 0.1s ease, border-color 0.15s ease;
+}
+
+.item-qbtn:active {
+  transform: scale(0.94);
+}
+
+.item-qbtn.is-empty {
+  opacity: 0.52;
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+.item-qbtn.is-active-buff {
+  border-color: #fde047;
+  background: rgba(202, 138, 4, 0.45);
+  box-shadow: 0 0 10px rgba(253, 224, 71, 0.65);
+}
+
+.item-qcnt {
+  font-size: 0.62rem;
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  color: #fde047;
+}
+
+/* Opponent Revealed Peek Tiles */
+.opp-closed.is-peeking {
+  gap: 2px;
+  padding: 2px 4px;
+  border-radius: 8px;
+  background: rgba(250, 204, 21, 0.18);
+  box-shadow: 0 0 14px rgba(253, 224, 71, 0.58);
+}
+
+.opp-closed.is-peeking .mj-tile {
+  width: 20px;
+  height: 27px;
+  border-color: #fde047;
+  box-shadow: 0 0 6px rgba(253, 224, 71, 0.75);
+}
+
+/* Shop Modal */
+.shop-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.shop-header h2 {
+  margin: 0;
+}
+
+.shop-balance {
+  font-size: 0.84rem;
+  font-weight: 900;
+  color: #9a3412;
+  background: linear-gradient(180deg, #fef08a 0%, #fbbf24 100%);
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  padding: 3px 10px;
+  box-shadow: 1.5px 1.5px 0 var(--ink);
+}
+
+.shop-sec-title {
+  margin: 10px 0 6px;
+  text-align: left;
+  font-size: 0.82rem;
+  font-weight: 900;
+  color: #14532d;
+}
+
+.shop-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.shop-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 5px;
+  border-radius: 12px;
+  border: 2px solid #cbd5e1;
+  background: #ffffff;
+  color: var(--ink);
+  text-align: center;
+}
+
+.shop-card.is-equipped {
+  border-color: #16a34a;
+  background: #f0fdf4;
+}
+
+.shop-ico {
+  font-size: 1.45rem;
+  line-height: 1;
+}
+
+.shop-name {
+  font-size: 0.74rem;
+  font-weight: 900;
+  line-height: 1.2;
+}
+
+.shop-desc {
+  font-size: 0.6rem;
+  color: #475569;
+  line-height: 1.25;
+  flex: 1;
+}
+
+.shop-owned {
+  font-size: 0.62rem;
+  font-weight: 800;
+  color: #15803d;
+}
+
+.shop-buy-btn {
+  width: 100%;
+  padding: 4px 5px;
+  border-radius: 8px;
+  border: 1.5px solid var(--ink);
+  background: linear-gradient(180deg, #fde047 0%, #f59e0b 100%);
+  color: var(--ink);
+  font-size: 0.68rem;
+  font-weight: 900;
+  box-shadow: 1.5px 1.5px 0 var(--ink);
+}
+
+.shop-buy-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.shop-buy-btn--use {
+  background: linear-gradient(180deg, #86efac 0%, #22c55e 100%);
+  color: #052e16;
+}
+

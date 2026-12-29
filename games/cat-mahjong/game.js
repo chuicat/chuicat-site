@@ -143,7 +143,16 @@
   var rackHintEl = document.getElementById('rackHint');
 
   var albumCountEl = document.getElementById('albumCount');
+  var coinCountEl = document.getElementById('coinCount');
+  var bgmBtn = document.getElementById('bgmBtn');
   var soundBtn = document.getElementById('soundBtn');
+  var doubleBuffPill = document.getElementById('doubleBuffPill');
+  var usePeekBtn = document.getElementById('usePeekBtn');
+  var useChargeBtn = document.getElementById('useChargeBtn');
+  var useDoubleBtn = document.getElementById('useDoubleBtn');
+  var cntPeekEl = document.getElementById('cntPeek');
+  var cntChargeEl = document.getElementById('cntCharge');
+  var cntDoubleEl = document.getElementById('cntDouble');
 
   var roundModal = document.getElementById('roundModal');
   var roundBadge = document.getElementById('roundBadge');
@@ -167,6 +176,11 @@
   var albumViewer = document.getElementById('albumViewer');
   var viewerPhotoFrame = document.getElementById('viewerPhotoFrame');
   var viewerCaption = document.getElementById('viewerCaption');
+
+  var shopModal = document.getElementById('shopModal');
+  var shopCoinsEl = document.getElementById('shopCoins');
+  var shopItemsGrid = document.getElementById('shopItemsGrid');
+  var shopThemesGrid = document.getElementById('shopThemesGrid');
 
   var stagesModal = document.getElementById('stagesModal');
   var stageListEl = document.getElementById('stageList');
@@ -321,9 +335,26 @@
      ------------------------------------------------------------------------ */
   var audioCtx = null;
   var soundEnabled = true;
+  var bgmEnabled = true;
+  var bgmTimer = null;
+  var bgmStep = 0;
 
-  function ensureAudio() {
-    if (!soundEnabled) return null;
+  // Cheerful retro HK mahjong parlour pentatonic arcade loop (16 steps)
+  var BGM_MELODY = [
+    523.25, 659.25, 783.99, 659.25, 880.00, 783.99, 659.25, 587.33,
+    523.25, 587.33, 659.25, 783.99, 880.00, 1046.50, 880.00, 783.99,
+    659.25, 783.99, 880.00, 783.99, 659.25, 587.33, 523.25, 440.00,
+    523.25, 659.25, 587.33, 523.25, 440.00, 523.25, 587.33, 0
+  ];
+  var BGM_BASS = [
+    130.81, 0, 196.00, 0, 174.61, 0, 196.00, 0,
+    130.81, 0, 164.81, 0, 196.00, 0, 220.00, 0,
+    174.61, 0, 220.00, 0, 146.83, 0, 196.00, 0,
+    130.81, 0, 196.00, 0, 130.81, 0, 196.00, 0
+  ];
+
+  function ensureAudio(allowForBgm) {
+    if (!soundEnabled && !(allowForBgm && bgmEnabled)) return null;
     try {
       if (!audioCtx) {
         var AC = window.AudioContext || window.webkitAudioContext;
@@ -332,14 +363,58 @@
       if (audioCtx && audioCtx.state === 'suspended') {
         audioCtx.resume().catch(function () {});
       }
+      if (bgmEnabled && !bgmTimer && audioCtx) {
+        startBgmLoop();
+      }
     } catch (_) {
       return null;
     }
     return audioCtx;
   }
 
+  function playBgmNote(freq, dur, type, vol) {
+    if (!bgmEnabled || !audioCtx || audioCtx.state !== 'running' || !freq) return;
+    try {
+      var t = audioCtx.currentTime;
+      var osc = audioCtx.createOscillator();
+      var gain = audioCtx.createGain();
+      osc.type = type || 'triangle';
+      osc.frequency.setValueAtTime(freq, t);
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.linearRampToValueAtTime(vol, t + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(t);
+      osc.stop(t + dur + 0.02);
+    } catch (_) {}
+  }
+
+  function startBgmLoop() {
+    if (bgmTimer || !bgmEnabled) return;
+    bgmTimer = setInterval(function () {
+      if (!bgmEnabled || document.hidden || !audioCtx || audioCtx.state !== 'running') return;
+      var idx = bgmStep % BGM_MELODY.length;
+      var mel = BGM_MELODY[idx];
+      var bas = BGM_BASS[idx];
+      if (mel) playBgmNote(mel, 0.2, 'triangle', 0.026);
+      if (bas) playBgmNote(bas, 0.26, 'sine', 0.032);
+      // Soft retro woodblock accent on offbeats
+      if (idx % 4 === 2) playBgmNote(1180, 0.028, 'square', 0.008);
+      bgmStep = (bgmStep + 1) % BGM_MELODY.length;
+    }, 235);
+  }
+
+  function stopBgmLoop() {
+    if (bgmTimer) {
+      clearInterval(bgmTimer);
+      bgmTimer = null;
+    }
+  }
+
   function playTone(freq, dur, type, vol, delay) {
-    var ac = ensureAudio();
+    if (!soundEnabled) return;
+    var ac = ensureAudio(false);
     if (!ac) return;
     try {
       var t = Math.max(ac.currentTime, ac.currentTime + (delay || 0));
@@ -880,11 +955,27 @@
   }
 
   /* ------------------------------------------------------------------------
-     Persistent Progress (Unlocked Cat Photos 1..10)
+     Persistent Progress (Unlocked Cat Photos 1..10, Coins, Shop Items & Themes)
      ------------------------------------------------------------------------ */
+  var SHOP_ITEMS = [
+    { id: 'peek', ico: '🔍', name: '透視貓眼', desc: '偷睇對手全部手牌 6 秒！', price: 60 },
+    { id: 'charge', ico: '⚡', name: '滿氣罐罐', desc: '即刻充滿 100% 必殺氣條', price: 80 },
+    { id: 'double', ico: '🍀', name: '幸運貓爪', desc: '下一鋪食糊分數 ×2 倍！', price: 90 }
+  ];
+
+  var SHOP_THEMES = [
+    { id: 'classic', ico: '🏮', name: '懷舊雀館', desc: '經典翡翠絨布＋燈籠木框', price: 0 },
+    { id: 'sakura', ico: '🌸', name: '櫻花貓枱', desc: '柔美緋櫻酒紅絨布枱面', price: 120 },
+    { id: 'neon', ico: '🌃', name: '旺角霓虹', desc: '電光午夜藍紫霓虹夜枱', price: 160 }
+  ];
+
   var progress = {
     maxUnlockedStage: 1,
     cleared: {}, // { 1: true, 2: true, ... }
+    coins: 150,  // Starter welcome bonus so players can try the shop right away!
+    items: { peek: 1, charge: 0, double: 0 },
+    themes: { classic: true },
+    activeTheme: 'classic'
   };
 
   function loadProgress() {
@@ -898,6 +989,22 @@
       if (parsed && parsed.cleared && typeof parsed.cleared === 'object') {
         progress.cleared = parsed.cleared;
       }
+      if (parsed && typeof parsed.coins === 'number') {
+        progress.coins = Math.max(0, Math.floor(parsed.coins));
+      }
+      if (parsed && parsed.items && typeof parsed.items === 'object') {
+        progress.items = {
+          peek: Math.max(0, parsed.items.peek || 0),
+          charge: Math.max(0, parsed.items.charge || 0),
+          double: Math.max(0, parsed.items.double || 0)
+        };
+      }
+      if (parsed && parsed.themes && typeof parsed.themes === 'object') {
+        progress.themes = Object.assign({ classic: true }, parsed.themes);
+      }
+      if (parsed && typeof parsed.activeTheme === 'string' && progress.themes[parsed.activeTheme]) {
+        progress.activeTheme = parsed.activeTheme;
+      }
     } catch (_) {}
   }
 
@@ -905,6 +1012,12 @@
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
     } catch (_) {}
+  }
+
+  function applyActiveTheme() {
+    document.body.classList.remove('theme-sakura', 'theme-neon');
+    if (progress.activeTheme === 'sakura') document.body.classList.add('theme-sakura');
+    else if (progress.activeTheme === 'neon') document.body.classList.add('theme-neon');
   }
 
   /* ------------------------------------------------------------------------
@@ -915,6 +1028,9 @@
   var stageCatScore = 0;
   var roundNumber = 1;
   var powerMeter = 0; // 0..100
+  var peekActive = false;
+  var peekTimer = null;
+  var doubleScoreActive = false;
 
   var activePool = [];
   var wall = [];
@@ -1595,12 +1711,30 @@
 
     if (winner === 'player') {
       sfxWin();
-      triggerCallFx('win', isZimo ? '自摸！' : '食糊！', '共 ' + res.totalFan + ' 番 · +' + res.points.toLocaleString() + ' 分');
-      stagePlayerScore += res.points;
+      var finalPts = res.points;
+      var usedDouble = false;
+      if (doubleScoreActive) {
+        finalPts = res.points * 2;
+        doubleScoreActive = false;
+        usedDouble = true;
+        var dblLi = document.createElement('li');
+        dblLi.textContent = '🍀 幸運貓爪 雙倍彩金 ×2';
+        fanListEl.appendChild(dblLi);
+      }
+      var earnedCoins = 40 + Math.min(100, res.totalFan * 15);
+      progress.coins += earnedCoins;
+      saveProgress();
+
+      triggerCallFx(
+        'win',
+        isZimo ? '自摸！' : '食糊！',
+        '共 ' + res.totalFan + ' 番 · +' + finalPts.toLocaleString() + ' 分' + (usedDouble ? '（🍀×2）' : '')
+      );
+      stagePlayerScore += finalPts;
       powerMeter = Math.min(100, powerMeter + 30);
       roundBadge.textContent = isZimo ? '✨ 自摸食糊！' : '🔥 捉炮食糊！';
-      roundTitle.textContent = '共 ' + res.totalFan + ' 番 · 贏得好靚！';
-      roundPtsEl.textContent = '+' + res.points.toLocaleString() + ' 分';
+      roundTitle.textContent = '共 ' + res.totalFan + ' 番 · 賺得 🪙 +' + earnedCoins + ' 貓幣！';
+      roundPtsEl.textContent = '+' + finalPts.toLocaleString() + ' 分' + (usedDouble ? ' (×2)' : '');
       roundPtsEl.style.color = '#15803d';
 
       if (stagePlayerScore >= cfg.target) {
@@ -1666,15 +1800,17 @@
     var cfg = stageCfg();
     stageClearUnlocked = true;
     progress.cleared[cfg.stage] = true;
+    progress.coins += 100; // Stage clear bonus coins!
     if (cfg.stage >= progress.maxUnlockedStage && cfg.stage < 10) {
       progress.maxUnlockedStage = cfg.stage + 1;
     }
     saveProgress();
     saveSession();
     updateAlbumBadge();
+    updateShopBadges();
     sfxUnlock();
 
-    unlockTitle.textContent = '擊敗「' + cfg.name + '」！（第 ' + cfg.stage + ' 關過關）';
+    unlockTitle.textContent = '擊敗「' + cfg.name + '」！（第 ' + cfg.stage + ' 關過關 · 🪙+100）';
     renderCatPhotoInto(unlockPhotoFrame, cfg, true);
     unlockCaption.textContent = cfg.caption;
 
@@ -1706,6 +1842,7 @@
     if (sbCatEl) sbCatEl.textContent = String(stageCatScore);
     sbPowerEl.textContent = Math.round(powerMeter) + '%';
     powerBtn.disabled = !(powerMeter >= 100 && turn === 'player' && wall.length > 0);
+    updateShopBadges();
 
     wallChipEl.textContent = '餘 ' + wall.length + ' 張';
     roundWindBadge.textContent = roundNumber % 2 === 1 ? '東' : '南';
@@ -1714,12 +1851,21 @@
     else if (turn === 'ai') turnChipEl.textContent = cfg.name + ' 思考中…';
     else turnChipEl.textContent = '本局結算';
 
-    // Opponent Standing Back Tiles
+    // Opponent Standing Back Tiles (or revealed face-up during 🔍 Peek!)
     oppClosedEl.innerHTML = '';
-    for (var oc = 0; oc < aiHand.length; oc++) {
-      var back = document.createElement('div');
-      back.className = 'opp-tile-back';
-      oppClosedEl.appendChild(back);
+    oppClosedEl.classList.toggle('is-peeking', peekActive);
+    if (peekActive) {
+      var sortedOpp = aiHand.slice();
+      sortTiles(sortedOpp);
+      for (var op = 0; op < sortedOpp.length; op++) {
+        oppClosedEl.appendChild(createTileEl(sortedOpp[op], 'mj-tile--xs'));
+      }
+    } else {
+      for (var oc = 0; oc < aiHand.length; oc++) {
+        var back = document.createElement('div');
+        back.className = 'opp-tile-back';
+        oppClosedEl.appendChild(back);
+      }
     }
 
     // Opponent Exposed Melds
@@ -2171,6 +2317,184 @@
     openModal(albumModal);
   });
 
+  /* ------------------------------------------------------------------------
+     Cat Mahjong Arcade Shop & Tactical In-Match Items
+     ------------------------------------------------------------------------ */
+  function updateShopBadges() {
+    if (coinCountEl) coinCountEl.textContent = String(progress.coins);
+    if (shopCoinsEl) shopCoinsEl.textContent = String(progress.coins);
+    if (cntPeekEl) cntPeekEl.textContent = String(progress.items.peek || 0);
+    if (cntChargeEl) cntChargeEl.textContent = String(progress.items.charge || 0);
+    if (cntDoubleEl) cntDoubleEl.textContent = String(progress.items.double || 0);
+    if (usePeekBtn) {
+      usePeekBtn.classList.toggle('is-empty', !(progress.items.peek > 0));
+      usePeekBtn.classList.toggle('is-active-buff', peekActive);
+    }
+    if (useChargeBtn) {
+      useChargeBtn.classList.toggle('is-empty', !(progress.items.charge > 0));
+    }
+    if (useDoubleBtn) {
+      useDoubleBtn.classList.toggle('is-empty', !(progress.items.double > 0));
+      useDoubleBtn.classList.toggle('is-active-buff', doubleScoreActive);
+    }
+    if (doubleBuffPill) {
+      doubleBuffPill.hidden = !doubleScoreActive;
+    }
+  }
+
+  function renderShopModal() {
+    updateShopBadges();
+    if (shopItemsGrid) {
+      shopItemsGrid.innerHTML = '';
+      SHOP_ITEMS.forEach(function (it) {
+        var owned = progress.items[it.id] || 0;
+        var card = document.createElement('div');
+        card.className = 'shop-card';
+        card.innerHTML =
+          '<span class="shop-ico">' + it.ico + '</span>' +
+          '<span class="shop-name">' + it.name + '</span>' +
+          '<span class="shop-desc">' + it.desc + '</span>' +
+          '<span class="shop-owned">持有：' + owned + ' 個</span>';
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'shop-buy-btn';
+        btn.textContent = '🪙 ' + it.price + ' 購買';
+        btn.disabled = progress.coins < it.price;
+        btn.addEventListener('click', function () {
+          if (progress.coins < it.price) return;
+          ensureAudio(true);
+          progress.coins -= it.price;
+          progress.items[it.id] = (progress.items[it.id] || 0) + 1;
+          saveProgress();
+          sfxSelect();
+          playTone(880, 0.12, 'triangle', 0.08, 0);
+          playTone(1175, 0.16, 'triangle', 0.08, 0.08);
+          renderShopModal();
+          setSpeech('喵～多謝惠顧！你買咗「' + it.name + '」，隨時可以喺計分板下方用！');
+        });
+        card.appendChild(btn);
+        shopItemsGrid.appendChild(card);
+      });
+    }
+
+    if (shopThemesGrid) {
+      shopThemesGrid.innerHTML = '';
+      SHOP_THEMES.forEach(function (th) {
+        var unlocked = !!progress.themes[th.id];
+        var equipped = progress.activeTheme === th.id;
+        var card = document.createElement('div');
+        card.className = 'shop-card' + (equipped ? ' is-equipped' : '');
+        card.innerHTML =
+          '<span class="shop-ico">' + th.ico + '</span>' +
+          '<span class="shop-name">' + th.name + '</span>' +
+          '<span class="shop-desc">' + th.desc + '</span>' +
+          '<span class="shop-owned">' + (equipped ? '✓ 使用中' : unlocked ? '已解鎖' : '未解鎖') + '</span>';
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'shop-buy-btn' + (unlocked ? ' shop-buy-btn--use' : '');
+        if (equipped) {
+          btn.textContent = '使用中';
+          btn.disabled = true;
+        } else if (unlocked) {
+          btn.textContent = '套用桌布';
+        } else {
+          btn.textContent = '🪙 ' + th.price + ' 解鎖';
+          btn.disabled = progress.coins < th.price;
+        }
+        btn.addEventListener('click', function () {
+          ensureAudio(true);
+          if (!unlocked) {
+            if (progress.coins < th.price) return;
+            progress.coins -= th.price;
+            progress.themes[th.id] = true;
+          }
+          progress.activeTheme = th.id;
+          saveProgress();
+          applyActiveTheme();
+          sfxPower();
+          renderShopModal();
+          setSpeech('換咗「' + th.name + '」好靚呀！即刻開打啦喵～ ✨');
+        });
+        card.appendChild(btn);
+        shopThemesGrid.appendChild(card);
+      });
+    }
+  }
+
+  function usePeekItem() {
+    ensureAudio(true);
+    if (!(progress.items.peek > 0)) {
+      renderShopModal();
+      openModal(shopModal);
+      return;
+    }
+    if (peekActive) return;
+    progress.items.peek -= 1;
+    saveProgress();
+    peekActive = true;
+    clearTimeout(peekTimer);
+    sfxPower();
+    triggerCallFx('power', '🔍 透視貓眼！', '偷睇對手全副手牌 6 秒！');
+    setSpeech('喂呀！！點解你睇穿我副牌㗎？！唔准偷睇呀 😳');
+    renderAll();
+    peekTimer = setTimeout(function () {
+      peekActive = false;
+      peekTimer = null;
+      renderAll();
+    }, 6000);
+  }
+
+  function useChargeItem() {
+    ensureAudio(true);
+    if (!(progress.items.charge > 0)) {
+      renderShopModal();
+      openModal(shopModal);
+      return;
+    }
+    if (powerMeter >= 100) {
+      setSpeech('必殺氣已經 100% 滿咗喇，直接按「⚡ 必殺換靚牌」就得！');
+      return;
+    }
+    progress.items.charge -= 1;
+    powerMeter = 100;
+    saveProgress();
+    sfxPower();
+    triggerCallFx('power', '⚡ 滿氣罐罐！', '必殺氣條即刻 100% 充滿！');
+    setSpeech('喵嗚！食完能量罐罐，佢個必殺氣槽爆滿喇！⚡');
+    renderAll();
+  }
+
+  function useDoubleItem() {
+    ensureAudio(true);
+    if (!(progress.items.double > 0)) {
+      renderShopModal();
+      openModal(shopModal);
+      return;
+    }
+    if (doubleScoreActive) {
+      setSpeech('🍀 幸運貓爪已經生效緊，下鋪食糊自動分數 ×2 倍！');
+      return;
+    }
+    progress.items.double -= 1;
+    doubleScoreActive = true;
+    saveProgress();
+    sfxPower();
+    triggerCallFx('power', '🍀 幸運貓爪！', '下一鋪食糊分數 ×2 倍！');
+    setSpeech('嘩！啟動咗雙倍彩金，我呢鋪要小心唔好出銃呀 💦');
+    renderAll();
+  }
+
+  document.getElementById('openShopBtn').addEventListener('click', function () {
+    ensureAudio(true);
+    renderShopModal();
+    openModal(shopModal);
+  });
+  document.getElementById('closeShopBtn').addEventListener('click', function () { closeModal(shopModal); });
+
+  if (usePeekBtn) usePeekBtn.addEventListener('click', usePeekItem);
+  if (useChargeBtn) useChargeBtn.addEventListener('click', useChargeItem);
+  if (useDoubleBtn) useDoubleBtn.addEventListener('click', useDoubleItem);
+
   document.getElementById('openAlbumBtn').addEventListener('click', function () {
     renderAlbumModal();
     openModal(albumModal);
@@ -2190,7 +2514,8 @@
   document.getElementById('helpBtn').addEventListener('click', function () { openModal(helpModal); });
   document.getElementById('closeHelpBtn').addEventListener('click', function () { closeModal(helpModal); });
 
-  [albumModal, stagesModal, helpModal].forEach(function (m) {
+  [albumModal, stagesModal, helpModal, shopModal].forEach(function (m) {
+    if (!m) return;
     m.addEventListener('click', function (e) {
       if (e.target === m) closeModal(m);
     });
@@ -2198,11 +2523,35 @@
 
   powerBtn.addEventListener('click', usePowerSkill);
 
+  if (bgmBtn) {
+    bgmBtn.addEventListener('click', function () {
+      bgmEnabled = !bgmEnabled;
+      bgmBtn.classList.toggle('is-muted', !bgmEnabled);
+      bgmBtn.textContent = bgmEnabled ? '🎵' : '🔕';
+      if (bgmEnabled) {
+        ensureAudio(true);
+        startBgmLoop();
+      } else {
+        stopBgmLoop();
+      }
+    });
+  }
+
   soundBtn.addEventListener('click', function () {
     soundEnabled = !soundEnabled;
+    soundBtn.classList.toggle('is-muted', !soundEnabled);
     soundBtn.textContent = soundEnabled ? '🔊' : '🔇';
     if (soundEnabled) sfxTileClack();
   });
+
+  // Unlock BGM cleanly on first user interaction anywhere in the cabinet
+  function unlockFirstAudio() {
+    ensureAudio(true);
+    window.removeEventListener('pointerdown', unlockFirstAudio);
+    window.removeEventListener('touchstart', unlockFirstAudio);
+  }
+  window.addEventListener('pointerdown', unlockFirstAudio, { passive: true });
+  window.addEventListener('touchstart', unlockFirstAudio, { passive: true });
 
   // Retro Arcade Keyboard A–N support on desktop!
   window.addEventListener('keydown', function (e) {
@@ -2240,7 +2589,9 @@
   }
 
   loadProgress();
+  applyActiveTheme();
   updateAlbumBadge();
+  updateShopBadges();
   if (!restoreSession()) {
     startStage(progress.maxUnlockedStage);
   }

@@ -21,10 +21,12 @@
     <header class="topbar">
       <a class="pill-btn pill-btn--back" href="../../#games">← ChuiCat</a>
       <div class="topbar-tools">
-        <button type="button" class="pill-btn pill-btn--gold" id="openAlbumBtn">📸 相簿 <span id="albumCount">0/10</span></button>
-        <button type="button" class="pill-btn" id="openStagesBtn">🏫 1–10關</button>
-        <button type="button" class="pill-btn icon-btn" id="helpBtn" aria-label="玩法說明" title="玩法說明">?</button>
+        <button type="button" class="pill-btn pill-btn--shop" id="openShopBtn" title="貓咪小賣部">🛍️ <span id="coinCount">150</span></button>
+        <button type="button" class="pill-btn pill-btn--gold" id="openAlbumBtn" title="貓咪寫真相簿">📸 <span id="albumCount">0/10</span></button>
+        <button type="button" class="pill-btn" id="openStagesBtn" title="1–10關">🏫 關卡</button>
+        <button type="button" class="pill-btn icon-btn" id="bgmBtn" aria-label="開關背景音樂" title="開關背景音樂">🎵</button>
         <button type="button" class="pill-btn icon-btn" id="soundBtn" aria-label="開關音效" title="開關音效">🔊</button>
+        <button type="button" class="pill-btn icon-btn" id="helpBtn" aria-label="玩法說明" title="玩法說明">?</button>
       </div>
     </header>
 
@@ -48,7 +50,7 @@
     </section>
 
     <!-- Classic Retro Arcade Green Baize Mahjong Table (inspired by Mahjong Gakuen!) -->
-    <section class="arcade-table" aria-label="街機麻雀對戰枱">
+    <section class="arcade-table" id="arcadeTable" aria-label="街機麻雀對戰枱">
       <!-- Row 1: Opponent Standing Caramel-Backed Rack + Exposed Melds -->
       <div class="opp-row">
         <div class="opp-closed" id="oppClosed" aria-label="對手手牌"></div>
@@ -89,7 +91,13 @@
             <span class="sb-key">必殺：</span>
             <span class="sb-num sb-num--power" id="sbPower">0%</span>
           </div>
+          <div class="buff-pill" id="doubleBuffPill" hidden>🍀 下鋪食糊 ×2！</div>
           <button type="button" class="power-btn" id="powerBtn" disabled>⚡ 必殺換靚牌</button>
+          <div class="item-quickbar" aria-label="街機道具快捷列">
+            <button type="button" class="item-qbtn" id="usePeekBtn" title="透視貓眼：偷睇對手手牌 6 秒">🔍<span class="item-qcnt" id="cntPeek">1</span></button>
+            <button type="button" class="item-qbtn" id="useChargeBtn" title="滿氣罐罐：即刻充滿必殺技">⚡<span class="item-qcnt" id="cntCharge">0</span></button>
+            <button type="button" class="item-qbtn" id="useDoubleBtn" title="幸運貓爪：下鋪食糊分數 ×2">🍀<span class="item-qcnt" id="cntDouble">0</span></button>
+          </div>
         </div>
 
         <div class="player-river-zone">
@@ -182,6 +190,25 @@
     </div>
   </div>
 
+  <!-- Cat Mahjong Arcade Shop Modal (Items & Table Themes) -->
+  <div class="modal-backdrop" id="shopModal" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="modal-card modal-card--wide">
+      <div class="shop-header">
+        <h2>🛍️ 貓咪小賣部</h2>
+        <span class="shop-balance">🪙 <strong id="shopCoins">150</strong> 貓幣</span>
+      </div>
+      <p class="modal-desc">每次食糊／自摸或過關都會賺取貓幣！買街機神裝道具或解鎖靚靚雀枱主題～</p>
+
+      <h3 class="shop-sec-title">🎯 實戰街機道具</h3>
+      <div class="shop-grid" id="shopItemsGrid"></div>
+
+      <h3 class="shop-sec-title">🎨 雀枱桌布主題</h3>
+      <div class="shop-grid" id="shopThemesGrid"></div>
+
+      <button type="button" class="pill-btn pill-btn--dark" id="closeShopBtn" style="margin-top:12px">返回牌局</button>
+    </div>
+  </div>
+
   <!-- Quick How-to-Play Modal -->
   <div class="modal-backdrop" id="helpModal" role="dialog" aria-modal="true" aria-hidden="true">
     <div class="modal-card">
@@ -189,7 +216,7 @@
       <ul class="help-list">
         <li><strong>贏牌規則：</strong>集齊 4 組「刻子（三隻相同）或順子（三隻連號）」＋ 1 對「眼（兩隻相同）」，或「七對子」即可食糊！</li>
         <li><strong>簡單操控：</strong>手指放上去或左右掃就會自動發光揀選，再撳一下已選取嘅牌即刻打出；可以碰、上、槓、食糊／自摸時會自動彈掣。</li>
-        <li><strong>街機必殺技：</strong>每次出牌都會儲氣，儲滿 100% 按「⚡ 必殺換靚牌」即可換走最唔啱用嘅牌、直接摸一張聽牌／組搭靚牌！</li>
+        <li><strong>街機必殺技＆道具：</strong>儲滿 100% 可按「⚡ 必殺換靚牌」；贏牌賺取 🪙 貓幣，喺「🛍️ 小賣部」買「🔍 透視貓眼、⚡ 滿氣罐罐、🍀 雙倍彩金」同新雀枱桌布！</li>
         <li><strong>過關獎貓相：</strong>第 1 關贏夠 1,000 分、第 2 關 2,000 分… 第 10 關 10,000 分，每贏一關就解鎖一張對手貓咪寫真！</li>
       </ul>
       <button type="button" class="main-btn" id="closeHelpBtn">明白，開枱！</button>
