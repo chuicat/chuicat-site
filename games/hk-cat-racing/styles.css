@@ -240,6 +240,16 @@ html, body {
   color: var(--harbor-cyan);
 }
 
+.speed-cluster.is-turbo .speed-readout {
+  border-color: rgba(34, 211, 238, 0.85);
+  box-shadow: 0 0 18px rgba(34, 211, 238, 0.45), inset 0 0 10px rgba(34, 211, 238, 0.22);
+}
+
+.speed-cluster.is-turbo .speed-readout strong {
+  color: #67e8f9;
+  text-shadow: 0 0 12px rgba(34, 211, 238, 0.9);
+}
+
 /* Countdown / Callout */
 .center-callout {
   position: absolute;

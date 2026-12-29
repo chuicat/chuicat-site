@@ -555,6 +555,7 @@
     steer: 0,
     nitro: 55,
     boosting: false,
+    boostIntensity: 0,
     padBoostTimer: 0,
     driftActive: false,
     driftCharge: 0,
@@ -687,8 +688,8 @@
       boostPads.push({ z: zPos, x: laneX, cooldown: 0 });
     }
 
-    // 14 Randomized 360° Aerial Launch Ramps across the 2x track (guaranteed clear of boost pads!)
-    var rampCount = 14;
+    // 7 Randomized 360° Aerial Launch Ramps across the 2x track (guaranteed clear of boost pads!)
+    var rampCount = 7;
     for (var j = 0; j < rampCount; j++) {
       var rFrac = (j + 0.25 + Math.random() * 0.5) / rampCount;
       var rz = Math.floor(Math.max(SEG_LEN * 14, Math.min(trackLen - SEG_LEN * 12, rFrac * trackLen)));
@@ -1567,19 +1568,40 @@
       ctx.beginPath(); ctx.arc(44, 38, 7, 0, Math.PI * 2); ctx.fill();
 
       if (boosting || speedRatio > 0.72) {
-        var flameLen = boosting ? (34 + Math.random() * 24) : (10 + Math.random() * 8);
+        var flameLen = boosting ? (54 + Math.random() * 30) : (10 + Math.random() * 8);
+        if (boosting) {
+          ctx.save();
+          var glowR = ctx.createRadialGradient(0, 56, 8, 0, 56, 98);
+          glowR.addColorStop(0, 'rgba(34, 211, 238, 0.55)');
+          glowR.addColorStop(0.5, 'rgba(56, 189, 248, 0.22)');
+          glowR.addColorStop(1, 'rgba(56, 189, 248, 0)');
+          ctx.fillStyle = glowR;
+          ctx.beginPath(); ctx.ellipse(0, 56, 96, 36, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        }
         [-44, 44].forEach(function (ex) {
+          var halfW = boosting ? 11.5 : 7;
           var fg = ctx.createLinearGradient(ex, 38, ex, 38 + flameLen);
           fg.addColorStop(0, '#ffffff');
-          fg.addColorStop(0.35, boosting ? '#22d3ee' : '#fbbf24');
+          fg.addColorStop(0.28, boosting ? '#67e8f9' : '#fbbf24');
+          fg.addColorStop(0.68, boosting ? 'rgba(14,165,233,0.75)' : 'rgba(249,115,22,0.55)');
           fg.addColorStop(1, boosting ? 'rgba(56,189,248,0)' : 'rgba(239,68,68,0)');
           ctx.fillStyle = fg;
           ctx.beginPath();
-          ctx.moveTo(ex - 7, 38);
-          ctx.lineTo(ex + 7, 38);
+          ctx.moveTo(ex - halfW, 38);
+          ctx.lineTo(ex + halfW, 38);
           ctx.lineTo(ex, 38 + flameLen);
           ctx.closePath();
           ctx.fill();
+          if (boosting) {
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+            ctx.beginPath();
+            ctx.moveTo(ex - 5, 38);
+            ctx.lineTo(ex + 5, 38);
+            ctx.lineTo(ex, 38 + flameLen * 0.52);
+            ctx.closePath();
+            ctx.fill();
+          }
         });
       }
     } else {
@@ -1855,6 +1877,99 @@
   }
 
   /* ------------------------------------------------------------------------
+     Aerodynamic Turbo Airflow & Slipstream Wind-Tunnel Overlay
+     ------------------------------------------------------------------------ */
+  function drawBoostAirflow(carX, carY, intensity, isAirborne) {
+    if (intensity <= 0.02 && !isAirborne) return;
+    var amt = Math.max(intensity, isAirborne ? 0.85 : 0);
+    var mainCol = isAirborne ? '250, 204, 21' : '34, 211, 238';
+    var hiCol = isAirborne ? '254, 249, 195' : '224, 247, 255';
+
+    ctx.save();
+
+    // 1. Electric Turbo Screen-Edge Vignette Glow (gives instant peripheral speed rush!)
+    var vig = ctx.createRadialGradient(
+      VIEW_W / 2, VIEW_H * 0.56, VIEW_W * 0.28,
+      VIEW_W / 2, VIEW_H * 0.56, VIEW_H * 0.72
+    );
+    vig.addColorStop(0, 'rgba(' + mainCol + ', 0)');
+    vig.addColorStop(0.7, 'rgba(' + mainCol + ', ' + (0.06 * amt).toFixed(3) + ')');
+    vig.addColorStop(1, 'rgba(' + mainCol + ', ' + (0.28 * amt).toFixed(3) + ')');
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+
+    // 2. Animated Full-Screen Radial Wind-Tunnel Speed Streaks streaming outward!
+    var vpX = VIEW_W / 2;
+    var vpY = VIEW_H * 0.44;
+    ctx.lineCap = 'round';
+    for (var i = 0; i < 24; i++) {
+      var ang = (Math.PI * 2 * i) / 24 + Math.sin(i * 3.7) * 0.06;
+      var phase = (animTime * (3.8 + (i % 4) * 0.9) + i * 0.37) % 1;
+      var rStart = 120 + phase * 320;
+      var segLen = (95 + (i % 3) * 55) * (0.65 + 0.35 * amt);
+      var rEnd = rStart + segLen;
+      var x0 = vpX + Math.cos(ang) * rStart;
+      var y0 = vpY + Math.sin(ang) * rStart;
+      var x1 = vpX + Math.cos(ang) * rEnd;
+      var y1 = vpY + Math.sin(ang) * rEnd;
+      var lg = ctx.createLinearGradient(x0, y0, x1, y1);
+      lg.addColorStop(0, 'rgba(' + mainCol + ', 0)');
+      lg.addColorStop(0.45, 'rgba(' + hiCol + ', ' + ((0.52 + (i % 2) * 0.2) * amt).toFixed(3) + ')');
+      lg.addColorStop(1, 'rgba(' + mainCol + ', 0)');
+      ctx.strokeStyle = lg;
+      ctx.lineWidth = (2.2 + (i % 3) * 1.1) * (0.7 + 0.3 * amt);
+      ctx.beginPath();
+      ctx.moveTo(x0, y0);
+      ctx.lineTo(x1, y1);
+      ctx.stroke();
+    }
+
+    // 3. Car-Wrapping Aerodynamic Slipstream Wind Ribbons (flowing off both sides of the car!)
+    if (!isAirborne) {
+      for (var side = -1; side <= 1; side += 2) {
+        for (var r = 0; r < 3; r++) {
+          var flow = (animTime * (5.2 + r * 1.1) + r * 0.33 + (side > 0 ? 0.5 : 0)) % 1;
+          var startX = carX + side * (58 + r * 20);
+          var startY = carY - 96 + r * 30;
+          var ctrlX = carX + side * (128 + r * 28 + Math.sin(animTime * 16 + r) * 8);
+          var ctrlY = carY - 12 + r * 22;
+          var endX = carX + side * (196 + r * 44);
+          var endY = carY + 135 + r * 34;
+
+          // Base translucent aerodynamic ribbon
+          var rg = ctx.createLinearGradient(startX, startY, endX, endY);
+          rg.addColorStop(0, 'rgba(' + hiCol + ', 0)');
+          rg.addColorStop(Math.max(0.08, flow * 0.65), 'rgba(' + hiCol + ', ' + (0.78 * amt).toFixed(3) + ')');
+          rg.addColorStop(Math.min(0.95, flow * 0.65 + 0.25), 'rgba(' + mainCol + ', ' + (0.48 * amt).toFixed(3) + ')');
+          rg.addColorStop(1, 'rgba(' + mainCol + ', 0)');
+          ctx.strokeStyle = rg;
+          ctx.lineWidth = (4.2 - r * 0.8) * (0.75 + 0.25 * amt);
+          ctx.beginPath();
+          ctx.moveTo(startX, startY);
+          ctx.quadraticCurveTo(ctrlX, ctrlY, endX, endY);
+          ctx.stroke();
+        }
+      }
+
+      // 4. Forward Sonic Wind-Cone Arc cutting through the night air around the chassis!
+      var conePulse = 0.78 + 0.22 * Math.sin(animTime * 28);
+      ctx.strokeStyle = 'rgba(' + hiCol + ', ' + (0.42 * amt * conePulse).toFixed(3) + ')';
+      ctx.lineWidth = 3.2 * amt;
+      ctx.beginPath();
+      ctx.arc(carX, carY - 18, 134, Math.PI * 1.14, Math.PI * 1.86);
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(' + mainCol + ', ' + (0.28 * amt * conePulse).toFixed(3) + ')';
+      ctx.lineWidth = 5.5 * amt;
+      ctx.beginPath();
+      ctx.arc(carX, carY - 10, 152, Math.PI * 1.18, Math.PI * 1.82);
+      ctx.stroke();
+    }
+
+    ctx.restore();
+  }
+
+  /* ------------------------------------------------------------------------
      3D Race Scene Render
      ------------------------------------------------------------------------ */
   function renderRaceScene() {
@@ -1863,11 +1978,19 @@
     var driver = getDriver(selectedDriverId);
     var maxSpd = car.maxSpeed * driver.bonusSpeed;
     var speedRatio = Math.min(1.4, p.speed / maxSpd);
-    var isTurboVisual = p.boosting || p.padBoostTimer > 0;
+    var isTurboVisual = p.boosting || p.padBoostTimer > 0 || p.driftBoostTimer > 0;
+    var turboAmt = p.boostIntensity;
+    var activeCamD = CAM_D - turboAmt * 0.11;
 
     ctx.save();
     if (p.bumpShake > 0) {
       ctx.translate((Math.random() - 0.5) * 16, (Math.random() - 0.5) * 16);
+    } else if (turboAmt > 0.15) {
+      // Subtle high-frequency turbo rumble so acceleration feels tactile!
+      ctx.translate(
+        (Math.random() - 0.5) * 3.2 * turboAmt,
+        (Math.random() - 0.5) * 2.2 * turboAmt
+      );
     }
 
     var baseIndex = Math.floor(p.z / SEG_LEN) % segments.length;
@@ -1886,8 +2009,8 @@
       var looped = seg.index < baseIndex;
       var camZ = p.z - (looped ? trackLen : 0);
 
-      projectPoint(seg.p1, p.x * ROAD_W - xAcc, playerY + CAM_H + p.airHeight * 2.1, camZ, 0, seg.y1, seg.z1);
-      projectPoint(seg.p2, p.x * ROAD_W - xAcc - dx, playerY + CAM_H + p.airHeight * 2.1, camZ, 0, seg.y2, seg.z2);
+      projectPoint(seg.p1, p.x * ROAD_W - xAcc, playerY + CAM_H + p.airHeight * 2.1, camZ, 0, seg.y1, seg.z1, activeCamD);
+      projectPoint(seg.p2, p.x * ROAD_W - xAcc - dx, playerY + CAM_H + p.airHeight * 2.1, camZ, 0, seg.y2, seg.z2, activeCamD);
 
       xAcc += dx;
       dx += seg.curve;
@@ -2001,31 +2124,28 @@
       }
     }
 
-    // 5. Drift Sparks & Nitro Speed Lines
+    // 5. Drift Sparks & Streaking Boost Airflow Particles
     for (var sp = 0; sp < sparks.length; sp++) {
       var sk = sparks[sp];
-      ctx.fillStyle = sk.color;
-      ctx.globalAlpha = Math.max(0, sk.life / sk.maxLife);
-      ctx.beginPath(); ctx.arc(sk.x, sk.y, sk.r, 0, Math.PI * 2); ctx.fill();
+      var alpha = Math.max(0, sk.life / sk.maxLife);
+      ctx.globalAlpha = alpha;
+      if (sk.streak) {
+        ctx.strokeStyle = sk.color;
+        ctx.lineWidth = sk.r;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(sk.x, sk.y);
+        ctx.lineTo(sk.x - sk.vx * 0.09, sk.y - sk.vy * 0.09);
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = sk.color;
+        ctx.beginPath(); ctx.arc(sk.x, sk.y, sk.r, 0, Math.PI * 2); ctx.fill();
+      }
     }
     ctx.globalAlpha = 1;
 
-    if (isTurboVisual || p.airTimer > 0) {
-      ctx.save();
-      ctx.strokeStyle = p.airTimer > 0 ? 'rgba(250, 204, 21, 0.36)' : 'rgba(34, 211, 238, 0.34)';
-      ctx.lineWidth = 3;
-      for (var sl = 0; sl < 12; sl++) {
-        var ang = (Math.PI * 2 * sl) / 12 + Math.sin(animTime * 20 + sl) * 0.08;
-        ctx.beginPath();
-        ctx.moveTo(VIEW_W / 2 + Math.cos(ang) * 210, VIEW_H * 0.56 + Math.sin(ang) * 210);
-        ctx.lineTo(VIEW_W / 2 + Math.cos(ang) * 520, VIEW_H * 0.56 + Math.sin(ang) * 520);
-        ctx.stroke();
-      }
-      ctx.restore();
-    }
-
-    // 6. Player Open-Top Car + Cat Driver (With Airborne Elevation + Full 360° Mid-Air Spin!)
-    var baseCarY = VIEW_H - 252 + (p.landBounce > 0 ? Math.sin(p.landBounce * 26) * 10 : 0);
+    // 6. Player Open-Top Car + Cat Driver (With Turbo Push-In + Airborne 360° Mid-Air Spin!)
+    var baseCarY = VIEW_H - 252 + turboAmt * 10 + (p.landBounce > 0 ? Math.sin(p.landBounce * 26) * 10 : 0);
     if (p.airHeight > 2) {
       // Ground shadow stays down on the wet road & shrinks with altitude!
       var airFrac = Math.min(1, p.airHeight / 290);
@@ -2053,18 +2173,22 @@
       ctx.restore();
     } else {
       var visualSteer = p.driftActive ? Math.max(-1.35, Math.min(1.35, p.steer * 1.4)) : p.steer;
+      var carScale = 1.36 + turboAmt * 0.05;
       drawVehicleWithDriver(
         car,
         driver,
         VIEW_W / 2,
         baseCarY,
-        1.36,
+        carScale,
         visualSteer,
         speedRatio,
-        isTurboVisual || p.driftBoostTimer > 0,
+        isTurboVisual,
         false
       );
     }
+
+    // 7. Foreground Aerodynamic Slipstream Ribbons & Wind-Tunnel Speed Rush!
+    drawBoostAirflow(VIEW_W / 2, baseCarY, turboAmt, p.airTimer > 0);
 
     ctx.restore();
   }
@@ -2407,7 +2531,29 @@
       }
     }
 
-    // Update Sparks
+    // Smoothly ramp Turbo Airflow intensity & spawn streaking side-wind particles!
+    var anyTurbo = p.boosting || padActive || driftMiniActive;
+    if (anyTurbo) {
+      p.boostIntensity = Math.min(1, p.boostIntensity + dt * 5.8);
+      if (!isAirborne && Math.random() < 0.85) {
+        var wSide = Math.random() < 0.5 ? -1 : 1;
+        sparks.push({
+          x: VIEW_W / 2 + wSide * (78 + Math.random() * 68),
+          y: VIEW_H - 305 + Math.random() * 80,
+          vx: wSide * (180 + Math.random() * 240),
+          vy: 520 + Math.random() * 420,
+          r: 2.2 + Math.random() * 2.2,
+          color: Math.random() < 0.55 ? '#e0f7ff' : '#22d3ee',
+          streak: true,
+          life: 0.22 + Math.random() * 0.14,
+          maxLife: 0.36
+        });
+      }
+    } else {
+      p.boostIntensity = Math.max(0, p.boostIntensity - dt * 3.8);
+    }
+
+    // Update Sparks & Airflow Streaks
     for (var s = sparks.length - 1; s >= 0; s--) {
       sparks[s].x += sparks[s].vx * dt;
       sparks[s].y += sparks[s].vy * dt;
@@ -2423,7 +2569,8 @@
     hudScoreEl.textContent = String(Math.floor(p.score));
     hudSpeedEl.textContent = String(kmh);
     nitroFillEl.style.width = Math.round(p.nitro) + '%';
-    updateEngineHum(Math.min(1.2, spdFrac), p.boosting || padActive || driftMiniActive || isAirborne, true);
+    speedClusterEl.classList.toggle('is-turbo', p.boostIntensity > 0.15);
+    updateEngineHum(Math.min(1.2, spdFrac), anyTurbo || isAirborne, true);
   }
 
   /* ------------------------------------------------------------------------
@@ -2453,6 +2600,7 @@
     lbOverlayEl.hidden = true;
     raceHudEl.hidden = true;
     speedClusterEl.hidden = true;
+    speedClusterEl.classList.remove('is-turbo');
     touchControlsEl.hidden = true;
     centerCalloutEl.hidden = true;
     centerCalloutEl.classList.remove('is-meow');
@@ -2471,6 +2619,7 @@
     p.steer = 0;
     p.nitro = 55;
     p.boosting = false;
+    p.boostIntensity = 0;
     p.padBoostTimer = 0;
     p.driftActive = false;
     p.driftCharge = 0;
