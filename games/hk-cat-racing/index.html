@@ -60,8 +60,9 @@
       <!-- Countdown / Banner Overlay -->
       <div class="center-callout" id="centerCallout" hidden>3</div>
 
-      <!-- Mobile Touch Controls (During Race) -->
+      <!-- Mobile Touch Controls (During Race): Drift Left · Steering Wheel Center · Nitro Right -->
       <div class="touch-controls" id="touchControls" hidden>
+        <button type="button" class="ctrl-btn ctrl-drift" id="btnBrake" aria-label="煞車飄移">飄移</button>
         <div class="wheel-wrap">
           <div class="steer-wheel" id="steerWheel" role="slider" aria-label="賽車軚盤：按左或右轉彎" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0">
             <span class="wheel-dir wheel-dir-l" id="wheelDirL" aria-hidden="true">◀</span>
@@ -100,10 +101,7 @@
             <span class="wheel-dir wheel-dir-r" id="wheelDirR" aria-hidden="true">▶</span>
           </div>
         </div>
-        <div class="pedal-group">
-          <button type="button" class="ctrl-btn ctrl-drift" id="btnBrake" aria-label="煞車飄移">飄移</button>
-          <button type="button" class="ctrl-btn ctrl-nitro" id="btnNitro" aria-label="氮氣加速">🔥 氮氣</button>
-        </div>
+        <button type="button" class="ctrl-btn ctrl-nitro" id="btnNitro" aria-label="氮氣加速">🔥 氮氣</button>
       </div>
 
       <!-- Garage & Selection Overlay (Title / Car / Driver / Track Picker) -->

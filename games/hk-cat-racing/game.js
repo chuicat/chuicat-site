@@ -25,7 +25,7 @@
       outline: '#3a322d',
       earBack: '#ffffff',
       earInner: '#f7b5c4',
-      eyeColor: '#7ac142',
+      eyeColor: '#facc15',
       jacket: '#2563eb',
       jacketTrim: '#facc15',
       accessory: 'cape', // crimson hero cape
