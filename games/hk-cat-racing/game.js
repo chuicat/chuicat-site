@@ -18,8 +18,12 @@
       id: 'naihuangbao',
       name: '勇者奶黃包',
       emoji: '🤍',
-      tag: '主角',
-      desc: '純白貓劍士 · 紅披風隨風飄揚',
+      tag: '真貓主角',
+      desc: '真實白貓 · 黃色大眼＋雪白背影',
+      frontImg: 'assets/naihuangbao_front.webp',
+      backImg: 'assets/naihuangbao_back.webp',
+      photoH: 132,
+      photoBottomY: 22,
       fur: '#ffffff',
       furShade: '#e5ebf2',
       outline: '#3a322d',
@@ -41,8 +45,12 @@
       id: 'chuicat',
       name: '隨貓隨影',
       emoji: '💛',
-      tag: '招牌',
-      desc: '招牌黃貓 · 黑耳背＋紅頭帶飄移王',
+      tag: '羊毛氈招牌',
+      desc: '真實羊毛氈黃貓 · 黑耳背＋捲尾',
+      frontImg: 'assets/chuicat_front.webp',
+      backImg: 'assets/chuicat_back.webp',
+      photoH: 122,
+      photoBottomY: 24,
       fur: '#f7cf54',
       furShade: '#dfa932',
       outline: '#2b2114',
@@ -960,6 +968,24 @@
     ctx.restore();
   }
 
+  /* Preload Real Cat Driver Photo Cutouts (Extensible for any future DRIVERS!) */
+  var driverSprites = {};
+  (function preloadDriverSprites() {
+    for (var i = 0; i < DRIVERS.length; i++) {
+      var d = DRIVERS[i];
+      if (d.frontImg) {
+        var fImg = new Image();
+        fImg.src = d.frontImg;
+        driverSprites[d.id + '_front'] = fImg;
+      }
+      if (d.backImg) {
+        var bImg = new Image();
+        bImg.src = d.backImg;
+        driverSprites[d.id + '_back'] = bImg;
+      }
+    }
+  })();
+
   /* ------------------------------------------------------------------------
      THE STAR: Open-Top Car + Visible Cat Driver (HEAD & BACK!) Renderer
      Works in BOTH Race Chase-Cam (back view) AND Garage (back OR front flip!)
@@ -972,6 +998,22 @@
 
     var wind = Math.sin(animTime * (9 + speedRatio * 20)) * (4 + speedRatio * 10);
     var headBob = Math.sin(animTime * (6 + speedRatio * 10)) * 1.6;
+
+    // Render Real Photorealistic Cat Cutout when available for this driver!
+    var photoImg = driverSprites[driver.id + (showFront ? '_front' : '_back')];
+    if (photoImg && photoImg.complete && photoImg.naturalWidth > 0) {
+      var dh = driver.photoH || 128;
+      var dw = dh * (photoImg.naturalWidth / photoImg.naturalHeight);
+      var bottomY = (driver.photoBottomY !== undefined ? driver.photoBottomY : 22) + headBob;
+      ctx.save();
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
+      ctx.shadowBlur = 10;
+      ctx.shadowOffsetY = 4;
+      ctx.drawImage(photoImg, -dw / 2, bottomY - dh, dw, dh);
+      ctx.restore();
+      ctx.restore();
+      return;
+    }
 
     // 1. Driver's Shoulders & Upper Back (Clearly visible above the open-top seat!)
     ctx.fillStyle = driver.jacket;
@@ -1367,13 +1409,15 @@
       roundRect(ctx, -82, 0, 32, 13, 5); ctx.fill();
       roundRect(ctx, 50, 0, 32, 13, 5); ctx.fill();
       ctx.restore();
-      // Mini Steering Wheel + Cat Paws visible gripping it!
+      // Mini Steering Wheel (add cartoon paws only for vector-drawn drivers)
       ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 5;
       ctx.beginPath(); ctx.arc(0, -16, 15, Math.PI, Math.PI * 2); ctx.stroke();
-      ctx.fillStyle = driver.fur;
-      ctx.strokeStyle = driver.outline; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.arc(-15, -16, 7.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.beginPath(); ctx.arc(15, -16, 7.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      if (!driver.frontImg) {
+        ctx.fillStyle = driver.fur;
+        ctx.strokeStyle = driver.outline; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(-15, -16, 7.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.arc(15, -16, 7.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      }
       // White HK Front License Plate
       ctx.fillStyle = '#ffffff';
       ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 2;
@@ -1993,17 +2037,17 @@
           selectedDriverId = d.id;
           sfx.click();
           renderGarageUi();
-        }));
+        }, d.frontImg || ''));
       });
       // Future-ready expandable character preview slot
-      pickerStripEl.appendChild(makePickCard('✨', '新角色開發中', '即將登場', '後期可隨時加入更多 ChuiCat 貓咪！', false, true, null));
+      pickerStripEl.appendChild(makePickCard('✨', '新角色開發中', '即將登場', '後期可隨時加入更多 ChuiCat 貓咪！', false, true, null, ''));
     } else if (garageTab === 'car') {
       CARS.forEach(function (c) {
         pickerStripEl.appendChild(makePickCard(c.emoji, c.name, c.tag, c.desc, c.id === selectedCarId, false, function () {
           selectedCarId = c.id;
           sfx.click();
           renderGarageUi();
-        }));
+        }, ''));
       });
     } else {
       TRACKS.forEach(function (tr) {
@@ -2012,7 +2056,7 @@
           selectedTrackId = tr.id;
           sfx.click();
           renderGarageUi();
-        }));
+        }, ''));
       });
     }
 
@@ -2026,12 +2070,15 @@
       '<div class="stat-cell"><span>操控 ' + hdl + '</span><div class="stat-bar"><i style="width:' + hdl + '%"></i></div></div>';
   }
 
-  function makePickCard(emoji, name, chip, desc, selected, soon, onClick) {
+  function makePickCard(emoji, name, chip, desc, selected, soon, onClick, avatarUrl) {
     var btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'pick-card' + (selected ? ' is-selected' : '') + (soon ? ' is-soon' : '');
+    var iconHtml = avatarUrl
+      ? '<img class="pick-avatar" src="' + avatarUrl + '" alt="' + name + '">'
+      : '<span class="pick-emoji">' + emoji + '</span>';
     btn.innerHTML =
-      '<div class="pick-head"><span class="pick-emoji">' + emoji + '</span><span class="pick-chip">' + chip + '</span></div>' +
+      '<div class="pick-head">' + iconHtml + '<span class="pick-chip">' + chip + '</span></div>' +
       '<div class="pick-name">' + name + '</div>' +
       '<div class="pick-desc">' + desc + '</div>';
     if (onClick) {
