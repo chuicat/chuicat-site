@@ -169,7 +169,7 @@ export const GUEST_CONFIGS: Record<GuestId, GuestConfig> = {
     name: '廚師貓',
     icon: '🍳',
     shortDesc: '定時群療＋全隊加攻',
-    desc: '只跟今關：每 3.6 秒拋出暖心魚湯，回復全隊 12% 血量並提升攻擊力 20%！',
+    desc: 'BOSS 禮物助陣：每 3.6 秒拋出暖心魚湯，回復全隊 12% 血量並提升攻擊力 20%！',
     color: '#f97316',
     accentColor: '#ffedd5',
     // Orange slice spans 0..120deg (center 60deg) -> rotate wheel to 300deg so 60deg aligns at top 0deg
@@ -184,7 +184,7 @@ export const GUEST_CONFIGS: Record<GuestId, GuestConfig> = {
     name: '海盜貓',
     icon: '🏴‍☠️',
     shortDesc: '火炮轟炸＋金幣 +40%',
-    desc: '只跟今關：每 2.8 秒發射海盜加農炮轟擊敵人，通關金幣額外 +40%！',
+    desc: 'BOSS 禮物助陣：每 2.8 秒發射海盜加農炮轟擊敵人，通關金幣額外 +40%！',
     color: '#0284c7',
     accentColor: '#bae6fd',
     // Blue slice spans 120..240deg (center 180deg) -> rotate wheel to 180deg
@@ -199,7 +199,7 @@ export const GUEST_CONFIGS: Record<GuestId, GuestConfig> = {
     name: '音樂貓',
     icon: '🎸',
     shortDesc: '全隊回魔＋攻速 +18%',
-    desc: '只跟今關：全隊攻速 +18%，每 3.2 秒奏出熱血結他令全隊回復 26 點 MP！',
+    desc: 'BOSS 禮物助陣：全隊攻速 +18%，每 3.2 秒奏出熱血結他令全隊回復 26 點 MP！',
     color: '#a855f7',
     accentColor: '#f3e8ff',
     // Purple slice spans 240..360deg (center 300deg) -> rotate wheel to 60deg

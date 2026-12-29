@@ -68,7 +68,7 @@ export class DungeonEngine {
         this.panelPaused = false;
         this.lastReward = null;
         this.projectiles = [];
-        this.prepareCurrentStage();
+        this.prepareCurrentStage(this.activeGuestId);
     }
     nextStage() {
         this.stage += 1;
@@ -78,22 +78,15 @@ export class DungeonEngine {
         this.lastReward = null;
         this.projectiles = [];
         this.userPaused = false;
-        this.prepareCurrentStage();
+        this.prepareCurrentStage(this.activeGuestId);
         this.persist();
     }
-    prepareCurrentStage() {
-        this.activeGuestId = null;
-        this.guestUnit = null;
+    prepareCurrentStage(keepGuest = null) {
         this.enemies = [];
         this.wave = 1;
         this.buildHeroSquad();
-        if (isBossStage(this.stage)) {
-            this.phase = 'GUEST_WHEEL';
-        } else if (this.stage === 1) {
-            this.startStageWithGuest(this.rollRandomGuest());
-        } else {
-            this.startStageWithGuest(null);
-        }
+        const guestToUse = keepGuest ?? (this.stage === 1 ? this.rollRandomGuest() : null);
+        this.startStageWithGuest(guestToUse);
     }
     toggleUserPause() {
         if (this.phase !== 'BATTLING' && this.phase !== 'WAVE_INTRO') {
@@ -610,7 +603,8 @@ export class DungeonEngine {
                 this.emitEvent('wave_clear', 0, 0, `波次 ${this.wave} 肅清！`, '#34d399');
                 this.enterWave(this.wave + 1);
             } else {
-                const base = computeStageBaseReward(this.stage);
+                const clearedStage = this.stage;
+                const base = computeStageBaseReward(clearedStage);
                 const pirateBonus = this.activeGuestId === 'pirate' ? Math.round(base.gold * GUEST_CONFIGS.pirate.goldBonusRate) : 0;
                 const totalGold = base.gold + pirateBonus;
                 this.gold += totalGold;
@@ -622,11 +616,29 @@ export class DungeonEngine {
                     cans: base.cans,
                     isBossStage: base.boss
                 };
-                if (this.stage >= this.highestStage) {
-                    this.highestStage = this.stage + 1;
+                this.stage = clearedStage + 1;
+                if (this.stage > this.highestStage) {
+                    this.highestStage = this.stage;
                 }
-                this.phase = 'STAGE_CLEAR';
-                this.emitEvent('stage_clear', 0, 0, `第 ${this.stage} 關通關！`, '#fef08a');
+                this.projectiles = [];
+                if (base.boss) {
+                    this.emitEvent('stage_clear', 0, 0, `👑 擊破第 ${clearedStage} 關機械貓王！🪙+${totalGold} 🥫+${base.cans}`, '#fef08a', undefined, true);
+                    this.phase = 'GUEST_WHEEL';
+                } else {
+                    this.emitEvent('stage_clear', 0, 0, `🎉 第 ${clearedStage} 關通關！🪙+${totalGold} 🥫+${base.cans}`, '#fef08a');
+                    for (const hero of this.heroes){
+                        if (hero.alive) {
+                            hero.hp = Math.min(hero.maxHp, hero.hp + Math.round(hero.maxHp * 0.35));
+                        } else {
+                            hero.alive = true;
+                            hero.hp = Math.max(1, Math.ceil(hero.maxHp * 0.5));
+                        }
+                    }
+                    if (this.guestUnit) {
+                        this.guestUnit.atk = Math.round(36 * Math.pow(1.16, Math.max(0, this.stage - 1)));
+                    }
+                    this.enterWave(1);
+                }
                 this.persist();
             }
         }

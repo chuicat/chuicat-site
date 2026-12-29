@@ -107,7 +107,7 @@ export class DungeonEngine {
     this.panelPaused = false;
     this.lastReward = null;
     this.projectiles = [];
-    this.prepareCurrentStage();
+    this.prepareCurrentStage(this.activeGuestId);
   }
 
   public nextStage(): void {
@@ -118,27 +118,18 @@ export class DungeonEngine {
     this.lastReward = null;
     this.projectiles = [];
     this.userPaused = false;
-    this.prepareCurrentStage();
+    this.prepareCurrentStage(this.activeGuestId);
     this.persist();
   }
 
-  private prepareCurrentStage(): void {
-    this.activeGuestId = null;
-    this.guestUnit = null;
+  private prepareCurrentStage(keepGuest: GuestId | null = null): void {
     this.enemies = [];
     this.wave = 1;
     this.buildHeroSquad();
 
-    if (isBossStage(this.stage)) {
-      // Pop up Guest Wheel only on Boss stages (Stage 5, 10, 15...)
-      this.phase = 'GUEST_WHEEL';
-    } else if (this.stage === 1) {
-      // Stage 1: auto-roll and apply guest cat directly without popping up modal
-      this.startStageWithGuest(this.rollRandomGuest());
-    } else {
-      // Normal stages: jump directly into battle without asking
-      this.startStageWithGuest(null);
-    }
+    // Stage 1 automatically brings a starter guest directly; subsequent stages carry forward any Boss gift guest
+    const guestToUse = keepGuest ?? (this.stage === 1 ? this.rollRandomGuest() : null);
+    this.startStageWithGuest(guestToUse);
   }
 
   public toggleUserPause(): boolean {
@@ -726,7 +717,8 @@ export class DungeonEngine {
         this.enterWave(this.wave + 1);
       } else {
         // Stage Clear!
-        const base = computeStageBaseReward(this.stage);
+        const clearedStage = this.stage;
+        const base = computeStageBaseReward(clearedStage);
         const pirateBonus =
           this.activeGuestId === 'pirate'
             ? Math.round(base.gold * GUEST_CONFIGS.pirate.goldBonusRate)
@@ -741,11 +733,49 @@ export class DungeonEngine {
           cans: base.cans,
           isBossStage: base.boss,
         };
-        if (this.stage >= this.highestStage) {
-          this.highestStage = this.stage + 1;
+
+        // Advance stage counter immediately
+        this.stage = clearedStage + 1;
+        if (this.stage > this.highestStage) {
+          this.highestStage = this.stage;
         }
-        this.phase = 'STAGE_CLEAR';
-        this.emitEvent('stage_clear', 0, 0, `第 ${this.stage} 關通關！`, '#fef08a');
+        this.projectiles = [];
+
+        if (base.boss) {
+          // Defeating a Boss unlocks the Boss Victory Gift Wheel!
+          this.emitEvent(
+            'stage_clear',
+            0,
+            0,
+            `👑 擊破第 ${clearedStage} 關機械貓王！🪙+${totalGold} 🥫+${base.cans}`,
+            '#fef08a',
+            undefined,
+            true
+          );
+          this.phase = 'GUEST_WHEEL';
+        } else {
+          // Normal stage: auto-advance directly into next stage without asking to upgrade!
+          this.emitEvent(
+            'stage_clear',
+            0,
+            0,
+            `🎉 第 ${clearedStage} 關通關！🪙+${totalGold} 🥫+${base.cans}`,
+            '#fef08a'
+          );
+          for (const hero of this.heroes) {
+            if (hero.alive) {
+              hero.hp = Math.min(hero.maxHp, hero.hp + Math.round(hero.maxHp * 0.35));
+            } else {
+              hero.alive = true;
+              hero.hp = Math.max(1, Math.ceil(hero.maxHp * 0.5));
+            }
+          }
+          if (this.guestUnit) {
+            this.guestUnit.atk = Math.round(36 * Math.pow(1.16, Math.max(0, this.stage - 1)));
+          }
+          this.enterWave(1);
+        }
+
         this.persist();
       }
     }

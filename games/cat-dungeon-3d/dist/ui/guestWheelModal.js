@@ -37,23 +37,26 @@ export class GuestWheelModal {
     sync(snapshot, upgradeModalOpen) {
         const shouldShow = snapshot.phase === 'GUEST_WHEEL' && !upgradeModalOpen;
         if (shouldShow && !this.isOpen) {
-            this.openForStage(snapshot.stage, snapshot.isBossStage);
+            this.openForBossGift(snapshot);
         } else if (!shouldShow && this.isOpen) {
             this.close();
         }
     }
-    openForStage(stage, isBossStage) {
+    openForBossGift(snapshot) {
         this.isOpen = true;
         this.isSpinning = false;
         this.rolledGuest = null;
         this.clearTimers();
-        this.stageKicker.textContent = isBossStage ? `⚠️ 第 ${stage} 關（機械貓王 BOSS 關）` : `第 ${stage} 關遠征準備`;
+        const clearedBossStage = Math.max(1, snapshot.stage - 1);
+        const reward = snapshot.lastReward;
+        this.stageKicker.textContent = reward ? `👑 擊破第 ${clearedBossStage} 關 BOSS · 🪙+${reward.gold} 🥫+${reward.cans}` : `🎁 第 ${clearedBossStage} 關 BOSS 通關禮物`;
         this.wheelResult.hidden = true;
         this.spinBtn.hidden = false;
         this.spinBtn.disabled = false;
-        this.spinBtn.textContent = '🎰 轉動 BOSS 助陣輪盤（免費）';
+        this.spinBtn.textContent = '🎁 開啟 BOSS 禮物輪盤';
         this.confirmBtn.hidden = true;
         this.skipBtn.hidden = false;
+        this.skipBtn.textContent = '⚡ 跳過，直接繼續';
         this.backdrop.hidden = false;
     }
     close() {
@@ -86,7 +89,8 @@ export class GuestWheelModal {
     startSpin() {
         this.isSpinning = true;
         this.spinBtn.disabled = true;
-        this.spinBtn.textContent = '🎰 輪盤轉動中…';
+        this.spinBtn.textContent = '🎁 禮物輪盤轉動中…';
+        this.skipBtn.hidden = true;
         this.wheelResult.hidden = true;
         const guestId = this.engine.rollRandomGuest();
         this.rolledGuest = guestId;
@@ -107,18 +111,17 @@ export class GuestWheelModal {
             this.isSpinning = false;
             this.sfx.playWheelWin();
             this.resIco.textContent = cfg.icon;
-            this.resName.textContent = `${cfg.name}加入今關助陣！`;
+            this.resName.textContent = `獲得 ${cfg.name}！即刻帶隊出征！`;
             this.resDesc.textContent = cfg.desc;
             this.wheelResult.hidden = false;
             this.spinBtn.hidden = true;
-            this.confirmBtn.hidden = false;
-            this.confirmBtn.textContent = `⚔️ 即刻帶 ${cfg.icon}${cfg.name} 開戰！`;
+            this.confirmBtn.hidden = true;
             this.autoStartTimer = window.setTimeout(()=>{
                 if (!this.isOpen) return;
                 const guest = this.rolledGuest;
                 this.close();
                 this.engine.startStageWithGuest(guest);
-            }, 1050);
+            }, 950);
         }, 2250);
     }
     clearTimers() {
