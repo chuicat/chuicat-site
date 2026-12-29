@@ -159,6 +159,7 @@ html, body {
   align-items: center;
   justify-content: center;
   gap: 4px;
+  text-decoration: none;
   cursor: pointer;
   backdrop-filter: blur(6px);
 }
@@ -419,7 +420,8 @@ html, body {
 
 .garage-top {
   display: flex;
-  align-items: flex-start;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
   gap: 8px;
   padding: 12px 12px 8px;
@@ -445,6 +447,7 @@ html, body {
 
 .garage-top-btns {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
   flex-shrink: 0;
 }
