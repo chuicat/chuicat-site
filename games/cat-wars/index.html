@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="zh-Hant-HK">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#0b1220">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="貓咪戰">
+  <title>⚔️ 《貓咪戰》8×8 機戰風回合制戰棋 · ChuiCat 隨貓隨影</title>
+  <link rel="icon" type="image/png" href="../../assets/favicon.png">
+  <link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="cw-shell">
+    <main class="cw-app" id="cwApp">
+      <!-- Top Tactical Header -->
+      <header class="top-bar">
+        <div class="phase-pill is-player" id="phasePill" aria-live="polite">
+          <span class="phase-dot"></span>
+          <strong id="phaseText">我方回合</strong>
+          <span class="turn-tag" id="turnTag">第 1 回合</span>
+        </div>
+        <div class="top-tools">
+          <button type="button" class="tool-btn" id="btnSave" title="中途存檔">💾 存檔</button>
+          <button type="button" class="tool-btn" id="btnLoad" title="讀取存檔">📂 讀檔</button>
+          <button type="button" class="tool-btn icon-only" id="btnSound" title="開關音效" aria-label="開關音效">🔊</button>
+          <button type="button" class="tool-btn tool-btn--end" id="btnEndTurn" title="結束我方回合">結束</button>
+        </div>
+      </header>
+
+      <!-- Stage Title & Toast Strip -->
+      <div class="stage-strip">
+        <span class="stage-name" id="stageName">第 1 話：旺角後巷罐罐防衛戰</span>
+        <span class="fsm-toast" id="fsmToast">點選我方貓咪移動或行動</span>
+      </div>
+
+      <!-- 8x8 Tactical CSS Grid Board -->
+      <section class="board-wrap" aria-label="8×8 戰棋地圖">
+        <div class="tactical-grid" id="tacticalGrid" role="grid" aria-label="貓咪戰 8×8 戰場"></div>
+
+        <!-- Brief Phase Transition Ribbon -->
+        <div class="phase-banner" id="phaseBanner" hidden>
+          <span class="phase-banner-sub" id="phaseBannerSub">第 1 回合</span>
+          <strong class="phase-banner-main" id="phaseBannerMain">我方回合開始！</strong>
+        </div>
+      </section>
+
+      <!-- Bottom Compact Tactical Inspector / Action Dock -->
+      <section class="bottom-dock" id="bottomDock" aria-label="單位與地形資訊">
+        <!-- Default / Selected Unit & Terrain Panel -->
+        <div class="info-card" id="infoCard">
+          <div class="unit-summary" id="unitSummary">
+            <div class="avatar-box" id="infoAvatar">🐱</div>
+            <div class="unit-meta">
+              <div class="unit-title-row">
+                <strong id="infoName">《貓咪戰》就緒</strong>
+                <span class="unit-role" id="infoRole">3 vs 3 戰棋</span>
+              </div>
+              <div class="bars-row" id="infoBars" hidden>
+                <div class="stat-bar-wrap">
+                  <span class="bar-lbl">HP</span>
+                  <div class="bar-track"><div class="bar-fill bar-hp" id="infoHpFill"></div></div>
+                  <span class="bar-val" id="infoHpVal">110/110</span>
+                </div>
+                <div class="stat-bar-wrap" id="infoSpWrap">
+                  <span class="bar-lbl">SP</span>
+                  <div class="bar-track"><div class="bar-fill bar-sp" id="infoSpFill"></div></div>
+                  <span class="bar-val" id="infoSpVal">50/50</span>
+                </div>
+              </div>
+              <div class="stats-inline" id="infoStats">點擊地圖上任何貓咪或地形格查看詳情</div>
+            </div>
+          </div>
+
+          <div class="terrain-bar" id="terrainBar">
+            <span class="terrain-chip" id="terrainChip">🏙️ 後巷平地</span>
+            <span class="terrain-desc" id="terrainDesc">📦紙皮箱 迴+20%防+20% · ❄️冷氣機 射程+1 · 💧水窪 移×2</span>
+          </div>
+        </div>
+
+        <!-- Action Menu Sheet (Shown in ACTION_MENU state) -->
+        <div class="action-panel" id="actionPanel" hidden>
+          <div class="panel-head">
+            <strong id="actionTitle">奶黃包 — 選擇行動</strong>
+            <span class="sp-badge" id="actionSpBadge">SP 50/50</span>
+          </div>
+          <div class="action-grid" id="actionGrid"></div>
+          <!-- Inline Spirit Commands Sub-Panel -->
+          <div class="spirit-panel" id="spiritPanel" hidden>
+            <div class="spirit-head">
+              <span>✨ 貓版精神指令（不消耗行動回合）</span>
+              <button type="button" class="mini-close" id="btnCloseSpirit">返回</button>
+            </div>
+            <div class="spirit-list" id="spiritList"></div>
+          </div>
+        </div>
+
+        <!-- Targeting Prompt Bar (Shown in TARGETING state) -->
+        <div class="target-panel" id="targetPanel" hidden>
+          <div class="panel-head">
+            <strong id="targetTitle">選擇攻擊目標</strong>
+            <button type="button" class="mini-close" id="btnCancelTarget">↩️ 返回選單</button>
+          </div>
+          <p class="target-hint" id="targetHint">請點擊地圖上閃爍紅格嘅敵人發動攻擊！</p>
+          <div class="target-preview" id="targetPreview" hidden>
+            <div class="preview-nums" id="targetPreviewNums"></div>
+            <button type="button" class="confirm-hit-btn" id="btnConfirmTarget">⚔️ 確認發動！</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Enemy Turn Defense 3-Choice Overlay (反擊 / 防禦 / 迴避) -->
+      <div class="modal-backdrop" id="defenseModal" hidden>
+        <div class="srw-dialog">
+          <div class="dialog-badge">⚠️ 敵方發動攻擊！</div>
+          <h2 class="dialog-title" id="defTitle">巷仔惡霸 襲擊 奶黃包！</h2>
+          <div class="def-matchup">
+            <div class="def-side">
+              <div class="def-avatar" id="defAttackerAvatar">👹</div>
+              <strong id="defAttackerName">惡霸</strong>
+              <span id="defAttackerWeapon">後巷偷咬</span>
+            </div>
+            <div class="def-vs">VS</div>
+            <div class="def-side">
+              <div class="def-avatar" id="defDefenderAvatar">🐱</div>
+              <strong id="defDefenderName">奶黃包</strong>
+              <span id="defDefenderHp">HP 110/110</span>
+            </div>
+          </div>
+          <div class="def-forecast" id="defForecast">預估命中 75% · 預估傷害 28</div>
+          <div class="def-spirit-note" id="defSpiritNote" hidden>💨 貓步（必閃）發動中：本次攻擊必定迴避！</div>
+          <div class="def-choices">
+            <button type="button" class="def-btn def-btn--counter" id="btnDefCounter">
+              <strong>⚔️ 反擊</strong>
+              <span id="defCounterSub">受擊後反打</span>
+            </button>
+            <button type="button" class="def-btn def-btn--guard" id="btnDefGuard">
+              <strong>🛡️ 防禦</strong>
+              <span>受到傷害減半 (-50%)</span>
+            </button>
+            <button type="button" class="def-btn def-btn--evade" id="btnDefEvade">
+              <strong>💨 迴避</strong>
+              <span>本次迴避率 +35%</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- SRW Split-Screen Combat Cut-In Overlay (~1.3s dramatic battle animation) -->
+      <div class="combat-overlay" id="combatOverlay" hidden>
+        <div class="combat-stage" id="combatStage">
+          <div class="speed-lines" aria-hidden="true"></div>
+          <div class="combat-banner" id="combatBanner">🐾 肉球連擊！</div>
+          <div class="combat-split">
+            <!-- Left Side: Player Cat -->
+            <div class="combat-fighter fighter-left" id="combatLeft">
+              <div class="fighter-tag">我方</div>
+              <div class="fighter-portrait" id="cbLeftPortrait"></div>
+              <div class="fighter-name" id="cbLeftName">奶黃包</div>
+              <div class="cb-hp-track"><div class="cb-hp-fill" id="cbLeftHpFill"></div></div>
+              <div class="cb-hp-text" id="cbLeftHpText">110 / 110</div>
+              <div class="cb-spirits" id="cbLeftSpirits"></div>
+              <div class="cb-pop" id="cbLeftPop"></div>
+            </div>
+
+            <div class="combat-divider" aria-hidden="true">⚡</div>
+
+            <!-- Right Side: Enemy -->
+            <div class="combat-fighter fighter-right" id="combatRight">
+              <div class="fighter-tag tag-enemy">敵方</div>
+              <div class="fighter-portrait" id="cbRightPortrait"></div>
+              <div class="fighter-name" id="cbRightName">巷仔惡霸</div>
+              <div class="cb-hp-track"><div class="cb-hp-fill fill-enemy" id="cbRightHpFill"></div></div>
+              <div class="cb-hp-text" id="cbRightHpText">90 / 90</div>
+              <div class="cb-spirits" id="cbRightSpirits"></div>
+              <div class="cb-pop" id="cbRightPop"></div>
+            </div>
+          </div>
+          <div class="combat-footer">
+            <span id="combatHitInfo">命中率 92%</span>
+            <span id="combatResultInfo">發動攻擊！</span>
+          </div>
+          <div class="combat-fx-layer" id="combatFxLayer" aria-hidden="true"></div>
+        </div>
+      </div>
+
+      <!-- Victory / Defeat Modal -->
+      <div class="modal-backdrop" id="resultModal" hidden>
+        <div class="srw-dialog result-dialog">
+          <div class="dialog-badge" id="resBadge">🏆 STAGE CLEAR</div>
+          <h2 class="dialog-title" id="resTitle">我方大勝！守護後巷罐罐！</h2>
+          <p class="res-desc" id="resDesc">共使用 4 回合擊退所有巷仔惡霸！</p>
+          <div class="res-actions">
+            <button type="button" class="confirm-hit-btn" id="btnRestart">🔁 再打一局</button>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="config.js" defer></script>
+  <script src="game.js" defer></script>
+</body>
+</html>
