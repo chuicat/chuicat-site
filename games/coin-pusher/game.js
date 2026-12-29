@@ -1897,17 +1897,32 @@
     if (e.cancelable) e.preventDefault();
   }, { passive: false });
 
-  var arcadeButtons = document.querySelectorAll('.arcade-btn');
-  for (var ab = 0; ab < arcadeButtons.length; ab++) {
-    arcadeButtons[ab].addEventListener('contextmenu', function (e) { e.preventDefault(); });
-    arcadeButtons[ab].addEventListener('selectstart', function (e) { e.preventDefault(); });
+  var lastTouchEndAt = 0;
+  document.addEventListener('touchend', function (e) {
+    if (e.target && e.target.tagName === 'INPUT') return;
+    var now = Date.now();
+    if (now - lastTouchEndAt <= 320 && e.cancelable) {
+      e.preventDefault();
+    }
+    lastTouchEndAt = now;
+  }, { passive: false });
+
+  function bindArcadeTap(el, fn) {
+    if (!el) return;
+    el.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+    el.addEventListener('selectstart', function (e) { e.preventDefault(); });
+    el.addEventListener('dblclick', function (e) { e.preventDefault(); });
+    el.addEventListener('pointerdown', function (e) {
+      if (e.cancelable) e.preventDefault();
+      fn();
+    });
   }
 
-  document.getElementById('dropCenterBtn').addEventListener('click', function () {
+  bindArcadeTap(document.getElementById('dropCenterBtn'), function () {
     dropCoinAt(aimX + (Math.random() - 0.5) * 0.16, false);
   });
 
-  document.getElementById('dropBurstBtn').addEventListener('click', function () {
+  bindArcadeTap(document.getElementById('dropBurstBtn'), function () {
     var offsets = [-0.26, 0, 0.26];
     offsets.forEach(function (off, idx) {
       setTimeout(function () {
@@ -1925,8 +1940,8 @@
     updateHUD();
   }
 
-  document.getElementById('refillBtn').addEventListener('click', doFreeRefill);
-  document.getElementById('modalRefillBtn').addEventListener('click', doFreeRefill);
+  bindArcadeTap(document.getElementById('refillBtn'), doFreeRefill);
+  bindArcadeTap(document.getElementById('modalRefillBtn'), doFreeRefill);
 
   document.getElementById('resetBtn').addEventListener('click', function () {
     initMachine();
