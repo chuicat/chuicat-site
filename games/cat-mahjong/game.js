@@ -144,7 +144,6 @@
 
   var albumCountEl = document.getElementById('albumCount');
   var coinCountEl = document.getElementById('coinCount');
-  var bgmBtn = document.getElementById('bgmBtn');
   var soundBtn = document.getElementById('soundBtn');
   var doubleBuffPill = document.getElementById('doubleBuffPill');
   var usePeekBtn = document.getElementById('usePeekBtn');
@@ -335,26 +334,9 @@
      ------------------------------------------------------------------------ */
   var audioCtx = null;
   var soundEnabled = true;
-  var bgmEnabled = true;
-  var bgmTimer = null;
-  var bgmStep = 0;
 
-  // Cheerful retro HK mahjong parlour pentatonic arcade loop (16 steps)
-  var BGM_MELODY = [
-    523.25, 659.25, 783.99, 659.25, 880.00, 783.99, 659.25, 587.33,
-    523.25, 587.33, 659.25, 783.99, 880.00, 1046.50, 880.00, 783.99,
-    659.25, 783.99, 880.00, 783.99, 659.25, 587.33, 523.25, 440.00,
-    523.25, 659.25, 587.33, 523.25, 440.00, 523.25, 587.33, 0
-  ];
-  var BGM_BASS = [
-    130.81, 0, 196.00, 0, 174.61, 0, 196.00, 0,
-    130.81, 0, 164.81, 0, 196.00, 0, 220.00, 0,
-    174.61, 0, 220.00, 0, 146.83, 0, 196.00, 0,
-    130.81, 0, 196.00, 0, 130.81, 0, 196.00, 0
-  ];
-
-  function ensureAudio(allowForBgm) {
-    if (!soundEnabled && !(allowForBgm && bgmEnabled)) return null;
+  function ensureAudio() {
+    if (!soundEnabled) return null;
     try {
       if (!audioCtx) {
         var AC = window.AudioContext || window.webkitAudioContext;
@@ -363,58 +345,15 @@
       if (audioCtx && audioCtx.state === 'suspended') {
         audioCtx.resume().catch(function () {});
       }
-      if (bgmEnabled && !bgmTimer && audioCtx) {
-        startBgmLoop();
-      }
     } catch (_) {
       return null;
     }
     return audioCtx;
   }
 
-  function playBgmNote(freq, dur, type, vol) {
-    if (!bgmEnabled || !audioCtx || audioCtx.state !== 'running' || !freq) return;
-    try {
-      var t = audioCtx.currentTime;
-      var osc = audioCtx.createOscillator();
-      var gain = audioCtx.createGain();
-      osc.type = type || 'triangle';
-      osc.frequency.setValueAtTime(freq, t);
-      gain.gain.setValueAtTime(0.0001, t);
-      gain.gain.linearRampToValueAtTime(vol, t + 0.015);
-      gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-      osc.connect(gain);
-      gain.connect(audioCtx.destination);
-      osc.start(t);
-      osc.stop(t + dur + 0.02);
-    } catch (_) {}
-  }
-
-  function startBgmLoop() {
-    if (bgmTimer || !bgmEnabled) return;
-    bgmTimer = setInterval(function () {
-      if (!bgmEnabled || document.hidden || !audioCtx || audioCtx.state !== 'running') return;
-      var idx = bgmStep % BGM_MELODY.length;
-      var mel = BGM_MELODY[idx];
-      var bas = BGM_BASS[idx];
-      if (mel) playBgmNote(mel, 0.2, 'triangle', 0.026);
-      if (bas) playBgmNote(bas, 0.26, 'sine', 0.032);
-      // Soft retro woodblock accent on offbeats
-      if (idx % 4 === 2) playBgmNote(1180, 0.028, 'square', 0.008);
-      bgmStep = (bgmStep + 1) % BGM_MELODY.length;
-    }, 235);
-  }
-
-  function stopBgmLoop() {
-    if (bgmTimer) {
-      clearInterval(bgmTimer);
-      bgmTimer = null;
-    }
-  }
-
   function playTone(freq, dur, type, vol, delay) {
     if (!soundEnabled) return;
-    var ac = ensureAudio(false);
+    var ac = ensureAudio();
     if (!ac) return;
     try {
       var t = Math.max(ac.currentTime, ac.currentTime + (delay || 0));
@@ -2523,35 +2462,12 @@
 
   powerBtn.addEventListener('click', usePowerSkill);
 
-  if (bgmBtn) {
-    bgmBtn.addEventListener('click', function () {
-      bgmEnabled = !bgmEnabled;
-      bgmBtn.classList.toggle('is-muted', !bgmEnabled);
-      bgmBtn.textContent = bgmEnabled ? '🎵' : '🔕';
-      if (bgmEnabled) {
-        ensureAudio(true);
-        startBgmLoop();
-      } else {
-        stopBgmLoop();
-      }
-    });
-  }
-
   soundBtn.addEventListener('click', function () {
     soundEnabled = !soundEnabled;
     soundBtn.classList.toggle('is-muted', !soundEnabled);
     soundBtn.textContent = soundEnabled ? '🔊' : '🔇';
     if (soundEnabled) sfxTileClack();
   });
-
-  // Unlock BGM cleanly on first user interaction anywhere in the cabinet
-  function unlockFirstAudio() {
-    ensureAudio(true);
-    window.removeEventListener('pointerdown', unlockFirstAudio);
-    window.removeEventListener('touchstart', unlockFirstAudio);
-  }
-  window.addEventListener('pointerdown', unlockFirstAudio, { passive: true });
-  window.addEventListener('touchstart', unlockFirstAudio, { passive: true });
 
   // Retro Arcade Keyboard A–N support on desktop!
   window.addEventListener('keydown', function (e) {
