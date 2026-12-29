@@ -775,7 +775,7 @@ button {
    Bottom Player Hand Rack with Iconic Retro A–N Keys!
    ========================================================================== */
 .player-rack-wrap {
-  padding-top: 6px;
+  padding-top: 10px;
   border-top: 1.5px solid rgba(255, 255, 255, 0.16);
 }
 
@@ -784,6 +784,10 @@ button {
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 6px 4px;
   align-items: end;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 
 @media (min-width: 560px) {
@@ -803,6 +807,12 @@ button {
   padding: 0;
   width: 100%;
   position: relative;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .hand-slot .mj-tile {
@@ -819,11 +829,75 @@ button {
     1.5px 3px 0 rgba(4, 24, 9, 0.75);
 }
 
+.hand-slot.is-selected {
+  z-index: 6;
+}
+
 .hand-slot.is-selected .mj-tile {
-  transform: translateY(-9px);
-  box-shadow:
-    0 0 0 2.5px var(--gold),
-    0 8px 14px rgba(0, 0, 0, 0.55);
+  transform: translateY(-11px) scale(1.06);
+  border-color: #fffde7;
+  border-top-color: #ffe44d;
+  border-bottom-color: #ff9f0a;
+  animation: selectedTileFlash 0.48s ease-in-out infinite alternate;
+}
+
+.hand-slot.is-selected .mj-tile::before {
+  content: "";
+  position: absolute;
+  inset: -25%;
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(
+    112deg,
+    transparent 22%,
+    rgba(255, 255, 255, 0.25) 38%,
+    rgba(255, 254, 232, 0.94) 50%,
+    rgba(255, 224, 71, 0.48) 60%,
+    transparent 76%
+  );
+  transform: translateX(-135%) skewX(-12deg);
+  animation: selectedTileSheen 0.95s ease-in-out infinite;
+}
+
+@keyframes selectedTileFlash {
+  0% {
+    border-color: #ffe047;
+    box-shadow:
+      0 0 0 2px #fff7ae,
+      0 0 0 4px #ffae00,
+      0 0 10px 2px rgba(255, 212, 0, 0.74),
+      0 10px 16px rgba(0, 0, 0, 0.56);
+    filter: brightness(1.03);
+  }
+  100% {
+    border-color: #ffffff;
+    box-shadow:
+      0 0 0 2.5px #ffffff,
+      0 0 0 5px #ffea00,
+      0 0 18px 4px rgba(255, 246, 130, 0.98),
+      0 0 32px 7px rgba(255, 196, 0, 0.88),
+      0 11px 20px rgba(0, 0, 0, 0.62);
+    filter: brightness(1.14) saturate(1.16);
+  }
+}
+
+@keyframes selectedTileSheen {
+  0% {
+    transform: translateX(-135%) skewX(-12deg);
+  }
+  62%, 100% {
+    transform: translateX(145%) skewX(-12deg);
+  }
+}
+
+@media (hover: hover) {
+  .hand-slot:not(.is-selected):hover .mj-tile {
+    transform: translateY(-4px);
+    box-shadow:
+      0 0 0 2px rgba(255, 236, 128, 0.85),
+      0 0 10px rgba(255, 212, 0, 0.45),
+      1.5px 5px 8px rgba(4, 24, 9, 0.65);
+  }
 }
 
 .hand-slot.is-tenpai-discard .mj-tile::after {
@@ -831,6 +905,7 @@ button {
   position: absolute;
   top: 1px;
   right: 1px;
+  z-index: 3;
   background: #e11d48;
   color: #fff;
   font-size: 0.52rem;
@@ -847,10 +922,20 @@ button {
   color: #ffffff;
   text-shadow: 1.5px 1.5px 0 #051c0a;
   line-height: 1;
+  transition: color 0.12s ease, transform 0.12s ease, text-shadow 0.12s ease;
 }
 
 .hand-slot.is-drawn .slot-key {
   color: var(--gold);
+}
+
+.hand-slot.is-selected .slot-key {
+  color: #fff59d;
+  transform: scale(1.16);
+  text-shadow:
+    0 0 9px rgba(255, 230, 0, 0.98),
+    0 0 16px rgba(255, 174, 0, 0.82),
+    1.5px 1.5px 0 #051c0a;
 }
 
 .rack-hint {

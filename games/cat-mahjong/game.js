@@ -1779,17 +1779,17 @@
     }
 
     // Tenpai Hint (when player has 13 tiles or checking discards on 14 tiles)
-    var tenpaiDiscardMap = {};
+    currentTenpaiDiscardMap = {};
     var waits = [];
     if (turn === 'player' && playerHand.length === (4 - playerMelds.length) * 3 + 2) {
       for (var di = 0; di < playerHand.length; di++) {
         var sub = playerHand.slice();
         sub.splice(di, 1);
         var w = getWaitingTiles(sub, playerMelds, activePool);
-        if (w.length > 0) tenpaiDiscardMap[di] = w;
+        if (w.length > 0) currentTenpaiDiscardMap[di] = w;
       }
-      if (selectedIdx >= 0 && tenpaiDiscardMap[selectedIdx]) {
-        waits = tenpaiDiscardMap[selectedIdx];
+      if (selectedIdx >= 0 && currentTenpaiDiscardMap[selectedIdx]) {
+        waits = currentTenpaiDiscardMap[selectedIdx];
       }
     } else if (playerHand.length === (4 - playerMelds.length) * 3 + 1) {
       waits = getWaitingTiles(playerHand, playerMelds, activePool);
@@ -1805,100 +1805,195 @@
       tenpaiBarEl.hidden = true;
     }
 
-    // Helper to update selection highlight & tenpai hint without tearing down DOM (prevents iOS double-tap zoom!)
-    function updateSelectionUI() {
-      var slots = playerHandEl.children;
-      for (var s = 0; s < slots.length; s++) {
-        slots[s].classList.toggle('is-selected', s === selectedIdx);
-      }
-      var curWaits = [];
-      if (selectedIdx >= 0 && tenpaiDiscardMap[selectedIdx]) {
-        curWaits = tenpaiDiscardMap[selectedIdx];
-      } else if (playerHand.length === (4 - playerMelds.length) * 3 + 1) {
-        curWaits = getWaitingTiles(playerHand, playerMelds, activePool);
-      }
-      if (curWaits.length > 0) {
-        tenpaiBarEl.hidden = false;
-        tenpaiTilesEl.innerHTML = '';
-        curWaits.slice(0, 8).forEach(function (wt) {
-          tenpaiTilesEl.appendChild(createTileEl(wt, 'mj-tile--xs'));
-        });
-      } else {
-        tenpaiBarEl.hidden = true;
-      }
-      if (turn === 'player' && selectedIdx >= 0 && playerHand[selectedIdx] !== undefined) {
-        rackHintEl.textContent = '已揀「' + tileName(playerHand[selectedIdx]) + '」— 再撳一次即刻打出！';
-      } else {
-        rackHintEl.textContent = '👆 撳一下揀牌，再撳一下打出（電腦可用 A–N 鍵）';
-      }
+    // Bottom Player Hand Rack with Retro A..N Labels!
+    playerHandEl.innerHTML = '';
+    for (var hi = 0; hi < playerHand.length; hi++) {
+      var tileId = playerHand[hi];
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.dataset.idx = String(hi);
+      btn.className = 'hand-slot' +
+        (hi === drawnIndex ? ' is-drawn' : '') +
+        (hi === selectedIdx ? ' is-selected' : '') +
+        (currentTenpaiDiscardMap[hi] ? ' is-tenpai-discard' : '');
+      btn.setAttribute('aria-label', tileName(tileId) + ' (' + (KEY_LABELS[hi] || '') + ')');
+
+      var tileDiv = createTileEl(tileId, tileId === doraTile ? 'mj-tile--dora-glow' : '');
+      var keySpan = document.createElement('span');
+      keySpan.className = 'slot-key';
+      keySpan.textContent = KEY_LABELS[hi] || '';
+
+      btn.appendChild(tileDiv);
+      btn.appendChild(keySpan);
+      playerHandEl.appendChild(btn);
     }
 
-    function handleTileTap(idx) {
-      if (turn !== 'player') return;
+    updateRackHintText();
+    saveSession();
+  }
+
+  var currentTenpaiDiscardMap = {};
+
+  function updateRackHintText() {
+    if (turn === 'player' && selectedIdx >= 0 && playerHand[selectedIdx] !== undefined) {
+      rackHintEl.textContent = '已揀「' + tileName(playerHand[selectedIdx]) + '」— 再撳一次即刻打出！（手指可繼續掃揀其他牌）';
+    } else {
+      rackHintEl.textContent = '👆 手指放上去／左右掃自動揀牌，再撳已亮牌打出（電腦可用 A–N 鍵）';
+    }
+  }
+
+  // Update selection highlight & tenpai hint without tearing down DOM (prevents iOS zoom & keeps sliding smooth)
+  function updateSelectionUI() {
+    var slots = playerHandEl.children;
+    for (var s = 0; s < slots.length; s++) {
+      slots[s].classList.toggle('is-selected', s === selectedIdx);
+    }
+    var curWaits = [];
+    if (selectedIdx >= 0 && currentTenpaiDiscardMap[selectedIdx]) {
+      curWaits = currentTenpaiDiscardMap[selectedIdx];
+    } else if (playerHand.length === (4 - playerMelds.length) * 3 + 1) {
+      curWaits = getWaitingTiles(playerHand, playerMelds, activePool);
+    }
+    if (curWaits.length > 0) {
+      tenpaiBarEl.hidden = false;
+      tenpaiTilesEl.innerHTML = '';
+      curWaits.slice(0, 8).forEach(function (wt) {
+        tenpaiTilesEl.appendChild(createTileEl(wt, 'mj-tile--xs'));
+      });
+    } else {
+      tenpaiBarEl.hidden = true;
+    }
+    updateRackHintText();
+  }
+
+  // Hit-test stationary .hand-slot cells so elevated .mj-tile transform never causes row jitter
+  function getHandSlotIndexAtPoint(clientX, clientY) {
+    var slots = playerHandEl.children;
+    for (var i = 0; i < slots.length; i++) {
+      var rect = slots[i].getBoundingClientRect();
+      if (
+        clientX >= rect.left - 3 &&
+        clientX <= rect.right + 3 &&
+        clientY >= rect.top - 4 &&
+        clientY <= rect.bottom + 4
+      ) {
+        return i;
+      }
+    }
+    return -1;
+  }
+
+  function selectHandTile(idx) {
+    if (turn !== 'player' || idx < 0 || idx >= playerHand.length) return;
+    ensureAudio();
+    if (selectedIdx !== idx) {
+      selectedIdx = idx;
+      sfxSelect();
+      updateSelectionUI();
+    }
+  }
+
+  // One-time delegated instant touch-down & finger-slide selection (plus desktop mouse press-and-slide)
+  (function bindPlayerHandTouch() {
+    var touchActive = false;
+    var touchStartIdx = -1;
+    var touchStartedOnSelected = false;
+    var touchSlid = false;
+    var touchStartX = 0;
+    var touchStartY = 0;
+    var lastTouchAt = 0;
+
+    function beginSelectGesture(clientX, clientY) {
+      var idx = getHandSlotIndexAtPoint(clientX, clientY);
+      if (idx < 0 || idx >= playerHand.length) return false;
       ensureAudio();
-      if (selectedIdx === idx) {
-        playerDiscard(idx);
-      } else {
+      touchActive = true;
+      touchStartIdx = idx;
+      touchStartedOnSelected = (selectedIdx === idx);
+      touchSlid = false;
+      touchStartX = clientX;
+      touchStartY = clientY;
+      if (selectedIdx !== idx) {
         selectedIdx = idx;
         sfxSelect();
         updateSelectionUI();
       }
+      return true;
     }
 
-    // Bottom Player Hand Rack with Retro A..N Labels!
-    playerHandEl.innerHTML = '';
-    for (var hi = 0; hi < playerHand.length; hi++) {
-      (function (idx, tileId) {
-        var btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'hand-slot' +
-          (idx === drawnIndex ? ' is-drawn' : '') +
-          (idx === selectedIdx ? ' is-selected' : '') +
-          (tenpaiDiscardMap[idx] ? ' is-tenpai-discard' : '');
-        btn.setAttribute('aria-label', tileName(tileId) + ' (' + (KEY_LABELS[idx] || '') + ')');
-
-        var tileDiv = createTileEl(tileId, tileId === doraTile ? 'mj-tile--dora-glow' : '');
-        var keySpan = document.createElement('span');
-        keySpan.className = 'slot-key';
-        keySpan.textContent = KEY_LABELS[idx] || '';
-
-        btn.appendChild(tileDiv);
-        btn.appendChild(keySpan);
-
-        var tStartX = 0, tStartY = 0, lastTouchAt = 0;
-        btn.addEventListener('touchstart', function (e) {
-          if (e.touches && e.touches.length === 1) {
-            tStartX = e.touches[0].clientX;
-            tStartY = e.touches[0].clientY;
-          }
-        }, { passive: true });
-
-        btn.addEventListener('touchend', function (e) {
-          if (!e.changedTouches || !e.changedTouches.length) return;
-          var dx = Math.abs(e.changedTouches[0].clientX - tStartX);
-          var dy = Math.abs(e.changedTouches[0].clientY - tStartY);
-          if (dx < 16 && dy < 16) {
-            lastTouchAt = Date.now();
-            if (e.cancelable) e.preventDefault(); // 100% blocks iOS Safari double-tap zoom!
-            handleTileTap(idx);
-          }
-        }, { passive: false });
-
-        btn.addEventListener('click', function () {
-          if (Date.now() - lastTouchAt < 500) return;
-          handleTileTap(idx);
-        });
-        playerHandEl.appendChild(btn);
-      })(hi, playerHand[hi]);
+    function moveSelectGesture(clientX, clientY) {
+      if (!touchActive || turn !== 'player') return;
+      var idx = getHandSlotIndexAtPoint(clientX, clientY);
+      if (idx >= 0 && idx < playerHand.length && idx !== selectedIdx) {
+        touchSlid = true;
+        selectedIdx = idx;
+        sfxSelect();
+        updateSelectionUI();
+      } else if (idx !== touchStartIdx && Math.hypot(clientX - touchStartX, clientY - touchStartY) > 22) {
+        touchSlid = true;
+      }
     }
 
-    if (turn === 'player' && selectedIdx >= 0 && playerHand[selectedIdx] !== undefined) {
-      rackHintEl.textContent = '已揀「' + tileName(playerHand[selectedIdx]) + '」— 再撳一次即刻打出！';
-    } else {
-      rackHintEl.textContent = '👆 撳一下揀牌，再撳一下打出（電腦可用 A–N 鍵）';
+    function endSelectGesture(clientX, clientY) {
+      if (!touchActive) return;
+      touchActive = false;
+      if (turn !== 'player') return;
+      var endIdx = getHandSlotIndexAtPoint(clientX, clientY);
+      var dist = Math.hypot(clientX - touchStartX, clientY - touchStartY);
+      if (!touchSlid && touchStartedOnSelected && endIdx === touchStartIdx && dist < 28 && selectedIdx === touchStartIdx) {
+        playerDiscard(touchStartIdx);
+      }
     }
-    saveSession();
-  }
+
+    playerHandEl.addEventListener('touchstart', function (e) {
+      if (turn !== 'player' || !e.touches || e.touches.length !== 1) return;
+      var t = e.touches[0];
+      lastTouchAt = Date.now();
+      if (beginSelectGesture(t.clientX, t.clientY)) {
+        if (e.cancelable) e.preventDefault(); // Instant response & blocks iOS magnifier/zoom
+      }
+    }, { passive: false });
+
+    playerHandEl.addEventListener('touchmove', function (e) {
+      if (!touchActive || turn !== 'player' || !e.touches || e.touches.length !== 1) return;
+      if (e.cancelable) e.preventDefault(); // Smooth slide across tiles without page scroll
+      var t = e.touches[0];
+      moveSelectGesture(t.clientX, t.clientY);
+    }, { passive: false });
+
+    playerHandEl.addEventListener('touchend', function (e) {
+      if (!touchActive) return;
+      lastTouchAt = Date.now();
+      if (e.cancelable) e.preventDefault();
+      if (!e.changedTouches || !e.changedTouches.length) {
+        touchActive = false;
+        return;
+      }
+      var t = e.changedTouches[0];
+      endSelectGesture(t.clientX, t.clientY);
+    }, { passive: false });
+
+    playerHandEl.addEventListener('touchcancel', function () {
+      touchActive = false;
+    });
+
+    // Desktop mouse press-and-slide (strictly ignored after recent touch events)
+    playerHandEl.addEventListener('mousedown', function (e) {
+      if (Date.now() - lastTouchAt < 500) return;
+      if (turn !== 'player' || e.button !== 0) return;
+      beginSelectGesture(e.clientX, e.clientY);
+    });
+
+    window.addEventListener('mousemove', function (e) {
+      if (!touchActive || Date.now() - lastTouchAt < 500) return;
+      moveSelectGesture(e.clientX, e.clientY);
+    });
+
+    window.addEventListener('mouseup', function (e) {
+      if (!touchActive || Date.now() - lastTouchAt < 500) return;
+      endSelectGesture(e.clientX, e.clientY);
+    });
+  })();
 
   /* ------------------------------------------------------------------------
      Album & Stage Selector Modals
@@ -2117,9 +2212,7 @@
     if (idx >= 0 && idx < playerHand.length) {
       if (selectedIdx === idx) playerDiscard(idx);
       else {
-        selectedIdx = idx;
-        sfxSelect();
-        renderAll();
+        selectHandTile(idx);
       }
     }
   });
