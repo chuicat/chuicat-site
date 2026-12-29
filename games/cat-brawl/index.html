@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="zh-Hant-HK">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#060918">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="貓強統一戰">
+  <title>🔥 《貓強統一戰》4貓雙線亂鬥格鬥 · ChuiCat 隨貓隨影</title>
+  <link rel="icon" type="image/png" href="../../assets/favicon.png">
+  <link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="cb-shell">
+    <main class="cb-app" id="cbApp">
+      <!-- Classic 16-bit 4-Fighter Top HUD (体 HP / 氣 KI × 4 Fighters!) -->
+      <header class="top-hud" id="topHud" aria-label="四位參戰貓咪血量與貓氣">
+        <div class="hud-slot" id="hudSlot0"></div>
+        <div class="hud-slot" id="hudSlot1"></div>
+        <div class="hud-slot" id="hudSlot2"></div>
+        <div class="hud-slot" id="hudSlot3"></div>
+      </header>
+
+      <!-- Utility Strip (Mode / Lane Indicator / Select / Audio) -->
+      <div class="util-strip">
+        <span class="util-pill" id="modeBadge">🤝 2對2 組隊戰</span>
+        <span class="util-pill util-pill--lane" id="laneBadge">📍 前線戰區</span>
+        <div class="util-right">
+          <button type="button" class="util-btn" id="btnMenu" title="換角色／換模式">🏠 換人</button>
+          <button type="button" class="util-btn icon-btn" id="btnSound" title="開關音效" aria-label="開關音效">🔊</button>
+        </div>
+      </div>
+
+      <!-- 2-Lane Floating HK Midnight Dimension Battle Stage -->
+      <section class="arena-wrap" id="arenaWrap" aria-label="貓強統一戰雙線格鬥舞台">
+        <canvas id="brawlCanvas" width="780" height="460" aria-label="4 貓雙線大亂鬥畫面"></canvas>
+        <div class="crt-scanlines" aria-hidden="true"></div>
+
+        <!-- Dramatic Super Move Cut-In Banner -->
+        <div class="super-cutin" id="superCutin" hidden>
+          <div class="super-portrait" id="superPortrait"></div>
+          <div class="super-text">
+            <span class="super-who" id="superWho">奶黃包 超必殺！</span>
+            <strong class="super-move" id="superMove">超級貓靈丸！</strong>
+          </div>
+        </div>
+
+        <!-- Center Round / KO Banner -->
+        <div class="center-banner" id="centerBanner" hidden>FIGHT!</div>
+      </section>
+
+      <!-- Mobile Ergonomic Arcade Controller (Left D-Pad+Lane · Right 4 Action Buttons) -->
+      <section class="arcade-pad" id="arcadePad" aria-label="格鬥控制器">
+        <div class="pad-col pad-left">
+          <div class="pad-row-2">
+            <button type="button" class="pad-btn pad-jump" id="btnJump" aria-label="跳躍">
+              <strong>▲ 跳躍</strong>
+            </button>
+            <button type="button" class="pad-btn pad-lane" id="btnLane" aria-label="切換前後線">
+              <strong>⇅ 換線</strong>
+            </button>
+          </div>
+          <div class="pad-row-2">
+            <button type="button" class="pad-btn pad-dir" id="btnLeft" aria-label="向左移動">
+              <strong>◀</strong>
+            </button>
+            <button type="button" class="pad-btn pad-dir" id="btnRight" aria-label="向右移動">
+              <strong>▶</strong>
+            </button>
+          </div>
+        </div>
+
+        <div class="pad-col pad-right">
+          <div class="pad-row-2">
+            <button type="button" class="pad-btn pad-atk" id="btnAtk" aria-label="輕重連擊">
+              <strong>👊 連擊</strong>
+              <span>三連肉球</span>
+            </button>
+            <button type="button" class="pad-btn pad-charge" id="btnCharge" aria-label="長按聚氣兼防禦">
+              <strong>✨ 聚氣/防</strong>
+              <span>長按儲氣</span>
+            </button>
+          </div>
+          <div class="pad-row-2">
+            <button type="button" class="pad-btn pad-spec" id="btnSpecial" aria-label="氣功必殺技">
+              <strong>⚡ 氣功技</strong>
+              <span id="lblSpecial">氣 28</span>
+            </button>
+            <button type="button" class="pad-btn pad-super" id="btnSuper" aria-label="超必殺技">
+              <strong>🔥 超必殺</strong>
+              <span id="lblSuper">氣 70</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Character & Battle Mode Selection Screen -->
+      <section class="overlay-screen" id="selectOverlay" aria-label="角色與模式選擇">
+        <div class="select-card">
+          <div class="select-head">
+            <span class="retro-kicker">CHUICAT 16-BIT ARENA FIGHTER</span>
+            <h1 class="select-title">🔥 貓強統一戰</h1>
+            <p class="select-sub">4 貓前後雙線亂鬥 · 長按聚氣爆發超必殺！</p>
+          </div>
+
+          <div class="mode-switch" role="tablist" aria-label="對戰模式">
+            <button type="button" class="mode-tab is-active" data-mode="2v2" id="tabMode2v2">🤝 2對2 組隊戰</button>
+            <button type="button" class="mode-tab" data-mode="ffa" id="tabModeFfa">💥 4貓大亂鬥</button>
+          </div>
+
+          <div class="roster-grid" id="rosterGrid"></div>
+
+          <div class="fighter-bio" id="fighterBio"></div>
+
+          <button type="button" class="start-fight-btn" id="btnStartFight">⚔️ 開打！貓強統一戰！</button>
+        </div>
+      </section>
+
+      <!-- Match Result Overlay -->
+      <section class="overlay-screen" id="resultOverlay" hidden aria-label="比賽結果">
+        <div class="select-card result-card">
+          <div class="retro-kicker" id="resKicker">MATCH SET</div>
+          <h2 class="select-title" id="resTitle">🏆 1P 勝利！</h2>
+          <p class="select-sub" id="resSub">奶黃包隊稱霸維港異次元！</p>
+          <div class="res-stats" id="resStats"></div>
+          <div class="res-btn-row">
+            <button type="button" class="util-btn res-sec-btn" id="btnResMenu">🐱 換角色</button>
+            <button type="button" class="start-fight-btn" id="btnRematch">🔁 再打一場！</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="config.js" defer></script>
+  <script src="game.js" defer></script>
+</body>
+</html>
