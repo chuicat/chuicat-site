@@ -838,71 +838,86 @@
     }
   }
 
-  function drawBackdrop() {
-    // 1. Bright Hong Kong Sunny Sky Gradient
-    var skyGrad = ctx.createLinearGradient(0, 0, 0, H * 0.42);
-    skyGrad.addColorStop(0, '#2563eb');
-    skyGrad.addColorStop(0.55, '#60a5fa');
-    skyGrad.addColorStop(0.85, '#bae6fd');
-    skyGrad.addColorStop(1, '#fef3c7');
-    ctx.fillStyle = skyGrad;
-    ctx.fillRect(0, 0, W, H * 0.45);
+  var MARKET_SIGNS = [
+    { text: '海鮮', bg: '#0e2938', border: '#22d3ee', fg: '#cffafe', refl: 'rgba(34, 211, 238, 0.34)' },
+    { text: '24H', bg: '#3b0d17', border: '#f43f5e', fg: '#ffffff', refl: 'rgba(244, 63, 94, 0.36)' },
+    { text: '燒味', bg: '#36120c', border: '#fb923c', fg: '#ffedd5', refl: 'rgba(251, 146, 60, 0.34)' },
+    { text: '珍珠奶茶', bg: '#0d2e29', border: '#2dd4bf', fg: '#ccfbf1', refl: 'rgba(45, 212, 191, 0.34)' },
+    { text: '茶餐廳', bg: '#2f1e09', border: '#facc15', fg: '#fef9c3', refl: 'rgba(250, 204, 21, 0.34)' },
+    { text: '隨貓隨影', bg: '#132540', border: '#38bdf8', fg: '#e0f2fe', refl: 'rgba(56, 189, 248, 0.35)' },
+    { text: '鮮肉', bg: '#3a0e1a', border: '#fb7185', fg: '#ffe4e6', refl: 'rgba(251, 113, 133, 0.34)' },
+    { text: '魚蛋粉', bg: '#2a180a', border: '#f59e0b', fg: '#fef3c7', refl: 'rgba(245, 158, 11, 0.34)' },
+    { text: '時菜', bg: '#0c2d1b', border: '#4ade80', fg: '#dcfce7', refl: 'rgba(74, 222, 128, 0.32)' },
+    { text: '大押', bg: '#381010', border: '#ef4444', fg: '#fef08a', refl: 'rgba(239, 68, 68, 0.34)' },
+    { text: '冰室', bg: '#122238', border: '#60a5fa', fg: '#dbeafe', refl: 'rgba(96, 165, 250, 0.34)' },
+    { text: '鮮果', bg: '#2e162e', border: '#e879f9', fg: '#fae8ff', refl: 'rgba(232, 121, 249, 0.32)' },
+  ];
 
-    // 2. Blocky Voxel White Clouds drifting gently
-    ctx.fillStyle = '#ffffff';
-    var cloudDrift = (clock * 6) % (W + 120);
+  // Realistic weathered Hong Kong wet-market concrete / ceramic-tile facade tones
+  var BUILDING_PALETTE = ['#8b837a', '#7c828a', '#8f8176', '#767d85', '#857d75', '#7e7974'];
+
+  function drawBackdrop() {
+    // 1. Overcast Rainy Hong Kong Misty Sky (matching Tier-4 realistic wet-street mood!)
+    var skyGrad = ctx.createLinearGradient(0, 0, 0, H * 0.44);
+    skyGrad.addColorStop(0, '#788494');
+    skyGrad.addColorStop(0.45, '#9ea9b7');
+    skyGrad.addColorStop(0.82, '#c5cdd8');
+    skyGrad.addColorStop(1, '#d7dde4');
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(0, 0, W, H * 0.46);
+
+    // 2. Soft Drifting Rainy Mist Clouds
+    var cloudDrift = (clock * 4.5) % (W + 160);
     [
-      { x: (cloudDrift + 40) % (W + 100) - 50, y: H * 0.11, s: 1.0 },
-      { x: (cloudDrift * 0.65 + 210) % (W + 100) - 50, y: H * 0.16, s: 0.78 },
+      { x: (cloudDrift + 30) % (W + 140) - 70, y: H * 0.10, rx: 64, ry: 16 },
+      { x: (cloudDrift * 0.6 + 210) % (W + 140) - 70, y: H * 0.17, rx: 78, ry: 18 },
     ].forEach(function (cl) {
-      var u = 10 * cl.s;
-      ctx.fillStyle = '#f8fafc';
-      ctx.fillRect(cl.x, cl.y, u * 5, u * 1.4);
-      ctx.fillRect(cl.x + u, cl.y - u * 0.9, u * 3, u * 1.1);
-      ctx.fillStyle = '#dbeafe';
-      ctx.fillRect(cl.x, cl.y + u * 1.1, u * 5, u * 0.45);
+      var cg = ctx.createRadialGradient(cl.x, cl.y, 4, cl.x, cl.y, cl.rx);
+      cg.addColorStop(0, 'rgba(232, 238, 245, 0.42)');
+      cg.addColorStop(1, 'rgba(180, 190, 204, 0)');
+      ctx.fillStyle = cg;
+      ctx.beginPath();
+      ctx.ellipse(cl.x, cl.y, cl.rx, cl.ry, 0, 0, Math.PI * 2);
+      ctx.fill();
     });
 
-    // 3. Distant Green Hong Kong Mountain & Pastel Voxel High-Rise Skyline (pans smoothly with cameraAngle!)
+    // 3. Misty Distant Hong Kong Hills & Faded Tenement Skyline
     var hy = H * 0.36;
     var panX = cameraAngle * W * 0.16;
 
-    // Warm sunlit lower-ground base so oblique diagonal angles never show sky gaps at edges
-    ctx.fillStyle = '#6c5c4e';
+    // Wet dark asphalt base below horizon so oblique curved turns never expose sky gaps
+    ctx.fillStyle = '#404854';
     ctx.fillRect(0, hy - 4, W, H - hy + 8);
 
-    ctx.fillStyle = '#3b8272';
+    ctx.fillStyle = 'rgba(116, 128, 142, 0.58)';
     ctx.beginPath();
-    ctx.moveTo(W * 0.10 + panX, hy);
-    ctx.lineTo(W * 0.36 + panX, hy - 54);
-    ctx.lineTo(W * 0.54 + panX, hy - 40);
-    ctx.lineTo(W * 0.74 + panX, hy - 68);
-    ctx.lineTo(W * 0.96 + panX, hy);
+    ctx.moveTo(W * 0.06 + panX, hy);
+    ctx.lineTo(W * 0.34 + panX, hy - 46);
+    ctx.lineTo(W * 0.54 + panX, hy - 34);
+    ctx.lineTo(W * 0.76 + panX, hy - 56);
+    ctx.lineTo(W * 0.98 + panX, hy);
     ctx.closePath();
     ctx.fill();
 
-    // Pastel distant HK towers
+    // Distant foggy HK towers fading cleanly into rain mist
     var towers = [
-      { x: 0.24, w: 0.08, h: 82, c: '#7ea2c9' },
-      { x: 0.36, w: 0.08, h: 96, c: '#7ea2c9' },
-      { x: 0.46, w: 0.09, h: 72, c: '#9db8d6' },
-      { x: 0.58, w: 0.08, h: 86, c: '#7b9ec4' },
-      { x: 0.68, w: 0.10, h: 112, c: '#6588b3' },
-      { x: 0.80, w: 0.08, h: 88, c: '#7496bd' },
+      { x: 0.24, w: 0.08, h: 78, c: 'rgba(130, 140, 154, 0.62)' },
+      { x: 0.36, w: 0.08, h: 92, c: 'rgba(122, 132, 146, 0.65)' },
+      { x: 0.46, w: 0.09, h: 68, c: 'rgba(142, 150, 162, 0.58)' },
+      { x: 0.58, w: 0.08, h: 84, c: 'rgba(124, 134, 148, 0.64)' },
+      { x: 0.68, w: 0.10, h: 106, c: 'rgba(114, 124, 138, 0.68)' },
+      { x: 0.80, w: 0.08, h: 82, c: 'rgba(126, 136, 150, 0.62)' },
     ];
     towers.forEach(function (tw) {
       var tx = W * tw.x + panX;
       ctx.fillStyle = tw.c;
       ctx.fillRect(tx, hy - tw.h, W * tw.w, tw.h + 10);
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.32)';
+      ctx.fillStyle = 'rgba(235, 240, 248, 0.22)';
       for (var wy = hy - tw.h + 6; wy < hy - 8; wy += 9) {
-        ctx.fillRect(tx + 3, wy, W * tw.w - 6, 3);
+        ctx.fillRect(tx + 3, wy, W * tw.w - 6, 2.5);
       }
     });
   }
-
-  var BUILDING_PALETTE = ['#e8836b', '#f2b880', '#d97762', '#64a6a6', '#e6c28b', '#c96f5b'];
-  var BANNER_COLORS = ['#dc2626', '#0d9488', '#eab308', '#b91c1c'];
 
   function drawRoadFloor() {
     var segLen = 10.5;
@@ -910,7 +925,7 @@
     var frac = scrollZ % segLen;
     var segs = [];
 
-    // Draw curving cobblestone road & sidewalks cleanly segment-by-segment (far -> near)
+    // Draw rain-slicked dark HK wet-market asphalt with double yellow lines, crosswalks & glossy puddle reflections!
     for (var i = 10; i >= 0; i--) {
       var zFar = (i + 1) * segLen - frac;
       var zNear = i * segLen - frac;
@@ -923,48 +938,128 @@
       var pNR = project(1.04, zN, 0);
       var pNL = project(-1.04, zN, 0);
 
-      // Solid curving cobblestone segment shading (warm sunlit haze in distance -> stone foreground)
-      var shade = i / 10;
-      var rCol = Math.round(132 + shade * 68);
-      var gCol = Math.round(123 + shade * 62);
-      var bCol = Math.round(114 + shade * 52);
-      var baseStone = 'rgb(' + rCol + ',' + gCol + ',' + bCol + ')';
-      drawQuad(pFL, pFR, pNR, pNL, baseStone, 'rgba(65, 56, 48, 0.24)', 1);
+      // Rain-soaked dark asphalt fading smoothly into misty grey horizon (Tier-4 look!)
+      var fogT = Math.pow(Math.min(1, i / 10), 1.35);
+      var rCol = Math.round(48 + fogT * 144);
+      var gCol = Math.round(54 + fogT * 146);
+      var bCol = Math.round(64 + fogT * 145);
+      drawQuad(pFL, pFR, pNR, pNL, 'rgb(' + rCol + ',' + gCol + ',' + bCol + ')', null);
 
-      var bandColor = segId % 2 === 0 ? 'rgba(255, 245, 224, 0.14)' : 'rgba(42, 34, 28, 0.08)';
-      drawQuad(pFL, pFR, pNR, pNL, bandColor, null);
+      // Subtle alternating wet-sheen asphalt bands
+      var wetBand = segId % 2 === 0 ? 'rgba(198, 214, 232, 0.09)' : 'rgba(15, 20, 30, 0.10)';
+      drawQuad(pFL, pFR, pNR, pNL, wetBand, null);
 
-      // Cobblestone longitudinal joints
-      ctx.strokeStyle = 'rgba(65, 56, 48, 0.18)';
-      ctx.lineWidth = 1;
-      [-0.55, -0.18, 0.18, 0.55].forEach(function (gx) {
-        var a = project(gx, zFar, 0);
-        var b = project(gx, zN, 0);
+      // Center sky-sheen wet reflection strip (bright silver-grey rain glaze along road center!)
+      var sk1 = project(-0.42, zFar, 0);
+      var sk2 = project(0.42, zFar, 0);
+      var sk3 = project(0.42, zN, 0);
+      var sk4 = project(-0.42, zN, 0);
+      drawQuad(sk1, sk2, sk3, sk4, 'rgba(204, 216, 230, ' + (0.14 * (1 - fogT * 0.55)).toFixed(3) + ')', null);
+
+      // Hong Kong Red-and-White Wet Market Kerb Edge Stripes
+      for (var kSide = -1; kSide <= 1; kSide += 2) {
+        var kerbCol = segId % 2 === 0 ? 'rgba(195, 42, 48, 0.85)' : 'rgba(218, 224, 232, 0.78)';
+        drawQuad(
+          project(kSide * 0.96, zFar, 0), project(kSide * 1.04, zFar, 0),
+          project(kSide * 1.04, zN, 0), project(kSide * 0.96, zN, 0),
+          kerbCol, null
+        );
+      }
+
+      // Authentic Hong Kong Double Yellow Center Lines (slightly wet-glossy)
+      var lineAlpha = (0.78 * (1 - fogT * 0.72)).toFixed(3);
+      ctx.strokeStyle = 'rgba(234, 179, 28, ' + lineAlpha + ')';
+      ctx.lineWidth = Math.max(1, 2.3 * pNR.s);
+      [-0.032, 0.032].forEach(function (yx) {
+        var a = project(yx, zFar, 0);
+        var b = project(yx, zN, 0);
         ctx.beginPath();
         ctx.moveTo(a.x, a.y);
         ctx.lineTo(b.x, b.y);
         ctx.stroke();
       });
 
-      // Warm afternoon sunlight beam across cobblestones
+      // Dashed White Lane Dividers
       if (segId % 2 === 0) {
-        var s1 = project(-0.9, zFar, 0);
-        var s2 = project(0.35, zFar, 0);
-        var s3 = project(0.85, zN, 0);
-        var s4 = project(-0.5, zN, 0);
-        drawQuad(s1, s2, s3, s4, 'rgba(255, 232, 165, 0.16)', null);
+        ctx.strokeStyle = 'rgba(232, 238, 246, ' + (0.55 * (1 - fogT * 0.75)).toFixed(3) + ')';
+        ctx.lineWidth = Math.max(0.8, 1.8 * pNR.s);
+        [-0.50, 0.50].forEach(function (wx) {
+          var a = project(wx, zFar - segLen * 0.15, 0);
+          var b = project(wx, zN + segLen * 0.18, 0);
+          ctx.beginPath();
+          ctx.moveTo(a.x, a.y);
+          ctx.lineTo(b.x, b.y);
+          ctx.stroke();
+        });
       }
 
-      // Sidewalk curb platforms on both sides
+      // Periodic Zebra Crosswalk Stripes (every 4th segment)
+      if (Math.abs(segId) % 4 === 1 && i < 8) {
+        var zC1 = zN + segLen * 0.55;
+        var zC2 = zN + segLen * 0.15;
+        var zAlpha = (0.48 * (1 - fogT * 0.7)).toFixed(3);
+        for (var zx = -0.82; zx <= 0.72; zx += 0.28) {
+          drawQuad(
+            project(zx, zC1, 0), project(zx + 0.14, zC1, 0),
+            project(zx + 0.14, zC2, 0), project(zx, zC2, 0),
+            'rgba(226, 232, 240, ' + zAlpha + ')', null
+          );
+        }
+      }
+
+      // Smooth Feathered Wet-Puddle Reflections of Left & Right Market Signboards on the Wet Asphalt!
+      if (i < 8) {
+        for (var rSide = -1; rSide <= 1; rSide += 2) {
+          var signSpec = MARKET_SIGNS[Math.abs(segId * 2 + (rSide < 0 ? 0 : 1)) % MARKET_SIGNS.length];
+          var zMid = (zFar + zN) * 0.5;
+          var pMid = project(rSide * 0.68, zMid, 0);
+          var pTop = project(rSide * 0.68, zFar + segLen * 0.35, 0);
+          var pBot = project(rSide * 0.68, Math.max(-2, zN - segLen * 0.35), 0);
+          var streakW = Math.max(8, 34 * pMid.s);
+          var streakH = Math.max(12, Math.abs(pBot.y - pTop.y) * 0.72);
+
+          // Soft feathered radial wet reflection pool (blends seamlessly across road segments!)
+          var rPool = ctx.createRadialGradient(pMid.x, pMid.y, 1, pMid.x, pMid.y, Math.max(streakW, streakH));
+          rPool.addColorStop(0, signSpec.refl.replace(/0\.\d+\)/, '0.28)'));
+          rPool.addColorStop(0.55, signSpec.refl.replace(/0\.\d+\)/, '0.12)'));
+          rPool.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          ctx.fillStyle = rPool;
+          ctx.beginPath();
+          ctx.ellipse(pMid.x, pMid.y, streakW * 1.15, streakH, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Glossy shimmering wet neon streak core
+          var shimmerX = rSide * (0.64 + 0.06 * Math.sin(segId * 1.9 + clock * 2.5));
+          var shA = project(shimmerX, zFar, 0);
+          var shB = project(shimmerX, zN, 0);
+          var shGrad = ctx.createLinearGradient(shA.x, shA.y, shB.x, shB.y);
+          shGrad.addColorStop(0, 'rgba(0, 0, 0, 0)');
+          shGrad.addColorStop(0.5, signSpec.refl.replace(/0\.\d+\)/, '0.32)'));
+          shGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          ctx.strokeStyle = shGrad;
+          ctx.lineWidth = Math.max(3, 12 * shB.s);
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(shA.x, shA.y);
+          ctx.lineTo(shB.x, shB.y);
+          ctx.stroke();
+        }
+      }
+
+      // Wet Concrete Sidewalk Curbs on both sides
+      var curbR = Math.round(78 + fogT * 114);
+      var curbG = Math.round(82 + fogT * 114);
+      var curbB = Math.round(90 + fogT * 114);
+      var curbFill = 'rgb(' + curbR + ',' + curbG + ',' + curbB + ')';
       for (var side = -1; side <= 1; side += 2) {
         drawQuad(
           project(side * 1.02, zFar, 0.12), project(side * 2.95, zFar, 0.12),
           project(side * 2.95, zN, 0.12), project(side * 1.02, zN, 0.12),
-          '#8a7968', 'rgba(30,22,16,0.28)', 1
+          curbFill, 'rgba(20, 24, 32, 0.25)', 1
         );
       }
 
-      segs.push({ zFar: zFar, zNear: zNear, zN: zN, segId: segId });
+      segs.push({ zFar: zFar, zNear: zNear, zN: zN, segId: segId, fogT: fogT });
     }
     return segs;
   }
@@ -974,103 +1069,166 @@
     var zNear = seg.zNear;
     var zN = seg.zN;
     var segId = seg.segId;
+    var fogT = seg.fogT || 0;
 
     var wallX = side * 1.62;
     var outerBgX = side * 3.2;
 
-    // Solid side-block backing behind tenement wall so corner curves cleanly occlude distant road/entities!
+    // Solid side-block backing behind tenement wall so curved corner bends cleanly occlude distant road/entities
     var bColor = BUILDING_PALETTE[Math.abs(segId * 3 + (side < 0 ? 1 : 2)) % BUILDING_PALETTE.length];
     drawQuad(
-      project(wallX, zFar, 5.4), project(outerBgX, zFar, 5.4),
+      project(wallX, zFar, 5.8), project(outerBgX, zFar, 5.8),
       project(outerBgX, zN, 0.12), project(wallX, zN, 0.12),
       bColor, null
     );
 
-    // Tenement Building Wall (唐樓)
-    var wTF = project(wallX, zFar, 5.4);
-    var wTN = project(wallX, zN, 5.4);
+    // Realistic Weathered Hong Kong Tenement Wall (唐樓)
+    var wTF = project(wallX, zFar, 5.8);
+    var wTN = project(wallX, zN, 5.8);
     var wBN = project(wallX, zN, 0.12);
     var wBF = project(wallX, zFar, 0.12);
-    drawQuad(wTF, wTN, wBN, wBF, bColor, 'rgba(35, 24, 18, 0.32)', 1);
+    drawQuad(wTF, wTN, wBN, wBF, bColor, 'rgba(24, 28, 36, 0.35)', 1);
 
-    // Voxel Windows on Tenement Facade
+    // Horizontal Floor Ledges & Weathered Tile Lines on Tenement
+    [2.35, 3.65, 4.95].forEach(function (ly) {
+      var l1 = project(wallX, zFar, ly);
+      var l2 = project(wallX, zN, ly);
+      ctx.strokeStyle = 'rgba(28, 32, 40, 0.28)';
+      ctx.lineWidth = Math.max(0.8, 1.5 * l2.s);
+      ctx.beginPath();
+      ctx.moveTo(l1.x, l1.y);
+      ctx.lineTo(l2.x, l2.y);
+      ctx.stroke();
+    });
+
+    // Realistic Recessed Apartment Windows + Metal Window Grilles & AC Units!
     var winZ = (zFar + zN) * 0.5;
-    for (var wy = 2.6; wy <= 4.3; wy += 1.2) {
-      var w1 = project(wallX, winZ + 2.4, wy + 0.65);
-      var w2 = project(wallX, winZ - 2.4, wy + 0.65);
-      var w3 = project(wallX, winZ - 2.4, wy);
-      var w4 = project(wallX, winZ + 2.4, wy);
-      drawQuad(w1, w2, w3, w4, '#24354a', '#fde68a', 1);
+    for (var wy = 2.65; wy <= 4.35; wy += 1.25) {
+      var w1 = project(wallX, winZ + 2.5, wy + 0.72);
+      var w2 = project(wallX, winZ - 2.5, wy + 0.72);
+      var w3 = project(wallX, winZ - 2.5, wy);
+      var w4 = project(wallX, winZ + 2.5, wy);
+      var isLit = Math.abs(segId + Math.round(wy * 3) + side) % 3 === 0;
+      drawQuad(w1, w2, w3, w4, isLit ? '#f4d58d' : '#2a3342', 'rgba(22, 26, 34, 0.65)', 1);
+      // Little metallic HK AC box sitting on sill
+      var ac1 = project(wallX, winZ - 0.8, wy + 0.28);
+      var ac2 = project(wallX, winZ - 2.4, wy + 0.28);
+      var ac3 = project(wallX, winZ - 2.4, wy);
+      var ac4 = project(wallX, winZ - 0.8, wy);
+      drawQuad(ac1, ac2, ac3, ac4, '#b8c0ca', '#334155', 0.8);
     }
 
-    // Market Stall Wooden Counter & Fruit/Veg Crates!
+    // Ground-Floor Metal Roll-Up Shop Shutter + Warm Lit Wet-Market Stall Interior
+    drawQuad(
+      project(wallX, zFar, 1.75), project(wallX, zN, 1.75),
+      project(wallX, zN, 0.12), project(wallX, zFar, 0.12),
+      segId % 2 === 0 ? '#3f4754' : '#d6b47c', 'rgba(20, 24, 30, 0.45)', 1
+    );
+
+    // Market Stall Counter & Produce Crates
     var crateIn = side * 1.06;
-    var crateOut = side * 1.58;
+    var crateOut = side * 1.56;
     drawQuad(
       project(crateIn, zFar, 0.72), project(crateIn, zN, 0.72),
       project(crateIn, zN, 0.12), project(crateIn, zFar, 0.12),
-      side < 0 ? '#7c4a26' : '#6b3e1f', '#3b2110', 1
+      '#5c4332', '#261a12', 1
     );
     var produceColors = side < 0
-      ? ['#f97316', '#ef4444', '#22c55e', '#facc15']
-      : ['#22c55e', '#ef4444', '#fb923c', '#eab308'];
+      ? ['#ea580c', '#dc2626', '#16a34a', '#ca8a04']
+      : ['#16a34a', '#dc2626', '#d97706', '#0284c7'];
     var produceTops = side < 0
       ? ['#fdba74', '#fca5a5', '#86efac', '#fef08a']
-      : ['#86efac', '#fca5a5', '#fed7aa', '#fef08a'];
+      : ['#86efac', '#fca5a5', '#fed7aa', '#bae6fd'];
     var pIdx = Math.abs(segId) % produceColors.length;
     var pCol = produceColors[pIdx];
     drawQuad(
-      project(crateIn, zFar, 0.74), project(crateOut, zFar, 0.96),
-      project(crateOut, zN, 0.96), project(crateIn, zN, 0.74),
-      pCol, 'rgba(20, 14, 10, 0.22)', 1
+      project(crateIn, zFar, 0.74), project(crateOut, zFar, 0.94),
+      project(crateOut, zN, 0.94), project(crateIn, zN, 0.74),
+      pCol, 'rgba(20, 14, 10, 0.28)', 1
     );
-    // Stacked 3D voxel fruit blocks sitting on top of stall!
     if (zNear > 2 && zNear < 75) {
       var fz = (zFar + zN) * 0.5;
       var fp = project(side * 1.24, fz, 0.85);
-      var fu = Math.max(3, 12 * fp.s);
-      drawVoxelBox(fp.x - fu * 0.6, fp.y - fu * 0.7, fu * 1.2, fu * 0.75, -side * fu * 0.35, -fu * 0.28, pCol, produceTops[pIdx], 'rgba(20,14,10,0.28)', null);
+      var fu = Math.max(3, 11 * fp.s);
+      drawVoxelBox(fp.x - fu * 0.6, fp.y - fu * 0.7, fu * 1.2, fu * 0.72, -side * fu * 0.3, -fu * 0.24, pCol, produceTops[pIdx], 'rgba(20,14,10,0.32)', null);
     }
 
-    // Wooden Awning Support Post
+    // Steel Awning Support Pole & Sidewalk Bollard
     var postBot = project(side * 1.03, zFar, 0.12);
-    var postTop = project(side * 1.03, zFar, 1.78);
-    ctx.strokeStyle = '#451a03';
-    ctx.lineWidth = Math.max(1.2, 4.2 * postBot.s);
+    var postTop = project(side * 1.03, zFar, 1.82);
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = Math.max(1.2, 3.8 * postBot.s);
     ctx.beginPath();
     ctx.moveTo(postBot.x, postBot.y);
     ctx.lineTo(postTop.x, postTop.y);
     ctx.stroke();
 
-    // Striped Voxel Market Awning (Coral-Orange Left / Teal-Turquoise Right!)
+    // Realistic Striped HK Wet-Market Tarpaulin Canopy (Red/White Left · Teal/White Right)
     var awnIn = side * 1.02;
     var awnOut = side * 1.62;
     var awnColor = side < 0
-      ? (segId % 2 === 0 ? '#ea580c' : '#f97316')
-      : (segId % 2 === 0 ? '#0d9488' : '#14b8a6');
+      ? (segId % 2 === 0 ? '#b91c1c' : '#dc2626')
+      : (segId % 2 === 0 ? '#0f766e' : '#0d9488');
     drawQuad(
-      project(awnIn, zFar, 1.82), project(awnOut, zFar, 2.28),
-      project(awnOut, zN, 2.28), project(awnIn, zN, 1.82),
-      awnColor, 'rgba(255, 245, 224, 0.45)', 1
+      project(awnIn, zFar, 1.84), project(awnOut, zFar, 2.28),
+      project(awnOut, zN, 2.28), project(awnIn, zN, 1.84),
+      awnColor, 'rgba(241, 245, 249, 0.5)', 1
     );
     drawQuad(
-      project(awnIn, zFar, 1.82), project(awnIn, zN, 1.82),
-      project(awnIn, zN, 1.62), project(awnIn, zFar, 1.62),
-      side < 0 ? '#c2410c' : '#0f766e', null
+      project(awnIn, zFar, 1.84), project(awnIn, zN, 1.84),
+      project(awnIn, zN, 1.64), project(awnIn, zFar, 1.64),
+      side < 0 ? '#7f1d1d' : '#115e59', null
     );
 
-    // Hanging Voxel Street Banners (招牌旗)
-    if (segId % 2 === (side < 0 ? 0 : 1) && zNear > 4) {
-      var banZ = zFar - 2.2;
-      var banX = side * 1.15;
-      var bTop = project(banX, banZ, 4.15);
-      var bBot = project(banX, banZ, 2.85);
-      var bw = Math.max(6, 26 * bTop.s);
-      var bh = Math.max(10, bBot.y - bTop.y);
-      var bCol = BANNER_COLORS[Math.abs(segId + (side < 0 ? 0 : 2)) % BANNER_COLORS.length];
-      drawVoxelBox(bTop.x - bw * 0.5, bTop.y, bw, bh, -side * bw * 0.16, -bw * 0.08, bCol, '#fef08a', 'rgba(20,12,8,0.35)', '#fef08a');
-      ctx.fillStyle = '#fff9e6';
-      ctx.fillRect(bTop.x - bw * 0.18, bTop.y + bh * 0.34, bw * 0.36, bh * 0.3);
+    // Distance Atmospheric Mist Veil over Far Tenements (matching Tier-4 misty depth!)
+    if (fogT > 0.18) {
+      drawQuad(wTF, wTN, wBN, wBF, 'rgba(186, 195, 208, ' + (fogT * 0.52).toFixed(3) + ')', null);
+    }
+
+    // Crisp Vertical Hong Kong Wet-Market Glowing Signboards (招牌 with Traditional Chinese text!)
+    if (zNear > 3 && zNear < 88) {
+      var signSpec = MARKET_SIGNS[Math.abs(segId * 2 + (side < 0 ? 0 : 1)) % MARKET_SIGNS.length];
+      var banZ = zFar - 2.4;
+      var banX = side * 1.12;
+      var bTop = project(banX, banZ, 4.55);
+      var bBot = project(banX, banZ, 2.55);
+      var bw = Math.max(9, 30 * bTop.s);
+      var bh = Math.max(18, bBot.y - bTop.y);
+      var bx = bTop.x - bw * 0.5;
+      var by = bTop.y;
+
+      // Steel mounting strut to building wall
+      var wallPin = project(wallX, banZ, 3.6);
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = Math.max(1, 2.2 * bTop.s);
+      ctx.beginPath();
+      ctx.moveTo(bTop.x, by + bh * 0.48);
+      ctx.lineTo(wallPin.x, wallPin.y);
+      ctx.stroke();
+
+      // Signboard frame with crisp glowing border
+      ctx.save();
+      ctx.globalAlpha = Math.max(0.28, 1 - fogT * 0.55);
+      ctx.fillStyle = signSpec.bg;
+      ctx.strokeStyle = signSpec.border;
+      ctx.lineWidth = Math.max(1.2, 2.4 * bTop.s);
+      ctx.fillRect(bx, by, bw, bh);
+      ctx.strokeRect(bx, by, bw, bh);
+
+      // Vertical Traditional Chinese Characters inside signboard!
+      if (bw >= 13 && bh >= 26) {
+        var chars = signSpec.text.split('');
+        var fSize = Math.max(7, Math.min(Math.floor(bw * 0.68), Math.floor((bh - 6) / chars.length)));
+        ctx.fillStyle = signSpec.fg;
+        ctx.font = '900 ' + fSize + 'px "Noto Sans TC", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        var stepY = (bh - 6) / chars.length;
+        for (var ci = 0; ci < chars.length; ci++) {
+          ctx.fillText(chars[ci], bTop.x, by + 3 + stepY * (ci + 0.5));
+        }
+      }
+      ctx.restore();
     }
   }
 
@@ -1079,33 +1237,46 @@
     var segId = seg.segId;
     if (segId % 2 !== 0 || zFar <= 10 || zFar >= 95) return;
 
-    var wireL = project(-1.42, zFar, 3.35);
-    var wireR = project(1.42, zFar, 3.35);
+    var wireL = project(-1.42, zFar, 3.45);
+    var wireR = project(1.42, zFar, 3.45);
     var sag = 18 * wireL.s;
-    ctx.strokeStyle = 'rgba(40, 28, 20, 0.55)';
+    ctx.strokeStyle = 'rgba(28, 32, 40, 0.6)';
     ctx.lineWidth = Math.max(0.8, 1.4 * wireL.s);
     ctx.beginPath();
     ctx.moveTo(wireL.x, wireL.y);
     ctx.quadraticCurveTo((wireL.x + wireR.x) * 0.5, wireL.y + sag, wireR.x, wireR.y);
     ctx.stroke();
 
+    // Warm string lights along market lane
     for (var bIdx = 1; bIdx <= 5; bIdx++) {
       var t = bIdx / 6;
       var bx = wireL.x + (wireR.x - wireL.x) * t;
       var by = wireL.y + 4 * t * (1 - t) * sag;
-      var br = Math.max(1.5, 3.2 * wireL.s);
+      var br = Math.max(1.5, 3.0 * wireL.s);
       ctx.fillStyle = '#fef08a';
       ctx.beginPath();
       ctx.arc(bx, by, br, 0, Math.PI * 2);
       ctx.fill();
     }
+
+    // Iconic Hong Kong Wet-Market Glowing Red Lampshade (紅燈罩) + Wet Floor Glow!
     var lanSide = segId % 4 === 0 ? -0.92 : 0.92;
-    var lanPt = project(lanSide, zFar, 2.32);
+    var lanPt = project(lanSide, zFar, 2.38);
     var lr = Math.max(3, 9 * lanPt.s);
-    drawVoxelBox(lanPt.x - lr * 0.7, lanPt.y, lr * 1.4, lr * 1.5, -lanSide * lr * 0.35, -lr * 0.25, '#ef4444', '#fca5a5', '#991b1b', null);
-    ctx.fillStyle = '#ffd400';
-    ctx.fillRect(lanPt.x - lr * 0.4, lanPt.y - lr * 0.2, lr * 0.8, lr * 0.25);
-    ctx.fillRect(lanPt.x - lr * 0.4, lanPt.y + lr * 1.45, lr * 0.8, lr * 0.25);
+    ctx.save();
+    ctx.fillStyle = '#dc2626';
+    ctx.beginPath();
+    ctx.moveTo(lanPt.x - lr * 0.85, lanPt.y + lr * 0.8);
+    ctx.lineTo(lanPt.x + lr * 0.85, lanPt.y + lr * 0.8);
+    ctx.lineTo(lanPt.x + lr * 0.35, lanPt.y);
+    ctx.lineTo(lanPt.x - lr * 0.35, lanPt.y);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#fef08a';
+    ctx.beginPath();
+    ctx.arc(lanPt.x, lanPt.y + lr * 0.85, lr * 0.34, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
   }
 
   /* ------------------------------------------------------------------------
@@ -1185,9 +1356,24 @@
 
     ctx.save();
 
-    // Floor neon light reflection pool under portal
+    // Glossy Stretched Wet-Asphalt Mirror Reflection under Neon Portal!
     var baseCx = (pBL.x + pBR.x) * 0.5;
     var baseCy = (pBL.y + pBR.y) * 0.5;
+    var reflH = Math.max(12, gh * 0.62);
+    var reflGrad = ctx.createLinearGradient(baseCx, baseCy, baseCx, baseCy + reflH);
+    reflGrad.addColorStop(0, palette.inner);
+    reflGrad.addColorStop(0.45, palette.inner.replace(/0\.\d+\)/, '0.18)'));
+    reflGrad.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = reflGrad;
+    ctx.beginPath();
+    ctx.moveTo(pBL.x, pBL.y);
+    ctx.lineTo(pBR.x, pBR.y);
+    ctx.lineTo(pBR.x + gw * 0.08, pBR.y + reflH);
+    ctx.lineTo(pBL.x - gw * 0.08, pBL.y + reflH);
+    ctx.closePath();
+    ctx.fill();
+
+    // Subtle puddle glow rim at base
     var floorGlow = ctx.createRadialGradient(baseCx, baseCy, 2, baseCx, baseCy, gw * 0.72);
     floorGlow.addColorStop(0, palette.inner);
     floorGlow.addColorStop(1, 'rgba(0,0,0,0)');
@@ -1274,10 +1460,20 @@
 
     ctx.save();
 
-    // Angled sunlit cast shadow on stone pavement
-    ctx.fillStyle = 'rgba(28, 22, 16, 0.34)';
+    // Soft Wet-Asphalt Inverted Puddle Reflection of Nai Wong Bao + Red Collar!
+    var catReflGrad = ctx.createLinearGradient(pt.x, pt.y + u * 0.1, pt.x, pt.y + u * 2.5);
+    catReflGrad.addColorStop(0, 'rgba(241, 245, 249, 0.34)');
+    catReflGrad.addColorStop(0.45, 'rgba(220, 38, 38, 0.18)');
+    catReflGrad.addColorStop(1, 'rgba(241, 245, 249, 0)');
+    ctx.fillStyle = catReflGrad;
     ctx.beginPath();
-    ctx.ellipse(pt.x + u * 0.28, pt.y + u * 0.14, u * 1.65, u * 0.62, 0.08, 0, Math.PI * 2);
+    ctx.ellipse(pt.x, pt.y + u * 1.15, u * 1.25, u * 1.28, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Contact shadow on wet asphalt
+    ctx.fillStyle = 'rgba(12, 16, 24, 0.45)';
+    ctx.beginPath();
+    ctx.ellipse(pt.x + u * 0.12, pt.y + u * 0.12, u * 1.48, u * 0.52, 0.04, 0, Math.PI * 2);
     ctx.fill();
 
     if (invulnTimer > 0 && Math.floor(clock * 16) % 2 === 0) {
@@ -1589,6 +1785,20 @@
         drawVoxelCat(item.wx, item.z, item.scaleMul, item.phase, item.lead);
       }
     }
+
+    // Delicate Falling Hong Kong Drizzle Streaks (completes the Tier-4 Wet Street Reflection vibe!)
+    ctx.save();
+    ctx.strokeStyle = 'rgba(226, 238, 250, 0.24)';
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    for (var rd = 0; rd < 34; rd++) {
+      var rx = ((rd * 79 + clock * 46) % (W + 40)) - 20;
+      var ry = ((rd * 137 + clock * 520) % (H + 40)) - 20;
+      ctx.moveTo(rx, ry);
+      ctx.lineTo(rx - 4, ry + 18);
+    }
+    ctx.stroke();
+    ctx.restore();
 
     // Screen-space voxel particles
     for (var k = 0; k < particles.length; k++) {
