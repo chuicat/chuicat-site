@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="zh-Hant-HK">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#fff6ec">
+  <title>🐾 軟綿綿養貓日記 · ChuiCat 隨貓隨影</title>
+  <meta name="description" content="超可愛治癒系養貓小遊戲！揀選貓咪同性別，每日餵食、鏟屎、沖涼、玩逗貓棒，仲可以摸摸唔同部位睇可愛表情同廣東話對白，窗外同步實時天氣！">
+  <link rel="icon" type="image/png" href="../../assets/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell" id="appShell" data-sky="day" data-weather="clear">
+    <!-- ==================== ADOPTION / START SCREEN ==================== -->
+    <section class="adopt-screen" id="adoptScreen" aria-label="領養貓咪">
+      <div class="adopt-topbar">
+        <a class="pill-btn pill-btn--back" href="../../#games">← ChuiCat</a>
+        <span class="adopt-badge">🐾 可愛養貓日記</span>
+      </div>
+
+      <div class="adopt-card">
+        <h1 class="adopt-title">領養你嘅專屬主子 💕</h1>
+        <p class="adopt-sub">揀隻啱心水嘅貓咪同性別，就可以帶佢返溫暖小屋照顧啦！</p>
+
+        <!-- Live Kawaii Preview -->
+        <div class="adopt-preview-stage">
+          <div class="adopt-preview-glow"></div>
+          <div class="adopt-preview-cat" id="adoptPreviewMount"></div>
+          <div class="adopt-preview-bubble" id="adoptPreviewBubble">喵～快啲帶我返屋企啦 💕</div>
+        </div>
+
+        <!-- Breed Selector -->
+        <div class="adopt-section">
+          <div class="adopt-label">1. 揀選貓咪品種</div>
+          <div class="breed-grid" id="breedGrid" role="radiogroup" aria-label="貓咪品種"></div>
+        </div>
+
+        <!-- Gender Selector -->
+        <div class="adopt-section">
+          <div class="adopt-label">2. 揀選性別</div>
+          <div class="gender-row" id="genderRow" role="radiogroup" aria-label="貓咪性別">
+            <button type="button" class="gender-btn is-active" data-gender="female" aria-checked="true">
+              <span class="gender-ico">♀️</span>
+              <span class="gender-text"><strong>女仔</strong><small>粉紅蝴蝶結 🎀</small></span>
+            </button>
+            <button type="button" class="gender-btn" data-gender="male" aria-checked="false">
+              <span class="gender-ico">♂️</span>
+              <span class="gender-text"><strong>男仔</strong><small>藍白星星領結 ⭐</small></span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Name Input -->
+        <div class="adopt-section">
+          <label class="adopt-label" for="catNameInput">3. 幫主子改個名</label>
+          <input type="text" id="catNameInput" class="name-input" maxlength="10" placeholder="例如：奶黃包、阿橘、波波…" value="奶黃包" autocomplete="off">
+        </div>
+
+        <button type="button" class="start-care-btn" id="startCareBtn">
+          <span>🏠 帶主子返屋企！</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== MAIN CARE ROOM SCREEN ==================== -->
+    <main class="room-screen" id="roomScreen" hidden>
+      <!-- Top Bar -->
+      <header class="room-topbar">
+        <a class="pill-btn pill-btn--back" href="../../#games">← ChuiCat</a>
+        <div class="cat-id-pill" id="catIdPill">
+          <span class="cat-gender-dot" id="hudGender">♀️</span>
+          <span class="cat-name-label" id="hudName">奶黃包</span>
+          <span class="cat-lv-chip" id="hudLevel">Lv.1</span>
+        </div>
+        <div class="topbar-actions">
+          <button type="button" class="icon-pill" id="soundBtn" aria-label="開關音效" title="開關音效">🔊</button>
+          <button type="button" class="icon-pill" id="adoptAgainBtn" aria-label="重新領養" title="重新領養／換貓">🐾</button>
+        </div>
+      </header>
+
+      <!-- Cozy Pastel Room Stage -->
+      <section class="room-stage" id="roomStage" aria-label="貓咪小屋">
+        <!-- Wallpaper pattern & ambient sky lighting overlay -->
+        <div class="wall-backdrop"></div>
+        <div class="ambient-light" id="ambientLight"></div>
+
+        <!-- Live Weather Window -->
+        <div class="window-assembly" id="weatherWindow">
+          <div class="window-curtain window-curtain--left" aria-hidden="true"></div>
+          <div class="window-curtain window-curtain--right" aria-hidden="true"></div>
+
+          <button type="button" class="window-frame" id="windowTapBtn" aria-label="望出窗外睇天氣">
+            <div class="window-sky" id="windowSky">
+              <!-- Stars (night) -->
+              <div class="sky-stars" aria-hidden="true">
+                <span class="star s1">✦</span><span class="star s2">✧</span><span class="star s3">✦</span>
+                <span class="star s4">✧</span><span class="star s5">✦</span><span class="star s6">·</span>
+              </div>
+              <!-- Sun / Moon -->
+              <div class="sky-sun" aria-hidden="true"></div>
+              <div class="sky-moon" aria-hidden="true"></div>
+              <!-- Fluffy Drifting Clouds -->
+              <div class="sky-cloud c1" aria-hidden="true"></div>
+              <div class="sky-cloud c2" aria-hidden="true"></div>
+              <div class="sky-cloud c3" aria-hidden="true"></div>
+              <!-- Rain & Lightning -->
+              <div class="sky-rain" id="skyRain" aria-hidden="true">
+                <span></span><span></span><span></span><span></span><span></span>
+                <span></span><span></span><span></span><span></span><span></span>
+                <span></span><span></span>
+              </div>
+              <div class="sky-fog" aria-hidden="true"></div>
+              <div class="sky-lightning" aria-hidden="true"></div>
+              <!-- Cute Pastel HK Distant Skyline -->
+              <div class="sky-hills" aria-hidden="true">
+                <div class="hill h1"></div>
+                <div class="hill h2"></div>
+                <div class="city-lights">
+                  <span></span><span></span><span></span><span></span><span></span><span></span>
+                </div>
+              </div>
+            </div>
+            <!-- Crossbars -->
+            <div class="window-mullion-v" aria-hidden="true"></div>
+            <div class="window-mullion-h" aria-hidden="true"></div>
+          </button>
+
+          <!-- Cute Windowsill + Mini Succulent + Weather Pill -->
+          <div class="window-sill">
+            <div class="sill-plant" aria-hidden="true">🌱</div>
+            <div class="weather-badge" id="weatherBadge">
+              <span class="weather-ico" id="weatherIco">☀️</span>
+              <span class="weather-txt" id="weatherTxt">載入天氣…</span>
+            </div>
+            <button type="button" class="weather-cycle-btn" id="weatherCycleBtn" title="切換實時／預覽天氣">實時</button>
+          </div>
+        </div>
+
+        <!-- Room Floor & Pastel Rug -->
+        <div class="room-floor" aria-hidden="true">
+          <div class="floor-baseboard"></div>
+          <div class="pastel-rug"></div>
+        </div>
+
+        <!-- Speech Bubble -->
+        <div class="speech-wrap" id="speechWrap">
+          <div class="speech-bubble" id="speechBubble">喵～歡迎返嚟陪我呀！💕</div>
+        </div>
+
+        <!-- Interactive Mode Banner (shown during Play / Bath / Scoop modes) -->
+        <div class="mode-banner" id="modeBanner" hidden>
+          <span class="mode-banner-txt" id="modeBannerTxt">✨ 用手指喺貓咪身上輕輕掃過！</span>
+          <button type="button" class="mode-done-btn" id="modeDoneBtn">完成</button>
+        </div>
+
+        <!-- Left Prop: Cute Cat Food Bowl -->
+        <button type="button" class="room-prop food-bowl" id="foodBowlBtn" aria-label="貓飯碗">
+          <div class="bowl-food" id="bowlFood" hidden>🐟</div>
+          <div class="bowl-body">
+            <span class="bowl-paw">🐾</span>
+          </div>
+          <span class="prop-tag" id="bowlTag">飯碗</span>
+        </button>
+
+        <!-- Right Prop: Cute Pastel Litter Box -->
+        <button type="button" class="room-prop litter-box" id="litterBoxBtn" aria-label="貓砂盆">
+          <div class="litter-stink" id="litterStink" hidden>
+            <span>〰</span><span>〰</span>
+          </div>
+          <div class="litter-poops" id="litterPoops"></div>
+          <div class="litter-tray">
+            <div class="litter-sand"></div>
+          </div>
+          <span class="prop-tag" id="litterTag">貓砂盆</span>
+        </button>
+
+        <!-- Center Interactive Kawaii Cat Stage -->
+        <div class="cat-stage-anchor" id="catAnchor">
+          <div class="cat-shadow" aria-hidden="true"></div>
+          <div class="cat-wrapper" id="catWrapper" data-expr="normal" data-action="idle">
+            <div class="cat-svg-mount" id="mainCatMount"></div>
+            <!-- Dirt spots overlay when cleanliness is low -->
+            <div class="cat-dirt-layer" id="catDirtLayer" aria-hidden="true">
+              <span class="dirt-dot d1"></span>
+              <span class="dirt-dot d2"></span>
+              <span class="dirt-dot d3"></span>
+            </div>
+            <!-- Bath foam crown overlay -->
+            <div class="cat-foam-layer" id="catFoamLayer" hidden aria-hidden="true">
+              <span class="foam f1"></span><span class="foam f2"></span><span class="foam f3"></span>
+              <span class="foam f4"></span><span class="foam f5"></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Floating Particles Layer (Hearts, Sparkles, Bubbles, Zzz, Food) -->
+        <div class="fx-layer" id="fxLayer" aria-hidden="true"></div>
+
+        <!-- Interactive Feather Wand (Play Mode) -->
+        <div class="feather-wand" id="featherWand" hidden aria-hidden="true">
+          <div class="wand-stick"></div>
+          <div class="wand-string"></div>
+          <div class="wand-feather">🪶</div>
+        </div>
+
+        <!-- Interactive Sponge (Bath Mode) -->
+        <div class="bath-sponge" id="bathSponge" hidden aria-hidden="true">🧽</div>
+
+        <!-- Interactive Scoop (Scoop Mode) -->
+        <div class="litter-scoop" id="litterScoop" hidden aria-hidden="true">🧹</div>
+
+        <!-- Food Picker Tray (pops cleanly above bottom deck) -->
+        <div class="food-tray" id="foodTray" hidden role="dialog" aria-label="揀零食餵貓">
+          <div class="food-tray-head">
+            <span>🍽️ 揀款美食餵主子：</span>
+            <button type="button" class="tray-close-btn" id="closeFoodTrayBtn" aria-label="關閉">✕</button>
+          </div>
+          <div class="food-options">
+            <button type="button" class="food-opt-btn" data-food="fish">
+              <span class="food-emoji">🐟</span>
+              <strong>脆脆小魚乾</strong>
+              <small>飽肚 +24 · 開心 +8</small>
+            </button>
+            <button type="button" class="food-opt-btn" data-food="can">
+              <span class="food-emoji">🥫</span>
+              <strong>頂級肉泥罐罐</strong>
+              <small>飽肚 +38 · 開心 +16</small>
+            </button>
+            <button type="button" class="food-opt-btn" data-food="treat">
+              <span class="food-emoji">🍤</span>
+              <strong>鮮蝦貓條</strong>
+              <small>飽肚 +16 · 開心 +24</small>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Bottom Control Deck: 4 Cute Stat Meters + 5 Action Buttons -->
+      <section class="control-deck" aria-label="照顧面板">
+        <!-- Affinity XP mini row -->
+        <div class="affinity-row">
+          <span class="affinity-label">💖 親密度 <strong id="affinityLvText">Lv.1 初次見面</strong></span>
+          <div class="affinity-track"><div class="affinity-fill" id="affinityFill" style="width:15%"></div></div>
+          <span class="affinity-hearts" id="affinityPts">0 XP</span>
+        </div>
+
+        <!-- 4 Status Bars -->
+        <div class="stats-grid">
+          <div class="stat-pill" id="statHunger">
+            <span class="stat-ico">🐟</span>
+            <div class="stat-bar-wrap">
+              <div class="stat-head"><span>飽肚</span><strong id="valHunger">80</strong></div>
+              <div class="stat-track"><div class="stat-fill fill-hunger" id="barHunger" style="width:80%"></div></div>
+            </div>
+          </div>
+          <div class="stat-pill" id="statClean">
+            <span class="stat-ico">✨</span>
+            <div class="stat-bar-wrap">
+              <div class="stat-head"><span>潔淨</span><strong id="valClean">85</strong></div>
+              <div class="stat-track"><div class="stat-fill fill-clean" id="barClean" style="width:85%"></div></div>
+            </div>
+          </div>
+          <div class="stat-pill" id="statHappy">
+            <span class="stat-ico">💕</span>
+            <div class="stat-bar-wrap">
+              <div class="stat-head"><span>開心</span><strong id="valHappy">85</strong></div>
+              <div class="stat-track"><div class="stat-fill fill-happy" id="barHappy" style="width:85%"></div></div>
+            </div>
+          </div>
+          <div class="stat-pill" id="statEnergy">
+            <span class="stat-ico">⚡</span>
+            <div class="stat-bar-wrap">
+              <div class="stat-head"><span>精力</span><strong id="valEnergy">90</strong></div>
+              <div class="stat-track"><div class="stat-fill fill-energy" id="barEnergy" style="width:90%"></div></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 5 Kawaii Care Buttons -->
+        <div class="actions-row" role="toolbar" aria-label="照顧動作">
+          <button type="button" class="care-btn care-btn--pet is-active" id="btnPet" data-mode="pet">
+            <span class="care-ico">🤚</span>
+            <span class="care-lbl">摸摸</span>
+          </button>
+          <button type="button" class="care-btn care-btn--feed" id="btnFeed" data-mode="feed">
+            <span class="care-ico">🐟</span>
+            <span class="care-lbl">餵食</span>
+          </button>
+          <button type="button" class="care-btn care-btn--play" id="btnPlay" data-mode="play">
+            <span class="care-ico">🧶</span>
+            <span class="care-lbl">玩耍</span>
+          </button>
+          <button type="button" class="care-btn care-btn--clean" id="btnClean" data-mode="clean">
+            <span class="care-ico">🛁</span>
+            <span class="care-lbl">清潔</span>
+          </button>
+          <button type="button" class="care-btn care-btn--scoop" id="btnScoop" data-mode="scoop">
+            <span class="care-ico">💩</span>
+            <span class="care-lbl">鏟屎</span>
+            <span class="scoop-badge" id="scoopBadge" hidden>1</span>
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <!-- Confirm Re-Adopt Modal -->
+    <div class="modal-backdrop" id="resetModal" hidden role="dialog" aria-modal="true">
+      <div class="modal-card">
+        <h2>🐾 重新揀貓咪？</h2>
+        <p>你可以返去領養畫面揀過第二隻貓咪同性別，或者繼續陪住而家嘅主子。</p>
+        <div class="modal-btns">
+          <button type="button" class="modal-btn modal-btn--cancel" id="cancelResetBtn">繼續陪佢</button>
+          <button type="button" class="modal-btn modal-btn--ok" id="confirmResetBtn">重新領養</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="game.js" defer></script>
+</body>
+</html>
