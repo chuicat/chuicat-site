@@ -158,13 +158,23 @@
       name: '紅的開篷戰車',
       emoji: '🚕',
       tag: '香港經典',
-      desc: '經典紅銀的士改裝開篷版',
+      desc: '真實紅的改裝開篷版',
       bodyColor: '#dc2626',
       bodyDark: '#991b1b',
       trimColor: '#e2e8f0',
       accentColor: '#fde047',
       plate: 'HK 888',
       style: 'taxi',
+      frontImg: 'assets/car_taxi_front.webp',
+      backImg: 'assets/car_taxi_back.webp',
+      photoW: 226,
+      bottomY: 60,
+      backSplit: 0.37,
+      frontSplit: 0.34,
+      backCatY: -50,
+      frontCatY: -44,
+      exhaustX: [-52, 52],
+      exhaustY: 46,
       statSpeed: 84,
       statAccel: 86,
       statHandle: 88,
@@ -177,13 +187,23 @@
       name: '旺角霓虹超跑',
       emoji: '🏎️',
       tag: '最高極速',
-      desc: '低趴開篷超跑＋闊尾翼',
+      desc: '真實電光藍開篷超跑＋闊尾翼',
       bodyColor: '#0284c7',
       bodyDark: '#0c4a6e',
       trimColor: '#0f172a',
       accentColor: '#22d3ee',
       plate: 'MK 999',
       style: 'gt',
+      frontImg: 'assets/car_gt_front.webp',
+      backImg: 'assets/car_gt_back.webp',
+      photoW: 238,
+      bottomY: 60,
+      backSplit: 0.32,
+      frontSplit: 0.34,
+      backCatY: -42,
+      frontCatY: -40,
+      exhaustX: [-12, 12],
+      exhaustY: 44,
       statSpeed: 96,
       statAccel: 84,
       statHandle: 82,
@@ -196,13 +216,23 @@
       name: '紅Van 暴走開篷',
       emoji: '🚐',
       tag: '旺角神車',
-      desc: '米白紅間開篷小巴飄移王',
+      desc: '真實旺角→中環開篷紅Van',
       bodyColor: '#fef3c7',
       bodyDark: '#d97706',
       trimColor: '#dc2626',
       accentColor: '#ef4444',
-      plate: 'MK→HK',
+      plate: 'MK 888',
       style: 'van',
+      frontImg: 'assets/car_van_front.webp',
+      backImg: 'assets/car_van_back.webp',
+      photoW: 206,
+      bottomY: 60,
+      backSplit: 0.46,
+      frontSplit: 0.48,
+      backCatY: -42,
+      frontCatY: -44,
+      exhaustX: [-42, 42],
+      exhaustY: 50,
       statSpeed: 82,
       statAccel: 94,
       statHandle: 90,
@@ -212,16 +242,26 @@
     },
     {
       id: 'cat_kart',
-      name: '喵喵方程式',
+      name: '喵喵黃金超跑',
       emoji: '⚡',
-      tag: '全景車手',
-      desc: '開放式賽車清楚睇晒成個背影',
+      tag: '24K 黃金版',
+      desc: '真實黃金開篷戰車 · CAT 01',
       bodyColor: '#f59e0b',
       bodyDark: '#b45309',
       trimColor: '#ffffff',
       accentColor: '#38bdf8',
       plate: 'CAT 01',
       style: 'kart',
+      frontImg: 'assets/car_kart_front.webp',
+      backImg: 'assets/car_kart_back.webp',
+      photoW: 238,
+      bottomY: 60,
+      backSplit: 0.32,
+      frontSplit: 0.34,
+      backCatY: -42,
+      frontCatY: -40,
+      exhaustX: [-12, 12],
+      exhaustY: 44,
       statSpeed: 88,
       statAccel: 92,
       statHandle: 96,
@@ -1176,6 +1216,24 @@
     }
   })();
 
+  /* Preload Real Open-Top Car Photo Cutouts (Front & Back for all 4 CARS!) */
+  var carSprites = {};
+  (function preloadCarSprites() {
+    for (var i = 0; i < CARS.length; i++) {
+      var c = CARS[i];
+      if (c.frontImg) {
+        var cf = new Image();
+        cf.src = c.frontImg;
+        carSprites[c.id + '_front'] = cf;
+      }
+      if (c.backImg) {
+        var cb = new Image();
+        cb.src = c.backImg;
+        carSprites[c.id + '_back'] = cb;
+      }
+    }
+  })();
+
   /* ------------------------------------------------------------------------
      THE STAR: Open-Top Car + Visible Cat Driver (HEAD & BACK!) Renderer
      Works in BOTH Race Chase-Cam (back view) AND Garage (back OR front flip!)
@@ -1420,6 +1478,94 @@
     ug.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = ug;
     ctx.beginPath(); ctx.ellipse(0, 48, 116, 28, 0, 0, Math.PI * 2); ctx.fill();
+
+    // Render Photorealistic Open-Top Car Cutout with 2-Pass True-Depth Cockpit Occlusion!
+    var carPhoto = carSprites[car.id + (showFront ? '_front' : '_back')];
+    if (carPhoto && carPhoto.complete && carPhoto.naturalWidth > 0) {
+      var cw = car.photoW || 226;
+      var ch = cw * (carPhoto.naturalHeight / carPhoto.naturalWidth);
+      var cBottom = car.bottomY !== undefined ? car.bottomY : 60;
+      var cTop = cBottom - ch;
+      var splitFrac = showFront ? (car.frontSplit || 0.34) : (car.backSplit || 0.36);
+      var srcSplitY = Math.round(carPhoto.naturalHeight * splitFrac);
+      var dstSplitH = ch * splitFrac;
+
+      // Pass 1: Upper open-top windshield / mirrors / cabin behind the cat driver
+      ctx.drawImage(
+        carPhoto,
+        0, 0, carPhoto.naturalWidth, srcSplitY,
+        -cw / 2, cTop, cw, dstSplitH + 0.6
+      );
+
+      // Pass 2: Real Cat Driver seated naturally inside the open-top cockpit!
+      var catY = showFront
+        ? (car.frontCatY !== undefined ? car.frontCatY : -42)
+        : (car.backCatY !== undefined ? car.backCatY : -46);
+      drawDriverInCockpit(driver, 0, catY, 0.86, steer, speedRatio, showFront);
+
+      // Pass 3: Solid lower rear deck/spoiler/taillights OR front hood/grille in front of cat's lower torso!
+      ctx.drawImage(
+        carPhoto,
+        0, srcSplitY, carPhoto.naturalWidth, carPhoto.naturalHeight - srcSplitY,
+        -cw / 2, cTop + dstSplitH, cw, ch - dstSplitH
+      );
+
+      // Pass 4: Roaring Twin Nitro Exhaust Jets (Rear) or Headlight Floor Glow (Front)
+      if (!showFront) {
+        if (boosting || speedRatio > 0.72) {
+          var exList = car.exhaustX || [-44, 44];
+          var exY = car.exhaustY !== undefined ? car.exhaustY : 46;
+          var fLen = boosting ? (56 + Math.random() * 32) : (12 + Math.random() * 9);
+          if (boosting) {
+            ctx.save();
+            var gR = ctx.createRadialGradient(0, exY + 14, 8, 0, exY + 14, 102);
+            gR.addColorStop(0, 'rgba(34, 211, 238, 0.58)');
+            gR.addColorStop(0.5, 'rgba(56, 189, 248, 0.22)');
+            gR.addColorStop(1, 'rgba(56, 189, 248, 0)');
+            ctx.fillStyle = gR;
+            ctx.beginPath(); ctx.ellipse(0, exY + 14, 98, 36, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.restore();
+          }
+          for (var ei = 0; ei < exList.length; ei++) {
+            var ex = exList[ei];
+            var hW = boosting ? 11 : 6.5;
+            var jg = ctx.createLinearGradient(ex, exY, ex, exY + fLen);
+            jg.addColorStop(0, '#ffffff');
+            jg.addColorStop(0.28, boosting ? '#67e8f9' : '#fbbf24');
+            jg.addColorStop(0.68, boosting ? 'rgba(14,165,233,0.78)' : 'rgba(249,115,22,0.55)');
+            jg.addColorStop(1, boosting ? 'rgba(56,189,248,0)' : 'rgba(239,68,68,0)');
+            ctx.fillStyle = jg;
+            ctx.beginPath();
+            ctx.moveTo(ex - hW, exY);
+            ctx.lineTo(ex + hW, exY);
+            ctx.lineTo(ex, exY + fLen);
+            ctx.closePath();
+            ctx.fill();
+            if (boosting) {
+              ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
+              ctx.beginPath();
+              ctx.moveTo(ex - 4.5, exY);
+              ctx.lineTo(ex + 4.5, exY);
+              ctx.lineTo(ex, exY + fLen * 0.52);
+              ctx.closePath();
+              ctx.fill();
+            }
+          }
+        }
+      } else {
+        // Warm headlight beams glowing onto the wet harbour pier floor in Garage front preview
+        [-68, 68].forEach(function (hx) {
+          var bm = ctx.createRadialGradient(hx, 30, 4, hx, 52, 54);
+          bm.addColorStop(0, 'rgba(254, 249, 195, 0.36)');
+          bm.addColorStop(1, 'rgba(254, 249, 195, 0)');
+          ctx.fillStyle = bm;
+          ctx.beginPath(); ctx.arc(hx, 46, 48, 0, Math.PI * 2); ctx.fill();
+        });
+      }
+
+      ctx.restore();
+      return;
+    }
 
     // Rear Tires (wider for GT & Kart!)
     var tireW = car.style === 'kart' ? 34 : 30;
@@ -2736,7 +2882,7 @@
           selectedCarId = c.id;
           sfx.click();
           renderGarageUi();
-        }, ''));
+        }, c.frontImg || ''));
       });
     } else {
       TRACKS.forEach(function (tr) {
@@ -2745,7 +2891,7 @@
           selectedTrackId = tr.id;
           sfx.click();
           renderGarageUi();
-        }, ''));
+        }, tr.bgImg || ''));
       });
     }
 
