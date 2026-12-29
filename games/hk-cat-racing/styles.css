@@ -249,11 +249,18 @@ html, body {
   white-space: nowrap;
 }
 
+.center-callout.is-meow {
+  font-size: clamp(46px, 13.5vw, 72px);
+  color: #fef08a;
+  text-shadow: 0 0 28px rgba(244, 114, 182, 0.95), 0 5px 18px rgba(230, 57, 70, 0.9), 0 3px 0 #312e81;
+  letter-spacing: 0.08em;
+}
+
 .center-callout[hidden] {
   display: none;
 }
 
-/* Touch Controls (Symmetrical: Drift Left · Steering Wheel Center · Nitro Right) */
+/* Touch Controls (Symmetrical: Nitro Left · Steering Wheel Center · Drift Right) */
 .touch-controls {
   position: absolute;
   left: 12px;
@@ -346,15 +353,8 @@ html, body {
   transition: transform 0.08s ease, background-color 0.1s ease;
 }
 
-.ctrl-drift {
-  justify-self: start;
-  width: 82px;
-  font-size: 15px;
-  color: #e2e8f0;
-}
-
 .ctrl-nitro {
-  justify-self: end;
+  justify-self: start;
   width: 96px;
   font-size: 15px;
   background: linear-gradient(180deg, rgba(230, 57, 70, 0.92) 0%, rgba(180, 34, 46, 0.95) 100%);
@@ -362,10 +362,19 @@ html, body {
   box-shadow: 0 6px 18px rgba(230, 57, 70, 0.35);
 }
 
+.ctrl-drift {
+  justify-self: end;
+  width: 88px;
+  font-size: 15px;
+  color: #e0f2fe;
+  border-color: rgba(56, 189, 248, 0.48);
+  background: linear-gradient(180deg, rgba(15, 33, 62, 0.86) 0%, rgba(11, 18, 34, 0.92) 100%);
+}
+
 .ctrl-btn.is-pressed,
 .ctrl-btn:active {
   transform: scale(0.94);
-  background: rgba(34, 211, 238, 0.32);
+  background: rgba(34, 211, 238, 0.36);
 }
 
 .ctrl-nitro.is-pressed,

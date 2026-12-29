@@ -46,23 +46,23 @@
       <!-- Speedometer & Nitro Gauge (Bottom-Center above Touch Controls) -->
       <div class="speed-cluster" id="speedCluster" hidden>
         <div class="nitro-wrap">
-          <span class="nitro-tag">🔥 NITRO</span>
+          <span class="nitro-tag">🔥 氮氣</span>
           <div class="nitro-track">
             <div class="nitro-fill" id="nitroFill"></div>
           </div>
         </div>
         <div class="speed-readout">
           <strong id="hudSpeed">0</strong>
-          <span>KM/H</span>
+          <span>公里/時</span>
         </div>
       </div>
 
       <!-- Countdown / Banner Overlay -->
       <div class="center-callout" id="centerCallout" hidden>3</div>
 
-      <!-- Mobile Touch Controls (During Race): Drift Left · Steering Wheel Center · Nitro Right -->
+      <!-- Mobile Touch Controls (During Race): Nitro Left · Steering Wheel Center · Drift Right -->
       <div class="touch-controls" id="touchControls" hidden>
-        <button type="button" class="ctrl-btn ctrl-drift" id="btnBrake" aria-label="煞車飄移">飄移</button>
+        <button type="button" class="ctrl-btn ctrl-nitro" id="btnNitro" aria-label="氮氣加速">🔥 氮氣</button>
         <div class="wheel-wrap">
           <div class="steer-wheel" id="steerWheel" role="slider" aria-label="賽車軚盤：按左或右轉彎" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0">
             <span class="wheel-dir wheel-dir-l" id="wheelDirL" aria-hidden="true">◀</span>
@@ -101,7 +101,7 @@
             <span class="wheel-dir wheel-dir-r" id="wheelDirR" aria-hidden="true">▶</span>
           </div>
         </div>
-        <button type="button" class="ctrl-btn ctrl-nitro" id="btnNitro" aria-label="氮氣加速">🔥 氮氣</button>
+        <button type="button" class="ctrl-btn ctrl-drift" id="btnBrake" aria-label="飄移過彎">💨 飄移</button>
       </div>
 
       <!-- Garage & Selection Overlay (Title / Car / Driver / Track Picker) -->
@@ -147,8 +147,8 @@
       <section class="result-overlay" id="lbOverlay" hidden aria-label="全服前 3 名高分榜">
         <div class="result-card">
           <div class="result-badge">🏆 全服高分排行榜</div>
-          <h2 class="result-title">維港夜飆 Top 3</h2>
-          <p class="result-sub">踩地下加速帶 (+250) · 飛天跳台轉一圈 (+600) · 衝線冠軍 (+3000)</p>
+          <h2 class="result-title">維港夜飆 · 前 3 名</h2>
+          <p class="result-sub">踩地下加速帶 (+250) · 飛天跳台轉一圈 (+600) · 飄移過彎 (+150) · 冠軍 (+3000)</p>
           <div class="lb-section">
             <div class="lb-heading"><span>🔥 目前前 3 名車神</span><span id="garageLbMode">雲端同步</span></div>
             <div id="garageLbBox"></div>
@@ -185,7 +185,7 @@
           <p class="lb-submit-status" id="resLbStatus" hidden></p>
 
           <div class="lb-section">
-            <div class="lb-heading"><span>🏆 全服前 3 名高分榜</span><span id="resLbMode">Top 3</span></div>
+            <div class="lb-heading"><span>🏆 全服前 3 名高分榜</span><span id="resLbMode">前 3 名</span></div>
             <div id="resLbBox"></div>
           </div>
 

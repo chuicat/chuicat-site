@@ -232,15 +232,15 @@
   ];
 
   /* ------------------------------------------------------------------------
-     3 HONG KONG NIGHT TRACKS
+     3 HONG KONG NIGHT TRACKS (3 Laps Each, Rich Curves & Hairpins!)
      ------------------------------------------------------------------------ */
   var TRACKS = [
     {
       id: 'harbour',
       name: '維港海傍夜道',
       emoji: '🌃',
-      tag: '海景高速',
-      desc: '中銀 IFC 維港倒影 · 暢快大彎',
+      tag: '3 圈 · 海景彎道',
+      desc: '中銀 IFC 維港倒影 · 連環高速彎',
       skyTop: '#050a18',
       skyMid: '#0d1d3a',
       skyHorizon: '#1d3257',
@@ -249,22 +249,22 @@
       trafficCount: 16,
       laps: 3,
       layout: [
-        { len: 55, curve: 0, hill: 0 },
-        { len: 65, curve: 2.4, hill: 14 },
-        { len: 45, curve: 0, hill: -12 },
-        { len: 70, curve: -2.8, hill: 18 },
-        { len: 50, curve: 1.8, hill: -16 },
-        { len: 60, curve: -2.1, hill: 8 },
-        { len: 55, curve: 2.6, hill: -10 },
-        { len: 50, curve: 0, hill: 0 }
+        { len: 36, curve: 0, hill: 0 },
+        { len: 68, curve: 5.4, hill: 14 },
+        { len: 28, curve: 0, hill: -10 },
+        { len: 72, curve: -6.2, hill: 18 },
+        { len: 58, curve: 5.8, hill: -16 },
+        { len: 64, curve: -6.4, hill: 10 },
+        { len: 62, curve: 5.6, hill: -12 },
+        { len: 62, curve: -4.8, hill: 0 }
       ]
     },
     {
       id: 'mongkok',
       name: '旺角霓虹彌敦道',
       emoji: '🏮',
-      tag: '霓虹街戰',
-      desc: '密集香港招牌 · 紅的小巴穿梭',
+      tag: '3 圈 · 霓虹急彎',
+      desc: '密集香港招牌 · 連環 S 彎飄移街戰',
       skyTop: '#090612',
       skyMid: '#1c1028',
       skyHorizon: '#3a1a2d',
@@ -273,22 +273,22 @@
       trafficCount: 22,
       laps: 3,
       layout: [
-        { len: 45, curve: 0, hill: 0 },
-        { len: 55, curve: 3.3, hill: 6 },
-        { len: 45, curve: -3.5, hill: -6 },
-        { len: 55, curve: 3.0, hill: 8 },
-        { len: 40, curve: 0, hill: 0 },
-        { len: 60, curve: -3.4, hill: -8 },
-        { len: 55, curve: 3.1, hill: 6 },
-        { len: 45, curve: -2.2, hill: 0 }
+        { len: 30, curve: 0, hill: 0 },
+        { len: 62, curve: 6.8, hill: 6 },
+        { len: 56, curve: -7.4, hill: -6 },
+        { len: 60, curve: 6.5, hill: 8 },
+        { len: 26, curve: 0, hill: 0 },
+        { len: 66, curve: -7.6, hill: -8 },
+        { len: 62, curve: 6.8, hill: 6 },
+        { len: 58, curve: -6.0, hill: 0 }
       ]
     },
     {
       id: 'peak',
       name: '太平山夜飆',
       emoji: '⛰️',
-      tag: '山道起伏',
-      desc: '超刺激 3D 大上落斜俯瞰香港',
+      tag: '3 圈 · 髮夾山道',
+      desc: '超刺激髮夾急彎＋大上落斜俯瞰香港',
       skyTop: '#040914',
       skyMid: '#0b1830',
       skyHorizon: '#232f4d',
@@ -297,14 +297,14 @@
       trafficCount: 15,
       laps: 3,
       layout: [
-        { len: 45, curve: 0, hill: 22 },
-        { len: 60, curve: -3.2, hill: 36 },
-        { len: 50, curve: 2.8, hill: -44 },
-        { len: 55, curve: -2.6, hill: 34 },
-        { len: 55, curve: 3.4, hill: -38 },
-        { len: 50, curve: -2.9, hill: 26 },
-        { len: 55, curve: 2.2, hill: -28 },
-        { len: 45, curve: 0, hill: 0 }
+        { len: 30, curve: 0, hill: 22 },
+        { len: 66, curve: -7.8, hill: 36 },
+        { len: 58, curve: 7.4, hill: -44 },
+        { len: 60, curve: -6.8, hill: 34 },
+        { len: 66, curve: 8.2, hill: -38 },
+        { len: 58, curve: -7.5, hill: 26 },
+        { len: 62, curve: 6.6, hill: -28 },
+        { len: 30, curve: 0, hill: 0 }
       ]
     }
   ];
@@ -322,9 +322,9 @@
   ];
 
   var GANTRY_SIGNS = [
-    '↑ 中環 CENTRAL   尖沙咀 TST ↗',
-    '↑ 旺角 MONG KOK   紅磡隧道 ↗',
-    '↑ 維港快線 HARBOUR   太平山 ↗'
+    '↑ 中環   尖沙咀 ↗',
+    '↑ 旺角   紅磡隧道 ↗',
+    '↑ 維港快線   太平山 ↗'
   ];
 
   /* ------------------------------------------------------------------------
@@ -553,6 +553,9 @@
     nitro: 55,
     boosting: false,
     padBoostTimer: 0,
+    driftActive: false,
+    driftCharge: 0,
+    driftBoostTimer: 0,
     airTimer: 0,
     airDuration: 1.25,
     airHeight: 0,
@@ -618,6 +621,10 @@
           if (idx % 9 === 0) {
             props.push({ type: 'lamp', side: -1.16 });
             props.push({ type: 'lamp', side: 1.16 });
+          }
+          // Glowing Corner Chevron Boards on sharp curves (signals when to Drift!)
+          if (Math.abs(curve) >= 3.8 && idx % 6 === 0) {
+            props.push({ type: 'chevron', side: curve > 0 ? -1.26 : 1.26, dir: curve > 0 ? 1 : -1 });
           }
           // Skyscrapers & Hong Kong neon signs
           var neonStep = Math.max(4, Math.round(7 / track.neonDensity));
@@ -1067,6 +1074,35 @@
         ctx.textBaseline = 'middle';
         ctx.fillText(prop.text, sx, sy - gh + boardH / 2 + 1);
       }
+    } else if (prop.type === 'chevron') {
+      // Glowing Yellow/Black Curve Warning Chevron Board on Outside of Sharp Bends!
+      var cx = sx + prop.side * sw;
+      var cw = Math.max(10, scale * 58000);
+      var ch = Math.max(12, scale * 66000);
+      var postH = Math.max(6, ch * 0.55);
+      ctx.fillStyle = '#64748b';
+      ctx.fillRect(cx - cw * 0.1, sy - postH, cw * 0.2, postH);
+      var by = sy - postH - ch;
+      ctx.fillStyle = '#0f172a';
+      ctx.strokeStyle = '#facc15';
+      ctx.shadowColor = '#facc15';
+      ctx.shadowBlur = Math.min(12, cw * 0.35);
+      ctx.lineWidth = Math.max(1.5, cw * 0.08);
+      roundRect(ctx, cx - cw / 2, by, cw, ch, Math.max(2, cw * 0.14));
+      ctx.fill();
+      ctx.stroke();
+      // Bright yellow chevron arrow pointing in turn direction
+      ctx.fillStyle = '#fde047';
+      var d = prop.dir;
+      ctx.beginPath();
+      ctx.moveTo(cx - d * cw * 0.24, by + ch * 0.2);
+      ctx.lineTo(cx + d * cw * 0.04, by + ch * 0.2);
+      ctx.lineTo(cx + d * cw * 0.3, by + ch * 0.5);
+      ctx.lineTo(cx + d * cw * 0.04, by + ch * 0.8);
+      ctx.lineTo(cx - d * cw * 0.24, by + ch * 0.8);
+      ctx.lineTo(cx + d * cw * 0.02, by + ch * 0.5);
+      ctx.closePath();
+      ctx.fill();
     }
     ctx.restore();
   }
@@ -1942,15 +1978,16 @@
       drawVehicleWithDriver(car, driver, 0, 0, airScale, p.steer, speedRatio, true, false);
       ctx.restore();
     } else {
+      var visualSteer = p.driftActive ? Math.max(-1.35, Math.min(1.35, p.steer * 1.4)) : p.steer;
       drawVehicleWithDriver(
         car,
         driver,
         VIEW_W / 2,
         baseCarY,
         1.36,
-        p.steer,
+        visualSteer,
         speedRatio,
-        isTurboVisual,
+        isTurboVisual || p.driftBoostTimer > 0,
         false
       );
     }
@@ -1961,8 +1998,9 @@
   /* ------------------------------------------------------------------------
      Race Simulation Physics & AI Update
      ------------------------------------------------------------------------ */
-  function showCallout(text, dur) {
+  function showCallout(text, dur, isMeow) {
     centerCalloutEl.textContent = text;
+    centerCalloutEl.classList.toggle('is-meow', Boolean(isMeow));
     centerCalloutEl.hidden = false;
     p.calloutTimer = dur || 1.1;
   }
@@ -1989,25 +2027,29 @@
 
     if (p.calloutTimer > 0) {
       p.calloutTimer -= dt;
-      if (p.calloutTimer <= 0 && mode === 'race') centerCalloutEl.hidden = true;
+      if (p.calloutTimer <= 0 && mode === 'race') {
+        centerCalloutEl.hidden = true;
+        centerCalloutEl.classList.remove('is-meow');
+      }
     }
     if (p.bumpShake > 0) p.bumpShake = Math.max(0, p.bumpShake - dt);
     if (p.padBoostTimer > 0) p.padBoostTimer = Math.max(0, p.padBoostTimer - dt);
+    if (p.driftBoostTimer > 0) p.driftBoostTimer = Math.max(0, p.driftBoostTimer - dt);
     if (p.landBounce > 0) p.landBounce = Math.max(0, p.landBounce - dt);
 
-    // Countdown Phase (3 - 2 - 1 - GO!)
+    // Countdown Phase (3 - 2 - 1 - 出發！)
     if (mode === 'countdown') {
       p.countdown -= dt;
       var cInt = Math.ceil(p.countdown);
       if (cInt !== p.lastCountdownInt && cInt > 0) {
         p.lastCountdownInt = cInt;
         sfx.beep(false);
-        showCallout(String(cInt), 0.9);
+        showCallout(String(cInt), 0.9, false);
       }
       if (p.countdown <= 0) {
         mode = 'race';
         sfx.beep(true);
-        showCallout('GO! 維港夜飆！', 1.0);
+        showCallout('出發！維港夜飆！', 1.0, false);
         startEngineHum();
       }
       return;
@@ -2051,7 +2093,7 @@
         p.score += 600;
         p.rampFlips += 1;
         sfx.land();
-        showCallout('🌀 飛天 360°！+600', 1.15);
+        showCallout('🐾 完美落地！+600', 1.0, false);
         for (var ls = 0; ls < 14; ls++) {
           var la = (Math.PI * 2 * ls) / 14;
           sparks.push({
@@ -2068,37 +2110,7 @@
       }
     }
 
-    // Nitro Boost
-    if (input.nitro && p.nitro > 4 && !input.brake) {
-      if (!p.boosting) sfx.nitro();
-      p.boosting = true;
-      p.nitro = Math.max(0, p.nitro - dt * 34);
-    } else {
-      p.boosting = false;
-      p.nitro = Math.min(100, p.nitro + dt * 4.5 * driver.bonusNitro);
-    }
-
-    var padActive = p.padBoostTimer > 0;
-    var boostMult = padActive ? 1.38 : (p.boosting ? 1.28 : 1.0);
-    if (isAirborne) boostMult = Math.max(boostMult, 1.32);
-    var effectiveMax = maxSpd * boostMult;
-    var effectiveAccel = (p.boosting || padActive) ? accel * 1.9 : accel;
-
-    // Auto-Accelerate (Mobile-friendly! Hold Brake/Drift to slow/drift)
-    if (input.brake && !isAirborne) {
-      p.speed = Math.max(2400, p.speed - accel * 1.65 * dt);
-    } else if (p.speed < effectiveMax) {
-      p.speed = Math.min(effectiveMax, p.speed + effectiveAccel * dt);
-    } else {
-      p.speed = Math.max(effectiveMax, p.speed - accel * 0.9 * dt);
-    }
-
-    // Off-road curb slowdown (ignored while soaring mid-air!)
-    if (!isAirborne && Math.abs(p.x) > 1.02) {
-      p.speed = Math.max(3000, p.speed - accel * 1.15 * dt);
-    }
-
-    // Steering + Centrifugal Force on Curves
+    // Steering Input first so Drift knows whether player is carving a corner
     var targetSteer = 0;
     if (input.left) targetSteer -= 1;
     if (input.right) targetSteer += 1;
@@ -2114,19 +2126,79 @@
       steerWheelEl.setAttribute('aria-valuenow', String(Math.round(p.steer * 100)));
     }
 
+    // Active Corner Drift & Mini-Turbo Release Reward!
+    var wasDrifting = p.driftActive;
+    var spdFracPre = p.speed / maxSpd;
+    p.driftActive = !isAirborne && input.brake && Math.abs(p.steer) > 0.2 && spdFracPre > 0.38;
+    if (p.driftActive) {
+      p.driftCharge += dt;
+      p.nitro = Math.min(100, p.nitro + dt * 19 * driver.bonusNitro);
+      if (Math.random() < 0.78) spawnDriftSparks(p.steer, p.driftCharge >= 0.42);
+    } else {
+      if (wasDrifting && p.driftCharge >= 0.42) {
+        // Drift Exit Mini-Turbo Boost!
+        p.driftBoostTimer = 0.72;
+        p.speed = Math.max(p.speed, maxSpd * 1.24);
+        p.nitro = Math.min(100, p.nitro + 10);
+        p.score += 150;
+        sfx.padBoost();
+        showCallout('💨 飄移加速！+150', 0.8, false);
+        spawnDriftSparks(-1, true);
+        spawnDriftSparks(1, true);
+      }
+      p.driftCharge = 0;
+    }
+
+    // Nitro Boost
+    if (input.nitro && p.nitro > 4 && !input.brake) {
+      if (!p.boosting) sfx.nitro();
+      p.boosting = true;
+      p.nitro = Math.max(0, p.nitro - dt * 34);
+    } else {
+      p.boosting = false;
+      p.nitro = Math.min(100, p.nitro + dt * 4.5 * driver.bonusNitro);
+    }
+
+    var padActive = p.padBoostTimer > 0;
+    var driftMiniActive = p.driftBoostTimer > 0;
+    var boostMult = padActive ? 1.38 : (p.boosting ? 1.28 : (driftMiniActive ? 1.24 : 1.0));
+    if (isAirborne) boostMult = Math.max(boostMult, 1.32);
+    var effectiveMax = maxSpd * boostMult;
+    var effectiveAccel = (p.boosting || padActive || driftMiniActive) ? accel * 1.9 : accel;
+
+    // Auto-Accelerate (Drifting keeps fast cornering speed; straight braking slows gently)
+    if (p.driftActive) {
+      var driftCap = maxSpd * 0.94;
+      if (p.speed > driftCap) p.speed = Math.max(driftCap, p.speed - accel * 0.55 * dt);
+      else p.speed = Math.min(driftCap, p.speed + accel * 0.8 * dt);
+    } else if (input.brake && !isAirborne) {
+      p.speed = Math.max(3600, p.speed - accel * 1.15 * dt);
+    } else if (p.speed < effectiveMax) {
+      p.speed = Math.min(effectiveMax, p.speed + effectiveAccel * dt);
+    } else {
+      p.speed = Math.max(effectiveMax, p.speed - accel * 0.9 * dt);
+    }
+
+    // Off-road curb slowdown (ignored while soaring mid-air!)
+    if (!isAirborne && Math.abs(p.x) > 1.02) {
+      p.speed = Math.max(3000, p.speed - accel * 1.15 * dt);
+    }
+
+    // Road Curve Centrifugal Force + Drift Apex Bite
     var curSeg = segments[Math.floor(p.z / SEG_LEN) % segments.length];
     var spdFrac = p.speed / maxSpd;
-    var driftBoost = input.brake ? 1.32 : 1.0;
+    var driftSteerMult = p.driftActive ? 1.52 : (input.brake ? 1.32 : 1.0);
+    var centrifugalScale = p.driftActive ? 0.16 : (isAirborne ? 0.14 : 0.28);
 
-    p.x += p.steer * handling * driftBoost * dt * (0.45 + spdFrac * 0.65);
-    p.x -= curSeg.curve * spdFrac * spdFrac * (isAirborne ? 0.2 : 0.44) * dt;
+    p.x += p.steer * handling * driftSteerMult * dt * (0.45 + spdFrac * 0.65);
+    p.x -= curSeg.curve * spdFrac * spdFrac * centrifugalScale * dt;
     p.x = Math.max(-1.35, Math.min(1.35, p.x));
-    p.skyOffset += curSeg.curve * spdFrac * 34 * dt;
+    p.skyOffset += curSeg.curve * spdFrac * 24 * dt;
 
-    // Drifting around corners charges Nitro + throws neon sparks!
-    if (!isAirborne && Math.abs(p.steer) > 0.65 && spdFrac > 0.55) {
-      p.nitro = Math.min(100, p.nitro + dt * 9.5 * driver.bonusNitro);
-      if (Math.random() < 0.45) spawnDriftSparks(p.steer, p.boosting || padActive);
+    // Natural high-speed cornering still sparks & charges a bit of Nitro
+    if (!isAirborne && !p.driftActive && Math.abs(p.steer) > 0.65 && spdFrac > 0.55) {
+      p.nitro = Math.min(100, p.nitro + dt * 8.5 * driver.bonusNitro);
+      if (Math.random() < 0.4) spawnDriftSparks(p.steer, p.boosting || padActive);
     }
 
     // Advance Z, Accumulate Distance Score & Check Lap Completion
@@ -2137,7 +2209,7 @@
     p.distScoreAcc += dz;
     if (p.distScoreAcc >= 260) {
       var pts = Math.floor(p.distScoreAcc / 260);
-      p.score += pts * (p.boosting || padActive ? 2 : 1);
+      p.score += pts * (p.boosting || padActive || driftMiniActive ? 2 : 1);
       p.distScoreAcc -= pts * 260;
     }
 
@@ -2150,7 +2222,7 @@
       }
       randomizeRoadStunts();
       sfx.lap();
-      showCallout(p.lap === track.laps ? '🔥 最後一圈 FINAL LAP!' : '第 ' + p.lap + ' 圈！', 1.3);
+      showCallout(p.lap === track.laps ? '🔥 最後一圈！' : '第 ' + p.lap + ' 圈！', 1.3, false);
     }
 
     function crossedZ(targetZ) {
@@ -2170,7 +2242,7 @@
         p.score += 250;
         p.padHits += 1;
         sfx.padBoost();
-        showCallout('⚡ 地下加速！+250', 0.85);
+        showCallout('⚡ 地下加速！+250', 0.85, false);
         spawnDriftSparks(-1, true);
         spawnDriftSparks(1, true);
       }
@@ -2189,7 +2261,7 @@
         p.flipDir = p.steer < -0.1 ? -1 : 1;
         p.speed = Math.max(p.speed, maxSpd * 1.32);
         sfx.launch();
-        showCallout('🚀 飛上高空 360°！', 1.0);
+        showCallout('喵～～～', 1.25, true);
         isAirborne = true;
       }
     }
@@ -2253,7 +2325,7 @@
         if (pk.kind === 'nitro') {
           p.nitro = Math.min(100, p.nitro + 34);
           p.score += 100;
-          showCallout('⚡ NITRO +34%', 0.7);
+          showCallout('⚡ 氮氣 +34%', 0.7, false);
         } else {
           p.coins += 1;
           p.score += 150;
@@ -2277,7 +2349,7 @@
     hudScoreEl.textContent = String(Math.floor(p.score));
     hudSpeedEl.textContent = String(kmh);
     nitroFillEl.style.width = Math.round(p.nitro) + '%';
-    updateEngineHum(Math.min(1.2, spdFrac), p.boosting || padActive || isAirborne, true);
+    updateEngineHum(Math.min(1.2, spdFrac), p.boosting || padActive || driftMiniActive || isAirborne, true);
   }
 
   /* ------------------------------------------------------------------------
@@ -2309,6 +2381,7 @@
     speedClusterEl.hidden = true;
     touchControlsEl.hidden = true;
     centerCalloutEl.hidden = true;
+    centerCalloutEl.classList.remove('is-meow');
     resultOverlayEl.hidden = true;
     renderGarageUi();
   }
@@ -2325,6 +2398,9 @@
     p.nitro = 55;
     p.boosting = false;
     p.padBoostTimer = 0;
+    p.driftActive = false;
+    p.driftCharge = 0;
+    p.driftBoostTimer = 0;
     p.airTimer = 0;
     p.airHeight = 0;
     p.flipAngle = 0;
