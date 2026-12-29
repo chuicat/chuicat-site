@@ -24,6 +24,7 @@ export class GuestWheelModal {
   private currentDeg: number = 0;
   private spinTimer: number | null = null;
   private tickInterval: number | null = null;
+  private autoStartTimer: number | null = null;
 
   constructor(engine: DungeonEngine, sfx: SoundEffects) {
     this.engine = engine;
@@ -65,7 +66,7 @@ export class GuestWheelModal {
     this.wheelResult.hidden = true;
     this.spinBtn.hidden = false;
     this.spinBtn.disabled = false;
-    this.spinBtn.textContent = '🎰 轉動客串輪盤（免費）';
+    this.spinBtn.textContent = '🎰 轉動 BOSS 助陣輪盤（免費）';
     this.confirmBtn.hidden = true;
     this.skipBtn.hidden = false;
 
@@ -139,7 +140,15 @@ export class GuestWheelModal {
 
       this.spinBtn.hidden = true;
       this.confirmBtn.hidden = false;
-      this.confirmBtn.textContent = `⚔️ 帶 ${cfg.icon}${cfg.name} 開戰！`;
+      this.confirmBtn.textContent = `⚔️ 即刻帶 ${cfg.icon}${cfg.name} 開戰！`;
+
+      // Automatically enter Boss battle right after brief reveal (no extra click required)
+      this.autoStartTimer = window.setTimeout(() => {
+        if (!this.isOpen) return;
+        const guest = this.rolledGuest;
+        this.close();
+        this.engine.startStageWithGuest(guest);
+      }, 1050);
     }, 2250);
   }
 
@@ -151,6 +160,10 @@ export class GuestWheelModal {
     if (this.tickInterval !== null) {
       window.clearInterval(this.tickInterval);
       this.tickInterval = null;
+    }
+    if (this.autoStartTimer !== null) {
+      window.clearTimeout(this.autoStartTimer);
+      this.autoStartTimer = null;
     }
   }
 

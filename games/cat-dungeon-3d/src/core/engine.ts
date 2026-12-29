@@ -65,11 +65,7 @@ export class DungeonEngine {
     this.soundMuted = save.soundMuted;
     this.heroProgress = save.heroProgress;
 
-    this.buildHeroSquad();
-    this.phase = 'GUEST_WHEEL';
-    this.wave = 1;
-    this.enemies = [];
-    this.projectiles = [];
+    this.prepareCurrentStage();
   }
 
   public isSoundMuted(): boolean {
@@ -111,12 +107,7 @@ export class DungeonEngine {
     this.panelPaused = false;
     this.lastReward = null;
     this.projectiles = [];
-    this.activeGuestId = null;
-    this.guestUnit = null;
-    this.enemies = [];
-    this.wave = 1;
-    this.buildHeroSquad();
-    this.phase = 'GUEST_WHEEL';
+    this.prepareCurrentStage();
   }
 
   public nextStage(): void {
@@ -124,16 +115,30 @@ export class DungeonEngine {
     if (this.stage > this.highestStage) {
       this.highestStage = this.stage;
     }
+    this.lastReward = null;
+    this.projectiles = [];
+    this.userPaused = false;
+    this.prepareCurrentStage();
+    this.persist();
+  }
+
+  private prepareCurrentStage(): void {
     this.activeGuestId = null;
     this.guestUnit = null;
     this.enemies = [];
-    this.projectiles = [];
-    this.lastReward = null;
     this.wave = 1;
-    this.userPaused = false;
     this.buildHeroSquad();
-    this.phase = 'GUEST_WHEEL';
-    this.persist();
+
+    if (isBossStage(this.stage)) {
+      // Pop up Guest Wheel only on Boss stages (Stage 5, 10, 15...)
+      this.phase = 'GUEST_WHEEL';
+    } else if (this.stage === 1) {
+      // Stage 1: auto-roll and apply guest cat directly without popping up modal
+      this.startStageWithGuest(this.rollRandomGuest());
+    } else {
+      // Normal stages: jump directly into battle without asking
+      this.startStageWithGuest(null);
+    }
   }
 
   public toggleUserPause(): boolean {

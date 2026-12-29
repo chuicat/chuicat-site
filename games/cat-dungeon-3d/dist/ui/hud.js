@@ -114,7 +114,8 @@ export class HudController {
         if (snapshot.phase === 'STAGE_CLEAR' && snapshot.lastReward) {
             const r = snapshot.lastReward;
             this.bannerTitle.textContent = r.isBossStage ? `👑 擊破機械貓王！第 ${snapshot.stage} 關通關` : `🎉 第 ${snapshot.stage} 關通關！`;
-            this.bannerDesc.textContent = r.pirateBonusGold > 0 ? `海盜貓發威！金幣額外 +${r.pirateBonusGold}！客串貓咪完成今關助陣。` : '貓隊大勝！領取戰利品，準備轉下關客串輪盤。';
+            const nextIsBoss = (snapshot.stage + 1) % 5 === 0;
+            this.bannerDesc.textContent = r.pirateBonusGold > 0 ? `海盜貓發威！金幣額外 +${r.pirateBonusGold}！${nextIsBoss ? '下一關有 BOSS 助陣輪盤！' : '即刻進軍下一關！'}` : nextIsBoss ? '貓隊大勝！下一關係機械貓王 BOSS 關，準備轉客串輪盤召喚幫手！' : '貓隊大勝！領取戰利品，即刻進軍下一關！';
             this.bannerRewards.hidden = false;
             this.bannerRewards.textContent = `戰利品：🪙 +${r.gold} 金幣　·　🥫 +${r.cans} 罐罐`;
             this.bannerPrimaryBtn.textContent = `⚔️ 進軍第 ${snapshot.stage + 1} 關`;

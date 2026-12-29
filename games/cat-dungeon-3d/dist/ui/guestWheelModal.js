@@ -18,6 +18,7 @@ export class GuestWheelModal {
     currentDeg = 0;
     spinTimer = null;
     tickInterval = null;
+    autoStartTimer = null;
     constructor(engine, sfx){
         this.engine = engine;
         this.sfx = sfx;
@@ -50,7 +51,7 @@ export class GuestWheelModal {
         this.wheelResult.hidden = true;
         this.spinBtn.hidden = false;
         this.spinBtn.disabled = false;
-        this.spinBtn.textContent = '🎰 轉動客串輪盤（免費）';
+        this.spinBtn.textContent = '🎰 轉動 BOSS 助陣輪盤（免費）';
         this.confirmBtn.hidden = true;
         this.skipBtn.hidden = false;
         this.backdrop.hidden = false;
@@ -111,7 +112,13 @@ export class GuestWheelModal {
             this.wheelResult.hidden = false;
             this.spinBtn.hidden = true;
             this.confirmBtn.hidden = false;
-            this.confirmBtn.textContent = `⚔️ 帶 ${cfg.icon}${cfg.name} 開戰！`;
+            this.confirmBtn.textContent = `⚔️ 即刻帶 ${cfg.icon}${cfg.name} 開戰！`;
+            this.autoStartTimer = window.setTimeout(()=>{
+                if (!this.isOpen) return;
+                const guest = this.rolledGuest;
+                this.close();
+                this.engine.startStageWithGuest(guest);
+            }, 1050);
         }, 2250);
     }
     clearTimers() {
@@ -122,6 +129,10 @@ export class GuestWheelModal {
         if (this.tickInterval !== null) {
             window.clearInterval(this.tickInterval);
             this.tickInterval = null;
+        }
+        if (this.autoStartTimer !== null) {
+            window.clearTimeout(this.autoStartTimer);
+            this.autoStartTimer = null;
         }
     }
     mustEl(id) {

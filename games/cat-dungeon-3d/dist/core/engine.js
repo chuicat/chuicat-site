@@ -33,11 +33,7 @@ export class DungeonEngine {
         this.cans = save.cans;
         this.soundMuted = save.soundMuted;
         this.heroProgress = save.heroProgress;
-        this.buildHeroSquad();
-        this.phase = 'GUEST_WHEEL';
-        this.wave = 1;
-        this.enemies = [];
-        this.projectiles = [];
+        this.prepareCurrentStage();
     }
     isSoundMuted() {
         return this.soundMuted;
@@ -72,28 +68,32 @@ export class DungeonEngine {
         this.panelPaused = false;
         this.lastReward = null;
         this.projectiles = [];
-        this.activeGuestId = null;
-        this.guestUnit = null;
-        this.enemies = [];
-        this.wave = 1;
-        this.buildHeroSquad();
-        this.phase = 'GUEST_WHEEL';
+        this.prepareCurrentStage();
     }
     nextStage() {
         this.stage += 1;
         if (this.stage > this.highestStage) {
             this.highestStage = this.stage;
         }
+        this.lastReward = null;
+        this.projectiles = [];
+        this.userPaused = false;
+        this.prepareCurrentStage();
+        this.persist();
+    }
+    prepareCurrentStage() {
         this.activeGuestId = null;
         this.guestUnit = null;
         this.enemies = [];
-        this.projectiles = [];
-        this.lastReward = null;
         this.wave = 1;
-        this.userPaused = false;
         this.buildHeroSquad();
-        this.phase = 'GUEST_WHEEL';
-        this.persist();
+        if (isBossStage(this.stage)) {
+            this.phase = 'GUEST_WHEEL';
+        } else if (this.stage === 1) {
+            this.startStageWithGuest(this.rollRandomGuest());
+        } else {
+            this.startStageWithGuest(null);
+        }
     }
     toggleUserPause() {
         if (this.phase !== 'BATTLING' && this.phase !== 'WAVE_INTRO') {
