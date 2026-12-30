@@ -300,10 +300,20 @@
   /* ------------------------------------------------------------------------
      Entity Creation
      ------------------------------------------------------------------------ */
+  var COIN_Y_ASPECT = 0.48; // Matches 3D perspective ellipse footprint so coins touch rim-to-rim!
+
+  function isCoinLike(b) {
+    return b.kind === 'coin' || b.kind === 'catcoin';
+  }
+
+  function ryWorld(b) {
+    return b.r * COIN_Y_ASPECT;
+  }
+
   function createBody(kind, x, y, z, vz) {
     var spec = {
-      coin:    { r: 0.095, h: 0.026, mass: 1.0, points: 10,  bonusCoins: 1 },
-      catcoin: { r: 0.132, h: 0.036, mass: 1.9, points: 80,  bonusCoins: 3 },
+      coin:    { r: 0.098, h: 0.030, mass: 1.0, points: 10,  bonusCoins: 1 },
+      catcoin: { r: 0.132, h: 0.038, mass: 1.9, points: 80,  bonusCoins: 3 },
       can:     { r: 0.145, h: 0.115, mass: 2.6, points: 50,  bonusCoins: 4 },
       star:    { r: 0.148, h: 0.055, mass: 2.3, points: 120, bonusCoins: 5 },
       orb:     { r: 0.142, h: 0.145, mass: 3.2, points: 100, bonusCoins: 3 },
@@ -327,7 +337,7 @@
       fallingOff: false,
       gutter: false,
       dead: false,
-      clinked: z === 0 || z === PUSHER_H,
+      clinked: z === 0 || z === PUSHER_H || z === 0.030 || z === PUSHER_H + 0.030,
       droppingFromChute: false,
       hitWheel: true,
       lipHold: 0,
@@ -433,34 +443,60 @@
     pusherY = PUSHER_MAX_Y;
     prevPusherY = PUSHER_MAX_Y;
 
-    // Populate coins across lower deck cleanly ahead of max pusher reach (stable until player feeds coins!)
-    for (var i = 0; i < 26; i++) {
-      var cx = (Math.random() * 2 - 1) * (DECK_HALF_W - 0.14);
-      var cy = 0.60 + Math.random() * 0.27;
-      bodies.push(createBody('coin', cx, cy, 0, 0));
+    // 1. Dense base carpet of silver coins tightly packed rim-to-rim across lower deck (4 staggered rows!)
+    var baseCoins = [];
+    for (var row = 0; row < 4; row++) {
+      var cols = row % 2 === 0 ? 8 : 7;
+      var rowY = 0.565 + row * 0.095;
+      for (var col = 0; col < cols; col++) {
+        var span = (DECK_HALF_W - 0.13) * 2;
+        var baseX = -(DECK_HALF_W - 0.13) + ((col + (row % 2 === 0 ? 0.5 : 1.0)) / 8) * span;
+        var cx = baseX + (Math.random() - 0.5) * 0.04;
+        var cy = rowY + (Math.random() - 0.5) * 0.025;
+        var cBody = createBody('coin', cx, cy, 0, 0);
+        bodies.push(cBody);
+        baseCoins.push(cBody);
+      }
     }
 
-    // Populate coins on upper pusher shelf
-    for (var j = 0; j < 10; j++) {
-      var ux = (Math.random() * 2 - 1) * (DECK_HALF_W - 0.15);
-      var uy = 0.09 + Math.random() * (PUSHER_MIN_Y - 0.08);
-      bodies.push(createBody('coin', ux, uy, PUSHER_H, 0));
+    // 2. Authentic 2nd-layer stacked coins resting naturally on top of the base silver carpet!
+    for (var st = 0; st < 12; st++) {
+      var host = baseCoins[(st * 2 + (st % 3)) % baseCoins.length];
+      var sx = Math.max(-(DECK_HALF_W - 0.13), Math.min(DECK_HALF_W - 0.13, host.x + (Math.random() - 0.5) * 0.075));
+      var sy = Math.min(0.87, Math.max(0.57, host.y + (Math.random() - 0.5) * 0.032));
+      bodies.push(createBody('coin', sx, sy, 0.030, 0));
     }
 
-    // Place featured prizes + glowing Rainbow JACKPOT Orb nicely across the deck
-    bodies.push(createBody('can', -0.44, 0.74, 0, 0));
-    bodies.push(createBody('can', 0.46, 0.70, 0, 0));
-    bodies.push(createBody('star', -0.02, 0.68, 0, 0));
-    bodies.push(createBody('orb', 0.28, 0.72, 0, 0));
-    bodies.push(createBody('catcoin', -0.18, 0.64, 0, 0));
+    // 3. Upper pusher shelf: tightly packed base row + partial 2nd-layer stacked coins!
+    var pusherCoins = [];
+    for (var j = 0; j < 14; j++) {
+      var uRow = j < 7 ? 0 : 1;
+      var uCol = j % 7;
+      var ux = -0.74 + uCol * 0.24 + (uRow === 1 ? 0.08 : 0) + (Math.random() - 0.5) * 0.03;
+      var uy = 0.095 + uRow * 0.105 + (Math.random() - 0.5) * 0.02;
+      var pCoin = createBody('coin', ux, uy, PUSHER_H, 0);
+      bodies.push(pCoin);
+      pusherCoins.push(pCoin);
+    }
+    for (var ps = 0; ps < 5; ps++) {
+      var pHost = pusherCoins[(ps * 3) % pusherCoins.length];
+      bodies.push(createBody('coin', pHost.x + (Math.random() - 0.5) * 0.06, pHost.y + (Math.random() - 0.5) * 0.025, PUSHER_H + 0.030, 0));
+    }
 
-    // Settle initial overlaps cleanly
-    for (var pass = 0; pass < 20; pass++) {
-      resolveCollisions(0.016);
+    // 4. Featured prizes + glowing Rainbow JACKPOT Orb resting on/among the stacked silver carpet!
+    bodies.push(createBody('can', -0.46, 0.74, 0.030, 0));
+    bodies.push(createBody('can', 0.48, 0.70, 0.030, 0));
+    bodies.push(createBody('star', -0.02, 0.68, 0.030, 0));
+    bodies.push(createBody('orb', 0.28, 0.74, 0.030, 0));
+    bodies.push(createBody('catcoin', -0.18, 0.63, 0.030, 0));
+
+    // Settle initial overlaps cleanly within each layer (without collapsing pre-stacked layers!)
+    for (var pass = 0; pass < 14; pass++) {
+      resolveCollisions(0.016, false);
     }
     for (var sIdx = 0; sIdx < bodies.length; sIdx++) {
-      if (bodies[sIdx].z === 0 && bodies[sIdx].y > 0.89) {
-        bodies[sIdx].y = 0.89;
+      if (bodies[sIdx].z < PUSHER_H * 0.85 && bodies[sIdx].y > 0.885) {
+        bodies[sIdx].y = 0.885;
       }
     }
 
@@ -759,8 +795,13 @@
   /* ------------------------------------------------------------------------
      Rigid-Body Physics & Pusher Solver
      ------------------------------------------------------------------------ */
-  function resolveCollisions(dt) {
+  function getBaseFloorZ(b) {
+    return b.y < pusherY - ryWorld(b) * 0.2 ? PUSHER_H : 0;
+  }
+
+  function resolveCollisions(dt, allowClimb) {
     var n = bodies.length;
+    var canClimb = allowClimb !== false;
     for (var i = 0; i < n; i++) {
       var a = bodies[i];
       if (a.fallingOff || a.dead || a.droppingFromChute) continue;
@@ -769,38 +810,57 @@
         var b = bodies[j];
         if (b.fallingOff || b.dead || b.droppingFromChute) continue;
 
-        // Only collide bodies on roughly the same vertical tier
-        if (Math.abs(a.z - b.z) > Math.max(a.h, b.h) * 1.15 + 0.03) continue;
+        // Only collide bodies whose vertical Z intervals actually intersect (stacked layers freely overlap!)
+        if (a.z >= b.z + b.h * 0.82 || b.z >= a.z + a.h * 0.82) continue;
 
         var dx = b.x - a.x;
         var dy = b.y - a.y;
-        var minDist = a.r + b.r;
-        var distSq = dx * dx + dy * dy;
+        // Perspective-accurate elliptical contact footprint so coins pack tightly rim-to-rim!
+        var minX = (a.r + b.r) * 0.96;
+        var minY = minX * COIN_Y_ASPECT;
+        var ex = dx / minX;
+        var ey = dy / minY;
+        var eDistSq = ex * ex + ey * ey;
 
-        if (distSq < minDist * minDist) {
-          var dist = Math.sqrt(distSq) || 0.0001;
-          var nx = dx / dist;
-          var ny = dy / dist;
-          var overlap = minDist - dist;
+        if (eDistSq < 1.0) {
+          // Real coin-pusher physics: when two coins are squeezed hard together, one climbs onto the other!
+          if (canClimb && isCoinLike(a) && isCoinLike(b) && eDistSq < 0.56) {
+            var upper = (a.z > b.z || (a.z === b.z && a.y < b.y)) ? a : b;
+            var lower = upper === a ? b : a;
+            var maxStackZ = getBaseFloorZ(lower) + 0.064; // Up to 3 stacked coin layers!
+            if (lower.z + lower.h <= maxStackZ) {
+              upper.z = lower.z + lower.h;
+              upper.vz = Math.max(upper.vz, 0.04);
+              continue;
+            }
+          }
+
+          var eDist = Math.sqrt(eDistSq) || 0.0001;
+          var pen = 1.0 - eDist;
+          var ux = ex / eDist;
+          var uy = ey / eDist;
+          var sepX = ux * pen * minX;
+          var sepY = uy * pen * minY;
+
           var totalMass = a.mass + b.mass;
           var ratioA = b.mass / totalMass;
           var ratioB = a.mass / totalMass;
 
-          a.x -= nx * overlap * ratioA;
-          a.y -= ny * overlap * ratioA;
-          b.x += nx * overlap * ratioB;
-          b.y += ny * overlap * ratioB;
+          a.x -= sepX * ratioA;
+          a.y -= sepY * ratioA;
+          b.x += sepX * ratioB;
+          b.y += sepY * ratioB;
 
           // Subtle momentum transfer along contact normal
           var rvx = b.vx - a.vx;
           var rvy = b.vy - a.vy;
-          var velAlongNormal = rvx * nx + rvy * ny;
+          var velAlongNormal = rvx * ux + rvy * uy;
           if (velAlongNormal < 0) {
-            var impulse = -(1.12 * velAlongNormal) / (1 / a.mass + 1 / b.mass);
-            a.vx -= (impulse / a.mass) * nx * 0.55;
-            a.vy -= (impulse / a.mass) * ny * 0.55;
-            b.vx += (impulse / b.mass) * nx * 0.55;
-            b.vy += (impulse / b.mass) * ny * 0.55;
+            var impulse = -(1.08 * velAlongNormal) / (1 / a.mass + 1 / b.mass);
+            a.vx -= (impulse / a.mass) * ux * 0.52;
+            a.vy -= (impulse / a.mass) * uy * 0.52 * COIN_Y_ASPECT;
+            b.vx += (impulse / b.mass) * ux * 0.52;
+            b.vy += (impulse / b.mass) * uy * 0.52 * COIN_Y_ASPECT;
           }
         }
       }
@@ -810,10 +870,11 @@
     for (var k = 0; k < n; k++) {
       var body = bodies[k];
       if (body.fallingOff || body.dead || body.droppingFromChute) continue;
+      var brY = ryWorld(body);
 
       // Back wall
-      if (body.y - body.r < 0.02) {
-        body.y = 0.02 + body.r;
+      if (body.y - brY < 0.025) {
+        body.y = 0.025 + brY;
         if (body.vy < 0) body.vy = 0;
       }
 
@@ -827,9 +888,9 @@
         if (body.vx > 0) body.vx *= -0.3;
       }
 
-      // Pusher leading edge pushes lower-deck coins forward!
-      if (body.z < PUSHER_H * 0.65 && body.y - body.r < pusherY) {
-        body.y = pusherY + body.r;
+      // Pusher leading edge pushes lower-deck coins (including 2nd/3rd stacked layers!) forward
+      if (body.z < PUSHER_H * 0.78 && body.y - brY < pusherY) {
+        body.y = pusherY + brY;
         var pVel = (pusherY - prevPusherY) / Math.max(dt, 0.008);
         if (pVel > 0) {
           body.vy = Math.max(body.vy, pVel * 0.92);
@@ -837,10 +898,10 @@
       }
 
       // Front-lip edge-hold clamp: prevent chain-pushes from skipping an item's stay time!
-      if (body.z < 0.04) {
+      if (body.z < PUSHER_H * 0.85 && body.y >= pusherY) {
         var hTarget = getHoldSeconds(body.kind);
         if (hTarget > 0 && body.lipHold < hTarget) {
-          var lipCap = DECK_FRONT_Y + body.r * 0.14;
+          var lipCap = DECK_FRONT_Y + brY * 0.30;
           if (body.y > lipCap) {
             body.y = lipCap;
             if (body.vy > 0.12) body.vy = 0.12;
@@ -937,7 +998,7 @@
       }
     }
 
-    // 3. Integrate Bodies
+    // 3. Integrate Bodies (with True 3D Multi-Layer Coin Support!)
     var gravity = 3.2;
     for (var i = 0; i < bodies.length; i++) {
       var b = bodies[i];
@@ -978,24 +1039,48 @@
           }
         }
 
-        // Exit bottom chrome roller bar onto moving pusher shelf!
-        if (b.z <= PUSHER_H + 0.08) {
+        // Exit bottom chrome roller bar onto moving pusher shelf (may land on top of existing coins!)
+        if (b.z <= PUSHER_H + 0.095) {
           b.droppingFromChute = false;
-          b.y = Math.max(0.08, Math.min(pusherY - 0.05, 0.11));
+          b.y = Math.max(0.08, Math.min(pusherY - 0.04, 0.11));
           b.vy = 0.34 + Math.random() * 0.22;
         }
         continue;
       }
 
-      // Surface elevation below body (pusher top vs lower deck)
-      var floorZ = b.y < pusherY - b.r * 0.15 ? PUSHER_H : 0;
-
-      // Ride friction with pusher shelf when resting on it
-      if (floorZ === PUSHER_H && b.z <= PUSHER_H + 0.015) {
-        b.y += pusherDelta * 0.84;
+      // Compute true 3D support surface: base deck/pusher OR any flat coin underneath!
+      var baseFloorZ = getBaseFloorZ(b);
+      var floorZ = baseFloorZ;
+      var supporter = null;
+      var maxSupportZ = baseFloorZ + 0.092;
+      for (var s = 0; s < bodies.length; s++) {
+        var o = bodies[s];
+        if (o === b || o.dead || o.fallingOff || o.droppingFromChute) continue;
+        if (!isCoinLike(o)) continue;
+        var oTop = o.z + o.h;
+        if (oTop <= floorZ || oTop > maxSupportZ) continue;
+        if (b.z < o.z + o.h * 0.42 || oTop > b.z + 0.025) continue;
+        var sRx = (b.r + o.r) * 0.72;
+        var sRy = sRx * COIN_Y_ASPECT;
+        var sdx = (b.x - o.x) / sRx;
+        var sdy = (b.y - o.y) / sRy;
+        if (sdx * sdx + sdy * sdy < 1.0) {
+          floorZ = oTop;
+          supporter = o;
+        }
       }
 
-      // Vertical gravity on deck
+      // Ride friction with pusher shelf (whether directly on pusher or stacked on a pusher coin!)
+      if (baseFloorZ === PUSHER_H && b.z <= floorZ + 0.015) {
+        b.y += pusherDelta * 0.84;
+      }
+      // Piggyback friction when resting on top of a sliding lower coin!
+      if (supporter && Math.abs(b.z - floorZ) < 0.014) {
+        b.x += supporter.vx * dt * 0.45;
+        b.y += supporter.vy * dt * 0.55;
+      }
+
+      // Vertical gravity onto deck or stacked coin surface
       if (b.z > floorZ) {
         b.vz -= gravity * dt;
         b.z += b.vz * dt;
@@ -1006,7 +1091,7 @@
             sfxClink();
           }
           if (Math.abs(b.vz) > 0.45) {
-            b.vz = -b.vz * 0.24;
+            b.vz = -b.vz * 0.22;
           } else {
             b.vz = 0;
           }
@@ -1021,7 +1106,7 @@
       b.y += b.vy * dt;
       var drag = Math.pow(0.06, dt);
       b.vx *= drag;
-      if (b.z < 0.04 && b.y >= 0.84) {
+      if (b.z < PUSHER_H * 0.85 && b.y >= 0.84) {
         var bHold = getHoldSeconds(b.kind);
         var lipDrag = bHold > 0 ? Math.pow(Math.max(0.008, 0.06 / (1 + bHold * 0.55)), dt) : drag;
         b.vy *= lipDrag;
@@ -1030,9 +1115,9 @@
       }
     }
 
-    // 4. Multi-pass collision & chain-pushing solver
+    // 4. Multi-pass collision, chain-pushing & natural coin-stacking solver
     for (var pass = 0; pass < 6; pass++) {
-      resolveCollisions(dt);
+      resolveCollisions(dt, pass === 0);
     }
 
     // 5. Check Front Edge Hold Timers & Prize Drops (PRIZE WIN!)
@@ -1047,11 +1132,12 @@
       if (item.fallingOff || item.droppingFromChute) continue;
 
       var holdTarget = getHoldSeconds(item.kind);
-      var lipStartY = DECK_FRONT_Y - item.r * 0.20;
-      var lipCapY = DECK_FRONT_Y + item.r * 0.14;
-      var dropThresholdY = DECK_FRONT_Y + item.r * 0.18;
+      var irY = ryWorld(item);
+      var lipStartY = DECK_FRONT_Y - irY * 0.45;
+      var lipCapY = DECK_FRONT_Y + irY * 0.30;
+      var dropThresholdY = DECK_FRONT_Y + irY * 0.38;
 
-      if (item.z < 0.04 && item.y >= lipStartY) {
+      if (item.z < PUSHER_H * 0.85 && item.y >= lipStartY) {
         if (holdTarget > 0 && item.lipHold < holdTarget) {
           item.lipClinging = true;
           // Active coin pressure behind it speeds up tipping slightly (+25%), while respecting stay time!
@@ -1062,7 +1148,7 @@
           }
         } else {
           item.lipClinging = false;
-          if (item.lipHold >= holdTarget && item.y >= DECK_FRONT_Y - item.r * 0.05) {
+          if (item.lipHold >= holdTarget && item.y >= DECK_FRONT_Y - irY * 0.12) {
             item.y = Math.max(item.y, dropThresholdY + 0.01);
           }
         }
@@ -1126,7 +1212,7 @@
     if (bodies.length > 0) {
       bodies = bodies.filter(function (b) { return !b.dead; });
     }
-    if (bodies.length > 105) {
+    if (bodies.length > 155) {
       // Remove oldest ordinary coin far in the back if pile gets massive
       for (var r = 0; r < bodies.length; r++) {
         if (bodies[r].kind === 'coin' && !bodies[r].fallingOff) {
@@ -1407,8 +1493,8 @@
     if (!isFinite(base.x) || !isFinite(base.y) || !isFinite(top.x) || !isFinite(top.y)) return;
     if (base.x < -40 || base.x > W + 40) return;
 
-    var rx = Math.max(2.5, Math.min(W * 0.16, b.r * (W * 0.44) * base.s));
-    var ry = Math.max(1.8, Math.min(H * 0.12, rx * (0.48 + Math.min(0.2, Math.max(0, b.y) * 0.16))));
+    var rx = Math.max(2.5, Math.min(W * 0.18, b.r * (W * 0.495) * base.s));
+    var ry = Math.max(1.8, Math.min(H * 0.13, rx * (0.54 + Math.min(0.16, Math.max(0, b.y) * 0.14))));
     var alpha = Math.max(0.14, 0.72 - distFromWall * 0.42);
 
     ctx.save();
@@ -2224,8 +2310,8 @@
     var top = project(b.x, b.y, b.z + b.h);
     if (!isFinite(base.x) || !isFinite(base.y) || !isFinite(top.x) || !isFinite(top.y)) return;
 
-    var rx = Math.max(3, Math.min(W * 0.22, b.r * (W * 0.45) * base.s));
-    var ry = Math.max(2, Math.min(H * 0.16, rx * (0.50 + Math.min(0.2, Math.max(0, b.y) * 0.16))));
+    var rx = Math.max(3, Math.min(W * 0.22, b.r * (W * 0.505) * base.s));
+    var ry = Math.max(2, Math.min(H * 0.16, rx * (0.55 + Math.min(0.16, Math.max(0, b.y) * 0.14))));
     var innerR = Math.max(0.5, Math.min(rx * 0.25, 2));
 
     // Subtle dramatic edge teeter wobble when clinging on the front chrome lip!
@@ -2245,7 +2331,7 @@
     // Upright gleaming falling coin sliding down the vertical backboard chute!
     if (b.droppingFromChute && (b.kind === 'coin' || b.kind === 'catcoin')) {
       var isBigDrop = b.kind === 'catcoin';
-      var cr = Math.max(6.5, rx * 0.96);
+      var cr = Math.max(6.5, rx * 0.92);
       var spinW = Math.max(cr * 0.34, Math.abs(Math.cos(b.rot)) * cr);
       ctx.save();
       // Crisp bright vertical motion trail so players track every falling coin clearly!
@@ -2286,14 +2372,16 @@
       return;
     }
 
-    // Soft cast shadow on surface beneath
+    // Crisp cast contact shadow (sits directly on lower coin when stacked, making 2nd/3rd layers pop in 3D!)
     if (!b.fallingOff) {
-      var shadowZ = b.y < pusherY - b.r * 0.15 ? PUSHER_H : 0;
+      var baseFloorZ = getBaseFloorZ(b);
+      var isStacked = b.z > baseFloorZ + 0.006;
+      var shadowZ = isStacked ? Math.max(baseFloorZ, b.z - 0.008) : baseFloorZ;
       var sh = project(b.x, b.y, shadowZ);
       if (isFinite(sh.x) && isFinite(sh.y)) {
-        ctx.fillStyle = 'rgba(2, 6, 23, 0.36)';
+        ctx.fillStyle = isStacked ? 'rgba(2, 6, 23, 0.50)' : 'rgba(2, 6, 23, 0.36)';
         ctx.beginPath();
-        ctx.ellipse(sh.x + 2, sh.y + 2.5, rx * 1.03, ry * 0.96, 0, 0, Math.PI * 2);
+        ctx.ellipse(sh.x + (isStacked ? 1.5 : 2), sh.y + (isStacked ? 2.2 : 2.5), rx * 1.03, ry * 0.96, 0, 0, Math.PI * 2);
         ctx.fill();
       }
     }
@@ -2600,13 +2688,13 @@
 
   function drawBodyReflection(b) {
     if (b.fallingOff || b.droppingFromChute) return;
-    var surfaceZ = b.y < pusherY - b.r * 0.15 ? PUSHER_H : 0;
-    if (b.z > surfaceZ + 0.18) return;
+    var surfaceZ = getBaseFloorZ(b);
+    if (b.z > surfaceZ + 0.045) return; // Only base/near-surface bodies reflect directly on steel deck
     var base = project(b.x, b.y, surfaceZ);
     if (!isFinite(base.x) || !isFinite(base.y)) return;
 
-    var rx = Math.max(3, Math.min(W * 0.22, b.r * (W * 0.45) * base.s));
-    var ry = Math.max(2, Math.min(H * 0.16, rx * (0.50 + Math.min(0.2, Math.max(0, b.y) * 0.16))));
+    var rx = Math.max(3, Math.min(W * 0.22, b.r * (W * 0.505) * base.s));
+    var ry = Math.max(2, Math.min(H * 0.16, rx * (0.55 + Math.min(0.16, Math.max(0, b.y) * 0.14))));
     var reflH = b.kind === 'can' ? ry * 2.15 : b.kind === 'orb' ? ry * 2.35 : ry * 1.2;
 
     ctx.save();
@@ -2650,11 +2738,16 @@
     ctx.restore();
   }
 
+  function renderDepthKey(b) {
+    if (b.droppingFromChute) return -10 + b.z;
+    if (b.fallingOff) return 10 + b.y;
+    return b.y + b.z * 1.85;
+  }
+
   function render() {
-    // Sort all bodies back-to-front by y, then lower z before higher z
+    // Exact transitive 2.5D painter's sort: stacked upper coins ALWAYS draw cleanly over lower coins!
     var sorted = bodies.slice().sort(function (a, b) {
-      if (Math.abs(a.y - b.y) > 0.025) return a.y - b.y;
-      return a.z - b.z;
+      return renderDepthKey(a) - renderDepthKey(b);
     });
 
     // 1. Backboard + Brushed-Steel Deck + Collector Chute
