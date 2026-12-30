@@ -86,30 +86,72 @@ a {
   overflow-x: hidden;
 }
 
-/* Top Navigation */
+/* Top Navigation (Merged Single Row to Maximize Pusher Height) */
 .topbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 6px;
+}
+
+.topbar-brand {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex: 1;
 }
 
 .pill-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 5px;
-  min-height: 38px;
-  padding: 6px 13px;
+  gap: 4px;
+  min-height: 34px;
+  padding: 5px 10px;
   border-radius: 999px;
-  border: 2.5px solid var(--ink);
+  border: 2px solid var(--ink);
   background: var(--cream);
   color: var(--ink);
   font-weight: 800;
-  font-size: 0.85rem;
+  font-size: 0.78rem;
   text-decoration: none;
-  box-shadow: 3px 3px 0 var(--ink);
+  box-shadow: 2px 2px 0 var(--ink);
   transition: transform 0.1s ease;
+  white-space: nowrap;
+}
+
+.pill-btn--back {
+  width: 32px;
+  height: 32px;
+  min-height: 32px;
+  padding: 0;
+  font-size: 0.95rem;
+  font-weight: 900;
+  flex: none;
+}
+
+.brand-cat {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid var(--yellow);
+  background: #fff;
+  flex: none;
+  box-shadow: 0 0 8px rgba(255, 212, 0, 0.45);
+}
+
+.brand-title {
+  margin: 0;
+  font-family: "Noto Serif TC", "Songti TC", serif;
+  font-size: 0.95rem;
+  font-weight: 900;
+  color: var(--yellow);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.75);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .pill-btn:active {
@@ -129,14 +171,15 @@ a {
 
 .topbar-tools {
   display: flex;
-  gap: 6px;
+  gap: 5px;
+  flex: none;
 }
 
 .icon-btn {
-  width: 38px;
-  height: 38px;
+  width: 34px;
+  height: 34px;
   padding: 0;
-  font-size: 1.05rem;
+  font-size: 0.98rem;
 }
 
 /* Authentic Brushed-Chrome & Electric-Blue Arcade Cabinet */
@@ -146,7 +189,7 @@ a {
     linear-gradient(180deg, #1d3566 0%, #101d3b 42%, #0a1020 100%);
   border: 3px solid #cbd5e1;
   border-radius: 26px;
-  padding: 12px 12px 14px;
+  padding: 10px 10px 12px;
   box-shadow:
     0 24px 54px rgba(0, 0, 0, 0.78),
     0 0 0 3px #090d18,
@@ -155,42 +198,39 @@ a {
   position: relative;
 }
 
-.marquee {
-  display: flex;
-  align-items: center;
-  gap: 12px;
+.cabinet-status-strip {
   background:
-    radial-gradient(circle at 18% 18%, rgba(255, 255, 255, 0.5), transparent 55%),
+    radial-gradient(circle at 18% 18%, rgba(255, 255, 255, 0.45), transparent 55%),
     linear-gradient(160deg, #ffe866 0%, #ffd000 52%, #e09a00 100%);
   color: var(--ink);
-  border: 3px solid #0f172a;
-  border-radius: 18px;
-  padding: 8px 12px;
-  margin-bottom: 10px;
+  border: 2px solid #0f172a;
+  border-radius: 12px;
+  padding: 3px 10px;
+  margin-bottom: 6px;
   position: relative;
+  text-align: center;
   box-shadow:
-    0 4px 14px rgba(0, 0, 0, 0.5),
-    0 0 18px rgba(56, 189, 248, 0.25),
-    inset 0 2px 0 rgba(255, 255, 255, 0.8);
+    0 3px 10px rgba(0, 0, 0, 0.42),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.8);
 }
 
 .marquee-bulbs {
   position: absolute;
-  top: -5px;
-  left: 16px;
-  right: 16px;
+  top: -4px;
+  left: 14px;
+  right: 14px;
   display: flex;
   justify-content: space-between;
   pointer-events: none;
 }
 
 .bulb {
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
   background: #fffdf4;
   border: 1.5px solid var(--ink);
-  box-shadow: 0 0 8px #fff59d;
+  box-shadow: 0 0 7px #fff59d;
   animation: bulbBlink 1.2s ease-in-out infinite;
 }
 
@@ -203,35 +243,11 @@ a {
   50% { opacity: 0.45; background: #f59e0b; }
 }
 
-.marquee-cat {
-  width: 54px;
-  height: 54px;
-  border-radius: 50%;
-  object-fit: cover;
-  border: 3px solid var(--ink);
-  background: #fff;
-  flex: none;
-  box-shadow: 2px 2px 0 var(--ink);
-}
-
-.marquee-text {
-  min-width: 0;
-  flex: 1;
-}
-
-.marquee-title {
-  margin: 0;
-  font-family: "Noto Serif TC", "Songti TC", serif;
-  font-size: 1.12rem;
-  font-weight: 900;
-  line-height: 1.2;
-}
-
 .marquee-sub {
-  margin: 2px 0 0;
-  font-size: 0.76rem;
-  font-weight: 700;
-  color: #463a0e;
+  margin: 0;
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: #362a06;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -849,26 +865,152 @@ a {
   color: #86efac;
 }
 
+/* 3-Same-Direction Lucky Lottery Wheel Overlay */
+.lottery-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 12;
+  background: rgba(8, 10, 22, 0.78);
+  backdrop-filter: blur(4px);
+  display: none;
+  place-items: center;
+  padding: 14px;
+}
+
+.lottery-overlay.is-open {
+  display: grid;
+}
+
+.lottery-card {
+  width: min(100%, 286px);
+  background: linear-gradient(180deg, #27153a 0%, #150d24 100%);
+  border: 2.5px solid #fbbf24;
+  border-radius: 20px;
+  padding: 14px 12px 12px;
+  text-align: center;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.75), 0 0 24px rgba(251, 191, 36, 0.45);
+}
+
+.lottery-kicker {
+  font-size: 0.7rem;
+  font-weight: 900;
+  color: #7dd3fc;
+  margin-bottom: 2px;
+}
+
+.lottery-title {
+  margin: 0 0 8px;
+  font-size: 1.05rem;
+  font-weight: 900;
+  color: #fef08a;
+}
+
+.lottery-wheel-wrap {
+  position: relative;
+  width: 184px;
+  height: 184px;
+  margin: 4px auto 10px;
+}
+
+.lottery-pointer {
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 4;
+  font-size: 1.25rem;
+  color: #fef08a;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
+}
+
+.lottery-disc {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  border: 4px solid #fbbf24;
+  background: conic-gradient(
+    #dc2626 0deg 60deg,
+    #ea580c 60deg 120deg,
+    #ca8a04 120deg 180deg,
+    #16a34a 180deg 240deg,
+    #9333ea 240deg 300deg,
+    #0284c7 300deg 360deg
+  );
+  box-shadow: 0 0 20px rgba(251, 191, 36, 0.45), inset 0 0 14px rgba(0, 0, 0, 0.35);
+  transition: transform 2.2s cubic-bezier(0.14, 0.94, 0.25, 1);
+  overflow: hidden;
+}
+
+.lt-seg {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 56px;
+  margin-left: -28px;
+  margin-top: -18px;
+  font-size: 0.68rem;
+  font-weight: 900;
+  line-height: 1.15;
+  color: #ffffff;
+  text-shadow: 0 1.5px 3px rgba(0, 0, 0, 0.9);
+  pointer-events: none;
+}
+
+.lt-s0 { transform: rotate(30deg) translateY(-58px); }
+.lt-s1 { transform: rotate(90deg) translateY(-58px); }
+.lt-s2 { transform: rotate(150deg) translateY(-58px); }
+.lt-s3 { transform: rotate(210deg) translateY(-58px); }
+.lt-s4 { transform: rotate(270deg) translateY(-58px); }
+.lt-s5 { transform: rotate(330deg) translateY(-58px); }
+
+.lottery-hub {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 40px;
+  height: 40px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: #141026;
+  border: 3px solid #fef08a;
+  display: grid;
+  place-items: center;
+  font-size: 1.15rem;
+  z-index: 3;
+}
+
+.lottery-result {
+  font-size: 0.84rem;
+  font-weight: 900;
+  color: #fef08a;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgba(251, 191, 36, 0.16);
+  border: 1px solid rgba(251, 191, 36, 0.5);
+}
+
 @media (max-width: 560px) {
-  .app { padding: 6px 10px calc(14px + env(safe-area-inset-bottom, 0px)); gap: 6px; }
-  .pill-btn { min-height: 32px; padding: 4px 10px; font-size: 0.78rem; }
-  .icon-btn { width: 32px; height: 32px; font-size: 0.95rem; }
-  .cabinet { padding: 8px 9px 10px; border-radius: 22px; }
-  .marquee { padding: 5px 10px; gap: 9px; margin-bottom: 6px; border-radius: 14px; }
-  .marquee-cat { width: 38px; height: 38px; border-width: 2.5px; }
-  .marquee-title { font-size: 0.96rem; }
-  .marquee-sub { font-size: 0.7rem; }
-  .hud-strip { gap: 6px; margin-bottom: 6px; }
-  .counter { padding: 3px 6px; border-radius: 11px; }
-  .counter-label { font-size: 0.62rem; }
-  .counter-val { font-size: 1.06rem; }
-  .fever-bar-wrap { margin-bottom: 5px; }
-  .champ-bar { margin-bottom: 5px; padding: 4px 10px; font-size: 0.71rem; }
-  .jackpot-strip { margin-bottom: 6px; padding: 4px 8px; border-radius: 12px; }
-  .jp-val { font-size: 1.05rem; }
+  .app { padding: 5px 9px calc(12px + env(safe-area-inset-bottom, 0px)); gap: 5px; }
+  .pill-btn { min-height: 30px; padding: 3px 8px; font-size: 0.74rem; }
+  .pill-btn--back { width: 30px; height: 30px; min-height: 30px; }
+  .brand-cat { width: 28px; height: 28px; }
+  .brand-title { font-size: 0.86rem; }
+  .icon-btn { width: 30px; height: 30px; font-size: 0.9rem; }
+  .cabinet { padding: 7px 8px 9px; border-radius: 20px; }
+  .cabinet-status-strip { padding: 2px 8px; margin-bottom: 5px; }
+  .marquee-sub { font-size: 0.68rem; }
+  .hud-strip { gap: 5px; margin-bottom: 5px; }
+  .counter { padding: 3px 5px; border-radius: 10px; }
+  .counter-label { font-size: 0.6rem; }
+  .counter-val { font-size: 1.02rem; }
+  .fever-bar-wrap { margin-bottom: 4px; }
+  .champ-bar { margin-bottom: 4px; padding: 3px 9px; font-size: 0.69rem; }
+  .jackpot-strip { margin-bottom: 5px; padding: 4px 8px; border-radius: 12px; }
+  .jp-val { font-size: 1.02rem; }
   .jp-reel { width: 25px; height: 25px; font-size: 0.88rem; }
-  #pusherCanvas { aspect-ratio: 4 / 3.85; }
-  .controls { margin-top: 7px; gap: 6px; }
-  .arcade-btn { min-height: 40px; font-size: 0.82rem; padding: 6px 6px; border-radius: 12px; }
-  .legend { margin-top: 5px; font-size: 0.68rem; gap: 4px; }
+  #pusherCanvas { aspect-ratio: 4 / 4.42; }
+  .controls { margin-top: 6px; gap: 6px; }
+  .arcade-btn { min-height: 40px; font-size: 0.82rem; padding: 6px 5px; border-radius: 12px; }
+  .legend { margin-top: 4px; font-size: 0.67rem; gap: 4px; }
 }

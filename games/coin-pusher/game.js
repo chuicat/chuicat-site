@@ -40,6 +40,9 @@
   var orbCountTxt = document.getElementById('orbCountTxt');
   var jackpotBanner = document.getElementById('jackpotBanner');
   var jpBannerSub = document.getElementById('jpBannerSub');
+  var lotteryOverlay = document.getElementById('lotteryOverlay');
+  var lotteryDisc = document.getElementById('lotteryDisc');
+  var lotteryResult = document.getElementById('lotteryResult');
 
   /* Load ChuiCat logo & Nai Wong Bao portrait for realistic backlit arcade backboard */
   var catImg = new Image();
@@ -187,23 +190,35 @@
   var feverTimer = 0;
   var feverDropAccum = 0;
 
-  // Progressive JACKPOT + Mini 3-Reel Slot + Rainbow Orbs
-  var CATCHER_XS = [-0.54, 0, 0.54];
-  var SLOT_POOL = ['7️⃣', '🐱', '🥫', '⭐'];
+  // Progressive JACKPOT + 3 Coin-Triggered Directional Wheels + Lucky Lottery + Rainbow Orbs
+  var WHEEL_XS = [-0.54, 0, 0.54];
+  var DIR_ARROWS = ['⬆️', '➡️', '⬇️', '⬅️'];
+  var LOTTERY_PRIZES = [
+    { key: 'jackpot', label: '🎰 SUPER JACKPOT 大獎!!', color: '#dc2626' },
+    { key: 'cans3',   label: '🥫 魚罐罐 ×3 空投＋80分！', color: '#ea580c' },
+    { key: 'fever',   label: '🌟 FEVER 狂派銀＋金星！', color: '#ca8a04' },
+    { key: 'coins25', label: '🪙 免費 +25 銀仔＋120分！', color: '#16a34a' },
+    { key: 'orbs2',   label: '🔮 雙彩虹 JP 球空投！', color: '#9333ea' },
+    { key: 'catrain', label: '🐱 奶黃包大金幣雨 ×6！', color: '#0284c7' },
+  ];
   var jackpotPool = 500;
   var jackpotOrbs = 0; // 0..3 -> 3 orbs guarantees SUPER JACKPOT!
   var jackpotsWon = 0;
   var jackpotTimer = 0;
   var jackpotDropAccum = 0;
   var jackpotPrizesDropped = 0;
-  var activeCatcherIdx = 1;
-  var catcherCycleTimer = 0;
-  var catcherFlash = [0, 0, 0];
-  var slotSpinning = false;
-  var slotSpinTimer = 0;
-  var slotTickAccum = 0;
-  var slotWinFlash = 0;
-  var slotOutcome = null;
+
+  var wheelStates = [
+    { dir: 0, angle: 0, startAngle: 0, targetAngle: 0, spinning: false, progress: 1, duration: 1.0, hitFlash: 0, lastQuarter: 0 },
+    { dir: 1, angle: Math.PI * 0.5, startAngle: Math.PI * 0.5, targetAngle: Math.PI * 0.5, spinning: false, progress: 1, duration: 1.0, hitFlash: 0, lastQuarter: 1 },
+    { dir: 2, angle: Math.PI, startAngle: Math.PI, targetAngle: Math.PI, spinning: false, progress: 1, duration: 1.0, hitFlash: 0, lastQuarter: 2 },
+  ];
+  var alignWinFlash = 0;
+  var lotteryActive = false;
+  var lotteryDeg = 0;
+  var lotterySpinTimer = null;
+  var lotteryCloseTimer = null;
+  var lotteryTickInterval = null;
 
   var pusherPhase = 0;
   var pusherY = PUSHER_MIN_Y;
@@ -250,6 +265,7 @@
       gutter: false,
       dead: false,
       clinked: z === 0 || z === PUSHER_H,
+      hitWheel: z <= 0.72,
     };
   }
 
@@ -338,19 +354,14 @@
     jackpotTimer = 0;
     jackpotDropAccum = 0;
     jackpotPrizesDropped = 0;
-    activeCatcherIdx = 1;
-    catcherCycleTimer = 0;
-    catcherFlash = [0, 0, 0];
-    slotSpinning = false;
-    slotSpinTimer = 0;
-    slotWinFlash = 0;
-    slotOutcome = null;
-    if (jpReels) {
-      jpReels.classList.remove('is-spinning', 'is-win');
+    alignWinFlash = 0;
+    clearLotteryTimers();
+    lotteryActive = false;
+    if (lotteryOverlay) {
+      lotteryOverlay.classList.remove('is-open');
+      lotteryOverlay.setAttribute('aria-hidden', 'true');
     }
-    if (reelEls[0]) reelEls[0].textContent = '7️⃣';
-    if (reelEls[1]) reelEls[1].textContent = '🐱';
-    if (reelEls[2]) reelEls[2].textContent = '7️⃣';
+    resetWheelDirections();
 
     pusherPhase = 0;
     pusherY = PUSHER_MIN_Y;
@@ -382,8 +393,203 @@
       resolveCollisions(0.016);
     }
 
-    setStatus('瞄準亮燈光環轉 777，或者推跌 3 粒 🔮 彩虹球爆 JACKPOT！');
+    setStatus('投幣經過 3 個轉輪即撞轉，3 支箭咀指住同一個方向即開大抽獎！');
     updateHUD();
+  }
+
+  function clearLotteryTimers() {
+    if (lotterySpinTimer) { clearTimeout(lotterySpinTimer); lotterySpinTimer = null; }
+    if (lotteryCloseTimer) { clearTimeout(lotteryCloseTimer); lotteryCloseTimer = null; }
+    if (lotteryTickInterval) { clearInterval(lotteryTickInterval); lotteryTickInterval = null; }
+  }
+
+  function resetWheelDirections() {
+    var base = Math.floor(Math.random() * 4);
+    var dirs = [base, (base + 1) % 4, (base + 2) % 4];
+    for (var i = 0; i < 3; i++) {
+      var a = dirs[i] * (Math.PI * 0.5);
+      wheelStates[i] = {
+        dir: dirs[i],
+        angle: a,
+        startAngle: a,
+        targetAngle: a,
+        spinning: false,
+        progress: 1,
+        duration: 1.0,
+        hitFlash: 0,
+        lastQuarter: dirs[i],
+      };
+    }
+    syncWheelHUD();
+  }
+
+  function syncWheelHUD() {
+    var anySpin = false;
+    for (var i = 0; i < 3; i++) {
+      var w = wheelStates[i];
+      if (w.spinning) anySpin = true;
+      var q = ((Math.round(w.angle / (Math.PI * 0.5)) % 4) + 4) % 4;
+      if (reelEls[i]) reelEls[i].textContent = DIR_ARROWS[q];
+    }
+    var aligned = !anySpin && wheelStates[0].dir === wheelStates[1].dir && wheelStates[1].dir === wheelStates[2].dir;
+    if (jpReels) {
+      jpReels.classList.toggle('is-spinning', anySpin);
+      jpReels.classList.toggle('is-win', aligned || alignWinFlash > 0);
+    }
+  }
+
+  function spinWheel(idx) {
+    if (lotteryActive) return;
+    var w = wheelStates[idx];
+    if (!w) return;
+
+    // Pick new direction (always changes by at least 90deg; gentle lucky assist if the other 2 already match!)
+    var others = [];
+    for (var k = 0; k < 3; k++) {
+      if (k !== idx) others.push(wheelStates[k].dir);
+    }
+    var nextDir;
+    if (others[0] === others[1] && others[0] !== w.dir && Math.random() < 0.42) {
+      nextDir = others[0];
+    } else {
+      var step = 1 + Math.floor(Math.random() * 3); // 1, 2, or 3 quarter-turns
+      nextDir = (w.dir + step) % 4;
+    }
+
+    var currentNorm = ((w.angle % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+    var targetNorm = nextDir * (Math.PI * 0.5);
+    var delta = targetNorm - currentNorm;
+    if (delta <= 0.1) delta += Math.PI * 2;
+    var extraTurns = (1 + (Math.random() < 0.5 ? 1 : 0)) * Math.PI * 2;
+
+    w.dir = nextDir;
+    w.startAngle = w.angle;
+    w.targetAngle = w.angle + extraTurns + delta;
+    w.spinning = true;
+    w.progress = 0;
+    w.duration = 0.85 + Math.random() * 0.35;
+    w.hitFlash = 1.0;
+    w.lastQuarter = Math.floor(w.angle / (Math.PI * 0.5));
+
+    sfxSlotTick();
+    spawnConfetti(WHEEL_XS[idx], 0.04, 0.70, 7, ['#fef08a', '#38bdf8', '#ffffff']);
+    syncWheelHUD();
+  }
+
+  function checkWheelsAligned() {
+    if (lotteryActive) return;
+    if (wheelStates[0].spinning || wheelStates[1].spinning || wheelStates[2].spinning) return;
+
+    if (wheelStates[0].dir === wheelStates[1].dir && wheelStates[1].dir === wheelStates[2].dir) {
+      alignWinFlash = 2.4;
+      for (var i = 0; i < 3; i++) wheelStates[i].hitFlash = 1.0;
+      syncWheelHUD();
+      sfxWinPrize();
+      spawnFloater(0, 0.12, 0.72, '✨ 三環同方向！開大抽獎！', '#fef08a', true);
+      setStatus('🎯 三個轉輪全部指住 ' + DIR_ARROWS[wheelStates[0].dir] + ' ！啟動奶黃包幸運大抽獎！');
+      startLuckyLottery();
+    } else {
+      // Helpful nudge when 2 out of 3 already match!
+      var d0 = wheelStates[0].dir, d1 = wheelStates[1].dir, d2 = wheelStates[2].dir;
+      if (d0 === d1 || d1 === d2 || d0 === d2) {
+        var oddIdx = d0 === d1 ? 2 : d1 === d2 ? 0 : 1;
+        var posLabel = oddIdx === 0 ? '左邊' : oddIdx === 1 ? '中間' : '右邊';
+        setStatus('🔥 已經 2 個同向！瞄準「' + posLabel + '」轉輪投幣對齊開抽獎！');
+      }
+    }
+  }
+
+  function startLuckyLottery() {
+    if (lotteryActive || !lotteryOverlay || !lotteryDisc) return;
+    lotteryActive = true;
+    clearLotteryTimers();
+
+    lotteryOverlay.classList.add('is-open');
+    lotteryOverlay.setAttribute('aria-hidden', 'false');
+    if (lotteryResult) lotteryResult.textContent = '🎁 幸運轉盤轉動中…';
+
+    // Weighted juicy prize selection (0..5)
+    var r = Math.random();
+    var pickIdx = r < 0.22 ? 0 : r < 0.40 ? 1 : r < 0.56 ? 2 : r < 0.72 ? 3 : r < 0.86 ? 4 : 5;
+    var prize = LOTTERY_PRIZES[pickIdx];
+
+    // Rotate 5 full turns + exact slice center under top pointer (slice i center = i*60+30)
+    var baseMod = ((lotteryDeg % 360) + 360) % 360;
+    var sliceTarget = (360 - (pickIdx * 60 + 30)) % 360;
+    var jitter = (Math.random() - 0.5) * 26;
+    var targetMod = (sliceTarget + jitter + 360) % 360;
+    var delta = (targetMod - baseMod + 360) % 360;
+    lotteryDeg += 360 * 5 + delta;
+
+    // Trigger CSS transition on next frame so opening animates smoothly
+    requestAnimationFrame(function () {
+      if (lotteryDisc) lotteryDisc.style.transform = 'rotate(' + lotteryDeg.toFixed(1) + 'deg)';
+    });
+
+    var tickCount = 0;
+    lotteryTickInterval = setInterval(function () {
+      tickCount++;
+      if (tickCount <= 15) sfxSlotTick();
+    }, 130);
+
+    lotterySpinTimer = setTimeout(function () {
+      if (lotteryTickInterval) { clearInterval(lotteryTickInterval); lotteryTickInterval = null; }
+      if (lotteryResult) lotteryResult.textContent = '🎉 抽中：' + prize.label;
+      applyLotteryPrize(prize);
+
+      lotteryCloseTimer = setTimeout(function () {
+        lotteryActive = false;
+        if (lotteryOverlay) {
+          lotteryOverlay.classList.remove('is-open');
+          lotteryOverlay.setAttribute('aria-hidden', 'true');
+        }
+        resetWheelDirections();
+      }, 1350);
+    }, 2250);
+  }
+
+  function applyLotteryPrize(prize) {
+    if (prize.key === 'jackpot') {
+      triggerJackpot('🎁 三環同向抽獎中頭獎！');
+    } else if (prize.key === 'cans3') {
+      score += 80;
+      sfxWinPrize();
+      setStatus('🥫 幸運抽獎空投 3 個魚罐罐＋80 分！');
+      spawnFloater(0, 0.45, 0.35, '🥫 魚罐罐 ×3 空投！', '#fb923c', true);
+      bodies.push(createBody('can', -0.45, 0.14, 0.62, -0.4));
+      bodies.push(createBody('can', 0.0, 0.16, 0.68, -0.4));
+      bodies.push(createBody('can', 0.45, 0.14, 0.64, -0.4));
+      updateHUD();
+    } else if (prize.key === 'fever') {
+      bodies.push(createBody('star', (Math.random() - 0.5) * 0.5, 0.15, 0.64, -0.4));
+      triggerFever();
+    } else if (prize.key === 'coins25') {
+      coinsLeft += 25;
+      score += 120;
+      sfxWinPrize();
+      setStatus('🪙 幸運抽獎贏得 +25 銀仔＋120 分！');
+      spawnFloater(0, 0.48, 0.35, '🪙 +25 銀仔！', '#4ade80', true);
+      spawnConfetti(0, 0.5, 0.3, 24);
+      updateHUD();
+    } else if (prize.key === 'orbs2') {
+      score += 100;
+      sfxOrbCollect();
+      setStatus('🔮 幸運抽獎空投 2 粒彩虹 JP 球！快啲推跌爆大獎！');
+      spawnFloater(0, 0.48, 0.35, '🔮 雙彩虹 JP 球！', '#f472b6', true);
+      bodies.push(createBody('orb', -0.32, 0.15, 0.64, -0.4));
+      bodies.push(createBody('orb', 0.32, 0.15, 0.68, -0.4));
+      updateHUD();
+    } else {
+      score += 100;
+      sfxWinPrize();
+      setStatus('🐱 幸運抽獎空投 6 個奶黃包大金幣！');
+      spawnFloater(0, 0.48, 0.35, '🐱 奶黃包金幣雨！', '#ffd400', true);
+      for (var c = 0; c < 6; c++) {
+        var cx = -0.62 + c * 0.25;
+        bodies.push(createBody('catcoin', cx, 0.12 + (c % 2) * 0.05, 0.62 + c * 0.04, -0.4));
+      }
+      updateHUD();
+    }
   }
 
   function ensurePrizesOnDeck() {
@@ -407,73 +613,6 @@
       var ry = 0.12 + Math.random() * 0.12;
       bodies.push(createBody(pick, rx, ry, 0.52, -0.4));
     }
-  }
-
-  function startMiniSlot() {
-    if (slotSpinning || jackpotTimer > 0) return;
-    slotSpinning = true;
-    slotSpinTimer = 1.35;
-    slotTickAccum = 0;
-    slotWinFlash = 0;
-    if (jpReels) {
-      jpReels.classList.remove('is-win');
-      jpReels.classList.add('is-spinning');
-    }
-
-    // Weighted fun arcade outcomes
-    var roll = Math.random();
-    if (roll < 0.16) {
-      slotOutcome = { reels: ['7️⃣', '7️⃣', '7️⃣'], prize: 'jackpot777' };
-    } else if (roll < 0.29) {
-      slotOutcome = { reels: ['🐱', '🐱', '🐱'], prize: 'jackpotCat' };
-    } else if (roll < 0.50) {
-      slotOutcome = { reels: ['🥫', '🥫', '🥫'], prize: 'cans' };
-    } else if (roll < 0.70) {
-      slotOutcome = { reels: ['⭐', '⭐', '⭐'], prize: 'fever' };
-    } else {
-      var symA = SLOT_POOL[Math.floor(Math.random() * SLOT_POOL.length)];
-      var symB = SLOT_POOL[(SLOT_POOL.indexOf(symA) + 1 + Math.floor(Math.random() * 3)) % SLOT_POOL.length];
-      slotOutcome = { reels: [symA, symA, symB], prize: 'mini' };
-    }
-  }
-
-  function finishMiniSlot() {
-    slotSpinning = false;
-    if (jpReels) jpReels.classList.remove('is-spinning');
-    if (!slotOutcome) return;
-
-    for (var i = 0; i < 3; i++) {
-      if (reelEls[i]) reelEls[i].textContent = slotOutcome.reels[i];
-    }
-
-    var pr = slotOutcome.prize;
-    if (pr === 'jackpot777' || pr === 'jackpotCat') {
-      if (jpReels) jpReels.classList.add('is-win');
-      slotWinFlash = 2.5;
-      triggerJackpot(pr === 'jackpot777' ? '🎰 777 老虎機大獎！' : '🐱 奶黃包 3 連大獎！');
-    } else if (pr === 'cans') {
-      if (jpReels) jpReels.classList.add('is-win');
-      slotWinFlash = 1.6;
-      score += 60;
-      sfxWinPrize();
-      setStatus('🥫 拉霸中 3 個魚罐罐！空投 2 個罐罐＋60 分！');
-      spawnFloater(0, 0.42, 0.32, '🥫 雙罐罐空投！', '#fb923c', true);
-      bodies.push(createBody('can', -0.35, 0.14, 0.64, -0.4));
-      bodies.push(createBody('can', 0.35, 0.14, 0.68, -0.4));
-      updateHUD();
-    } else if (pr === 'fever') {
-      if (jpReels) jpReels.classList.add('is-win');
-      slotWinFlash = 1.6;
-      bodies.push(createBody('star', (Math.random() - 0.5) * 0.6, 0.15, 0.62, -0.4));
-      triggerFever();
-    } else {
-      score += 25;
-      coinsLeft += 1;
-      sfxWinCoin();
-      spawnFloater(CATCHER_XS[activeCatcherIdx], 0.15, 0.42, '⚡ 差少少 +25分', '#7dd3fc', false);
-      updateHUD();
-    }
-    slotOutcome = null;
   }
 
   function triggerJackpot(reasonText) {
@@ -521,20 +660,10 @@
     ensureAudio();
     var clampedX = Math.max(-(DECK_HALF_W - 0.12), Math.min(DECK_HALF_W - 0.12, targetX));
 
-    // Check if player aimed through the glowing active backboard Catcher Ring!
-    if (!freeDrop && !slotSpinning && jackpotTimer <= 0) {
-      var targetRingX = CATCHER_XS[activeCatcherIdx];
-      if (Math.abs(clampedX - targetRingX) <= 0.17) {
-        catcherFlash[activeCatcherIdx] = 1.0;
-        spawnFloater(targetRingX, 0.08, 0.44, '⚡ 穿環轉 777！', '#fef08a', false);
-        startMiniSlot();
-      }
-    }
-
-    // Drop near back of pusher shelf so the pusher immediately sweeps coins forward
+    // Drop from top rail right past the 3 backboard wheels so coin visibly triggers them on the way down!
     var dropY = Math.max(0.07, pusherY - 0.13 + (Math.random() - 0.5) * 0.04);
     var kind = freeDrop && Math.random() < (jackpotTimer > 0 ? 0.42 : 0.18) ? 'catcoin' : 'coin';
-    bodies.push(createBody(kind, clampedX, dropY, 0.84, -0.45));
+    bodies.push(createBody(kind, clampedX, dropY, 0.88, -0.45));
     updateHUD();
     return true;
   }
@@ -644,34 +773,35 @@
     pusherY = mid + Math.sin(pusherPhase) * amp;
     var pusherDelta = pusherY - prevPusherY;
 
-    // 1b. Cycle glowing backboard target Catcher Ring & update Mini Slot
-    catcherCycleTimer += dt;
-    if (catcherCycleTimer >= 3.4 && !slotSpinning) {
-      catcherCycleTimer = 0;
-      activeCatcherIdx = (activeCatcherIdx + 1) % 3;
+    // 1b. Update 3 Coin-Triggered Directional Pointer Wheels
+    if (alignWinFlash > 0) {
+      alignWinFlash = Math.max(0, alignWinFlash - dt);
+      if (alignWinFlash === 0) syncWheelHUD();
     }
-    for (var cf = 0; cf < 3; cf++) {
-      if (catcherFlash[cf] > 0) catcherFlash[cf] = Math.max(0, catcherFlash[cf] - dt * 2.5);
-    }
-    if (slotWinFlash > 0) {
-      slotWinFlash -= dt;
-      if (slotWinFlash <= 0 && jpReels) jpReels.classList.remove('is-win');
-    }
-    if (slotSpinning) {
-      slotSpinTimer -= dt;
-      slotTickAccum += dt;
-      if (slotTickAccum >= 0.085) {
-        slotTickAccum = 0;
-        sfxSlotTick();
-        for (var rIdx = 0; rIdx < 3; rIdx++) {
-          if (reelEls[rIdx]) {
-            reelEls[rIdx].textContent = SLOT_POOL[Math.floor(Math.random() * SLOT_POOL.length)];
-          }
+    var wheelJustStopped = false;
+    for (var wi = 0; wi < 3; wi++) {
+      var ws = wheelStates[wi];
+      if (ws.hitFlash > 0) ws.hitFlash = Math.max(0, ws.hitFlash - dt * 2.4);
+      if (ws.spinning) {
+        ws.progress = Math.min(1, ws.progress + dt / ws.duration);
+        var ease = 1 - Math.pow(1 - ws.progress, 3);
+        ws.angle = ws.startAngle + (ws.targetAngle - ws.startAngle) * ease;
+        var curQ = Math.floor(ws.angle / (Math.PI * 0.5));
+        if (curQ !== ws.lastQuarter) {
+          ws.lastQuarter = curQ;
+          sfxSlotTick();
+          syncWheelHUD();
+        }
+        if (ws.progress >= 1) {
+          ws.spinning = false;
+          ws.angle = ws.dir * (Math.PI * 0.5);
+          wheelJustStopped = true;
+          syncWheelHUD();
         }
       }
-      if (slotSpinTimer <= 0) {
-        finishMiniSlot();
-      }
+    }
+    if (wheelJustStopped) {
+      checkWheelsAligned();
     }
 
     // 2. Super JACKPOT Coin & Prize Waterfall!
@@ -699,7 +829,7 @@
       }
       if (jackpotTimer <= 0) {
         jackpotTimer = 0;
-        setStatus('🎰 JACKPOT 派銀完畢！再集 3 粒 🔮 彩球或穿環轉 777 衝下一輪！');
+        setStatus('🎰 JACKPOT 派銀完畢！繼續撞轉 3 個圈對齊同方向開抽獎！');
         updateHUD();
       }
     }
@@ -715,7 +845,7 @@
       }
       if (feverTimer <= 0) {
         feverTimer = 0;
-        setStatus('FEVER 結束！繼續瞄準推跌奶黃包罐罐！');
+        setStatus('FEVER 結束！繼續瞄準 3 個轉輪同推跌罐罐！');
         updateHUD();
       }
     }
@@ -752,6 +882,18 @@
       if (b.z > floorZ) {
         b.vz -= gravity * dt;
         b.z += b.vz * dt;
+
+        // Coin passing past one of the 3 backboard circles physically kicks it to spin!
+        if (!b.hitWheel && b.z <= 0.72) {
+          b.hitWheel = true;
+          for (var wIdx = 0; wIdx < 3; wIdx++) {
+            if (Math.abs(b.x - WHEEL_XS[wIdx]) <= 0.25) {
+              spinWheel(wIdx);
+              break;
+            }
+          }
+        }
+
         if (b.z <= floorZ) {
           b.z = floorZ;
           if (!b.clinked || Math.abs(b.vz) > 0.38) {
@@ -906,54 +1048,85 @@
     }
   }
 
-  function drawRouletteWheel(cx, cy, r, primary, bright, dark, spinAngle, withMascot) {
+  function drawRouletteWheel(cx, cy, r, primary, bright, dark, wState, withMascot) {
     if (r < 4) return;
     ctx.save();
 
-    // Outer ambient glow
-    var glow = ctx.createRadialGradient(cx, cy, r * 0.4, cx, cy, r * 1.48);
-    glow.addColorStop(0, bright);
-    glow.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.globalAlpha = feverTimer > 0 ? 0.55 : 0.32;
-    ctx.fillStyle = glow;
-    ctx.beginPath();
-    ctx.arc(cx, cy, r * 1.48, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.globalAlpha = 1;
+    var angle = wState ? wState.angle : 0;
+    var flash = wState ? wState.hitFlash : 0;
+    var isSpinning = wState ? wState.spinning : false;
 
-    // Metallic chrome 4-tab mounting claw bezel
-    ctx.fillStyle = '#cbd5e1';
-    ctx.strokeStyle = '#1e293b';
-    ctx.lineWidth = 1.2;
-    for (var tab = 0; tab < 4; tab++) {
-      var ta = tab * (Math.PI / 2) + Math.PI / 4;
+    // Ornate 24K Golden Wings behind Center Nai Wong Bao Medallion (matching concept art!)
+    if (withMascot) {
       ctx.save();
-      ctx.translate(cx + Math.cos(ta) * r * 1.04, cy + Math.sin(ta) * r * 1.04);
-      ctx.rotate(ta);
-      ctx.beginPath();
-      ctx.rect(-r * 0.16, -r * 0.12, r * 0.32, r * 0.24);
-      ctx.fill();
-      ctx.stroke();
+      var wingGrad = ctx.createLinearGradient(cx - r * 1.55, cy - r * 0.4, cx + r * 1.55, cy + r * 0.5);
+      wingGrad.addColorStop(0, '#b45309');
+      wingGrad.addColorStop(0.5, '#fef08a');
+      wingGrad.addColorStop(1, '#b45309');
+      ctx.fillStyle = wingGrad;
+      ctx.strokeStyle = '#78350f';
+      ctx.lineWidth = 1.2;
+      for (var wSide = -1; wSide <= 1; wSide += 2) {
+        for (var feather = 0; feather < 3; feather++) {
+          ctx.beginPath();
+          var fy = cy - r * 0.15 + feather * r * 0.34;
+          var fw = r * (1.48 - feather * 0.16);
+          ctx.moveTo(cx + wSide * r * 0.65, fy - r * 0.14);
+          ctx.quadraticCurveTo(cx + wSide * fw, fy - r * 0.24, cx + wSide * (fw + r * 0.12), fy + r * 0.05);
+          ctx.quadraticCurveTo(cx + wSide * (fw * 0.85), fy + r * 0.22, cx + wSide * r * 0.65, fy + r * 0.14);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        }
+      }
       ctx.restore();
     }
 
-    // Outer chrome ring
+    // Outer ambient glow (flashes intensely when struck by a falling coin!)
+    var glowR = r * (1.48 + flash * 0.42);
+    var glow = ctx.createRadialGradient(cx, cy, r * 0.35, cx, cy, glowR);
+    glow.addColorStop(0, flash > 0.2 ? '#ffffff' : bright);
+    glow.addColorStop(0.6, primary);
+    glow.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.globalAlpha = Math.min(0.95, (feverTimer > 0 || jackpotTimer > 0 ? 0.52 : 0.34) + flash * 0.55);
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(cx, cy, glowR, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+
+    // Outer beveled chrome/gold bezel ring
     var rimGrad = ctx.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
-    rimGrad.addColorStop(0, '#f8fafc');
-    rimGrad.addColorStop(0.5, '#94a3b8');
-    rimGrad.addColorStop(1, '#334155');
+    if (withMascot || flash > 0.25 || alignWinFlash > 0) {
+      rimGrad.addColorStop(0, '#fffbeb');
+      rimGrad.addColorStop(0.45, '#fbbf24');
+      rimGrad.addColorStop(1, '#92400e');
+    } else {
+      rimGrad.addColorStop(0, '#f8fafc');
+      rimGrad.addColorStop(0.5, '#94a3b8');
+      rimGrad.addColorStop(1, '#334155');
+    }
     ctx.fillStyle = rimGrad;
     ctx.beginPath();
-    ctx.arc(cx, cy, r * 1.08, 0, Math.PI * 2);
+    ctx.arc(cx, cy, r * 1.1, 0, Math.PI * 2);
     ctx.fill();
     ctx.strokeStyle = '#0f172a';
-    ctx.lineWidth = 1.2;
+    ctx.lineWidth = 1.4;
     ctx.stroke();
 
-    // Segmented backlit color wheel
-    var segCount = 6;
+    // 4 Cardinal direction notch markers (Top / Right / Bottom / Left) on rim
+    ctx.fillStyle = '#fef08a';
+    for (var notch = 0; notch < 4; notch++) {
+      var na = notch * (Math.PI * 0.5) - Math.PI * 0.5;
+      ctx.beginPath();
+      ctx.arc(cx + Math.cos(na) * r * 1.02, cy + Math.sin(na) * r * 1.02, Math.max(1.5, r * 0.08), 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Backlit rotating wheel disc (rotates dynamically with angle!)
+    var segCount = 8;
     for (var s = 0; s < segCount; s++) {
-      var a0 = spinAngle + (s * Math.PI * 2) / segCount;
+      var a0 = angle + (s * Math.PI * 2) / segCount;
       var a1 = a0 + (Math.PI * 2) / segCount;
       ctx.beginPath();
       ctx.moveTo(cx, cy);
@@ -961,64 +1134,88 @@
       ctx.closePath();
       ctx.fillStyle = s % 2 === 0 ? primary : dark;
       ctx.fill();
-      ctx.strokeStyle = 'rgba(255,255,255,0.45)';
-      ctx.lineWidth = 0.9;
+      ctx.strokeStyle = 'rgba(255,255,255,0.36)';
+      ctx.lineWidth = 0.8;
       ctx.stroke();
     }
 
-    // Inner bright ring
-    ctx.strokeStyle = bright;
-    ctx.lineWidth = 1.6;
+    // Concentric backlit radar rings (matching concept art!)
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+    ctx.lineWidth = 1.2;
     ctx.beginPath();
-    ctx.arc(cx, cy, r * 0.56, 0, Math.PI * 2);
+    ctx.arc(cx, cy, r * 0.66, 0, Math.PI * 2);
     ctx.stroke();
 
     // Center hub (Nai Wong Bao portrait on center wheel, glowing core on side wheels)
     if (withMascot && mascotPhoto.complete && mascotPhoto.naturalWidth > 0) {
       ctx.save();
       ctx.beginPath();
-      ctx.arc(cx, cy, r * 0.52, 0, Math.PI * 2);
+      ctx.arc(cx, cy, r * 0.48, 0, Math.PI * 2);
       ctx.clip();
-      ctx.drawImage(mascotPhoto, cx - r * 0.54, cy - r * 0.54, r * 1.08, r * 1.08);
+      ctx.drawImage(mascotPhoto, cx - r * 0.5, cy - r * 0.5, r, r);
       ctx.restore();
-      ctx.strokeStyle = '#fff9c4';
+      ctx.strokeStyle = '#fef08a';
       ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.arc(cx, cy, r * 0.52, 0, Math.PI * 2);
+      ctx.arc(cx, cy, r * 0.48, 0, Math.PI * 2);
       ctx.stroke();
     } else {
-      var hubGrad = ctx.createRadialGradient(cx - r * 0.12, cy - r * 0.12, 1, cx, cy, r * 0.45);
+      var hubGrad = ctx.createRadialGradient(cx - r * 0.1, cy - r * 0.1, 1, cx, cy, r * 0.36);
       hubGrad.addColorStop(0, '#ffffff');
-      hubGrad.addColorStop(0.5, bright);
+      hubGrad.addColorStop(0.55, bright);
       hubGrad.addColorStop(1, dark);
       ctx.fillStyle = hubGrad;
       ctx.beginPath();
-      ctx.arc(cx, cy, r * 0.44, 0, Math.PI * 2);
+      ctx.arc(cx, cy, r * 0.35, 0, Math.PI * 2);
       ctx.fill();
     }
 
-    // Glossy acrylic dome specular highlight
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
+    // BOLD GLEAMING DIRECTIONAL POINTER ARROW (angle 0 = UP ⬆️, PI/2 = RIGHT ➡️, PI = DOWN ⬇️, 3PI/2 = LEFT ⬅️)
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(angle);
+
+    // Glowing arrow shaft + crisp triangular arrowhead extending to rim
+    ctx.shadowColor = isSpinning || alignWinFlash > 0 ? '#fef08a' : '#0f172a';
+    ctx.shadowBlur = isSpinning || alignWinFlash > 0 ? 10 : 4;
+    ctx.fillStyle = alignWinFlash > 0 ? '#ffffff' : '#fef08a';
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 1.6;
     ctx.beginPath();
-    ctx.ellipse(cx - r * 0.22, cy - r * 0.34, r * 0.42, r * 0.22, -0.35, 0, Math.PI * 2);
+    ctx.moveTo(0, -r * 0.96);           // Sharp arrow tip at outer rim!
+    ctx.lineTo(r * 0.34, -r * 0.44);    // Right wing of arrowhead
+    ctx.lineTo(r * 0.13, -r * 0.44);    // Right shaft notch
+    ctx.lineTo(r * 0.11, -r * 0.12);    // Base near hub
+    ctx.lineTo(-r * 0.11, -r * 0.12);
+    ctx.lineTo(-r * 0.13, -r * 0.44);   // Left shaft notch
+    ctx.lineTo(-r * 0.34, -r * 0.44);   // Left wing of arrowhead
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+
+    // Glossy dome highlight
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
+    ctx.beginPath();
+    ctx.ellipse(cx - r * 0.2, cy - r * 0.34, r * 0.36, r * 0.18, -0.35, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.restore();
   }
 
-  function drawElectricRing(cx, cy, r, pulse, isTarget, hitFlash) {
+  function drawElectricRing(cx, cy, r, pulse, isGold777, hitFlash) {
     if (r < 3) return;
     ctx.save();
-    var lit = isTarget || hitFlash > 0.05 || jackpotTimer > 0;
-    var outerR = lit ? r * (1.58 + pulse * 0.22) : r * 1.35;
+    var lit = isGold777 || hitFlash > 0.05 || jackpotTimer > 0;
+    var outerR = lit ? r * (1.48 + pulse * 0.18) : r * 1.32;
     var g = ctx.createRadialGradient(cx, cy, r * 0.2, cx, cy, outerR);
     if (lit) {
-      g.addColorStop(0, hitFlash > 0.1 ? 'rgba(255, 255, 255, 0.95)' : 'rgba(254, 240, 138, ' + (0.65 + pulse * 0.3) + ')');
-      g.addColorStop(0.55, 'rgba(249, 115, 22, ' + (0.48 + pulse * 0.25) + ')');
+      g.addColorStop(0, hitFlash > 0.1 ? 'rgba(255, 255, 255, 0.95)' : 'rgba(254, 240, 138, ' + (0.62 + pulse * 0.28) + ')');
+      g.addColorStop(0.55, 'rgba(245, 158, 11, ' + (0.42 + pulse * 0.22) + ')');
       g.addColorStop(1, 'rgba(0,0,0,0)');
     } else {
-      g.addColorStop(0, 'rgba(56, 189, 248, ' + (0.35 + pulse * 0.25) + ')');
-      g.addColorStop(0.6, 'rgba(124, 58, 237, ' + (0.3 + pulse * 0.2) + ')');
+      g.addColorStop(0, 'rgba(56, 189, 248, ' + (0.42 + pulse * 0.28) + ')');
+      g.addColorStop(0.6, 'rgba(37, 99, 235, ' + (0.32 + pulse * 0.22) + ')');
       g.addColorStop(1, 'rgba(0,0,0,0)');
     }
     ctx.fillStyle = g;
@@ -1026,29 +1223,27 @@
     ctx.arc(cx, cy, outerR, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.fillStyle = lit ? '#78350f' : '#312e81';
-    ctx.strokeStyle = lit ? '#fef08a' : '#c4b5fd';
-    ctx.lineWidth = lit ? 2.6 : 1.8;
+    ctx.fillStyle = lit ? '#78350f' : '#172554';
+    ctx.strokeStyle = lit ? '#fef08a' : '#60a5fa';
+    ctx.lineWidth = lit ? 2.4 : 1.8;
     ctx.beginPath();
     ctx.arc(cx, cy, r * (lit ? 1.08 : 1.0), 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
     ctx.strokeStyle = lit ? '#f59e0b' : '#38bdf8';
-    ctx.lineWidth = 1.4;
+    ctx.lineWidth = 1.3;
     ctx.beginPath();
     ctx.arc(cx, cy, r * 0.72, 0, Math.PI * 2);
     ctx.stroke();
 
     if (lit) {
-      // Crisp 777 label inside active target catcher ring!
       ctx.fillStyle = '#fffbeb';
       ctx.font = '900 ' + Math.max(8, Math.round(r * 0.74)) + 'px "Noto Sans TC", sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText('777', cx, cy + 0.5);
     } else {
-      // Glowing lightning bolt inside standby ring
       ctx.fillStyle = pulse > 0.55 ? '#ffffff' : '#7dd3fc';
       ctx.beginPath();
       ctx.moveTo(cx + r * 0.14, cy - r * 0.46);
@@ -1068,21 +1263,20 @@
 
     // 1. Arcade Hall Ambient Exterior (visible through clear acrylic side walls!)
     var hallGrad = ctx.createLinearGradient(0, 0, 0, H);
-    hallGrad.addColorStop(0, '#0c1836');
-    hallGrad.addColorStop(0.45, '#1e293b');
-    hallGrad.addColorStop(1, '#0b1020');
+    hallGrad.addColorStop(0, '#0a1226');
+    hallGrad.addColorStop(0.45, '#192438');
+    hallGrad.addColorStop(1, '#080c18');
     ctx.fillStyle = hallGrad;
     ctx.fillRect(0, 0, W, H);
 
-    // Subtle neighboring arcade machines left & right (like real game center!)
+    // Subtle neighboring arcade machines left & right (like concept art!)
     ctx.save();
     for (var side = -1; side <= 1; side += 2) {
-      var sx0 = side < 0 ? 0 : W * 0.82;
-      var sw = W * 0.18;
-      // Adjacent blue/silver cabinet housing
+      var sx0 = side < 0 ? 0 : W * 0.84;
+      var sw = W * 0.16;
       var adjGrad = ctx.createLinearGradient(sx0, 0, sx0 + sw, 0);
-      adjGrad.addColorStop(0, side < 0 ? '#0f172a' : '#1e3a8a');
-      adjGrad.addColorStop(1, side < 0 ? '#1e3a8a' : '#0f172a');
+      adjGrad.addColorStop(0, side < 0 ? '#0f172a' : '#1e3a5f');
+      adjGrad.addColorStop(1, side < 0 ? '#1e3a5f' : '#0f172a');
       ctx.fillStyle = adjGrad;
       ctx.fillRect(sx0, H * 0.06, sw, H * 0.72);
 
@@ -1094,38 +1288,35 @@
       ctx.fillText(side < 0 ? '08' : '12', side < 0 ? 8 : W - 22, H * 0.11 + 11);
 
       // Out-of-focus neighboring coin pile shimmer
-      ctx.fillStyle = 'rgba(203, 213, 225, 0.22)';
+      ctx.fillStyle = 'rgba(203, 213, 225, 0.20)';
       for (var nc = 0; nc < 9; nc++) {
-        var ncx = (side < 0 ? 10 : W - 46) + (nc % 3) * 14;
+        var ncx = (side < 0 ? 8 : W - 42) + (nc % 3) * 13;
         var ncy = H * 0.28 + Math.floor(nc / 3) * 14 + (nc % 2) * 4;
         ctx.beginPath();
-        ctx.ellipse(ncx, ncy, 9, 4.5, 0, 0, Math.PI * 2);
+        ctx.ellipse(ncx, ncy, 8.5, 4, 0, 0, Math.PI * 2);
         ctx.fill();
       }
     }
     ctx.restore();
 
-    // 2. Electric-Blue Illuminated Arcade Backboard
+    // 2. Riveted Brushed-Steel Luxury Arcade Backboard (matching concept art!)
     var bTL = project(-DECK_HALF_W, 0, 1.16);
     var bTR = project(DECK_HALF_W, 0, 1.16);
     var bBR = project(DECK_HALF_W, 0, 0);
     var bBL = project(-DECK_HALF_W, 0, 0);
 
-    var wallGrad = ctx.createRadialGradient(
-      (bTL.x + bTR.x) * 0.5, (bTL.y + bBL.y) * 0.45, 10,
-      (bTL.x + bTR.x) * 0.5, (bTL.y + bBL.y) * 0.5, (bTR.x - bTL.x) * 0.85
-    );
+    var wallGrad = ctx.createLinearGradient(bTL.x, bTL.y, bBR.x, bBR.y);
     if (isFever) {
-      wallGrad.addColorStop(0, '#f59e0b');
-      wallGrad.addColorStop(0.45, '#b91c1c');
+      wallGrad.addColorStop(0, '#7c2d12');
+      wallGrad.addColorStop(0.5, '#991b1b');
       wallGrad.addColorStop(1, '#3b0764');
     } else {
-      wallGrad.addColorStop(0, '#38bdf8');
-      wallGrad.addColorStop(0.38, '#1d4ed8');
-      wallGrad.addColorStop(0.82, '#1e3a8a');
-      wallGrad.addColorStop(1, '#0b1844');
+      wallGrad.addColorStop(0, '#64748b');
+      wallGrad.addColorStop(0.35, '#475569');
+      wallGrad.addColorStop(0.75, '#334155');
+      wallGrad.addColorStop(1, '#1e293b');
     }
-    drawQuad(bTL, bTR, bBR, bBL, wallGrad, '#94a3b8', 2);
+    drawQuad(bTL, bTR, bBR, bBL, wallGrad, '#e2e8f0', 2);
 
     // Clip backboard interior graphics
     ctx.save();
@@ -1137,12 +1328,12 @@
     ctx.closePath();
     ctx.clip();
 
-    // Subtle radiant diagonal arcade backlight beams
+    // Subtle radiant diagonal steel sheen & arcade backlight beams
     var bCenterX = (bTL.x + bTR.x) * 0.5;
     var bCenterY = (bTL.y + bBL.y) * 0.48;
-    ctx.fillStyle = isFever ? 'rgba(255, 235, 120, 0.14)' : 'rgba(186, 230, 253, 0.11)';
+    ctx.fillStyle = isFever ? 'rgba(255, 235, 120, 0.16)' : 'rgba(226, 232, 240, 0.08)';
     for (var ray = 0; ray < 8; ray++) {
-      var ra = clock * (isFever ? 0.9 : 0.18) + (ray * Math.PI) / 4;
+      var ra = clock * (isFever ? 0.9 : 0.12) + (ray * Math.PI) / 4;
       ctx.beginPath();
       ctx.moveTo(bCenterX, bCenterY);
       ctx.lineTo(bCenterX + Math.cos(ra) * 260, bCenterY + Math.sin(ra) * 260);
@@ -1151,28 +1342,53 @@
       ctx.fill();
     }
 
-    // Left & Right red-and-silver arcade hazard accent stripes along backboard edges
-    var stripeW = Math.max(8, (bTR.x - bTL.x) * 0.065);
-    ctx.fillStyle = '#dc2626';
+    // Left & Right Crimson Marquee Light-Bulb Columns (warm glowing bulbs like concept art!)
+    var stripeW = Math.max(10, (bTR.x - bTL.x) * 0.075);
+    var colGrad = ctx.createLinearGradient(0, bTL.y, 0, bBL.y);
+    colGrad.addColorStop(0, '#dc2626');
+    colGrad.addColorStop(0.5, '#991b1b');
+    colGrad.addColorStop(1, '#7f1d1d');
+    ctx.fillStyle = colGrad;
     ctx.fillRect(bTL.x, bTL.y, stripeW, bBL.y - bTL.y);
     ctx.fillRect(bTR.x - stripeW, bTR.y, stripeW, bBR.y - bTR.y);
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
-    for (var sy = bTL.y + 8; sy < bBL.y - 16; sy += 16) {
-      ctx.fillRect(bTL.x + 2, sy, stripeW - 4, 5);
-      ctx.fillRect(bTR.x - stripeW + 2, sy, stripeW - 4, 5);
+    ctx.strokeStyle = '#fbbf24';
+    ctx.lineWidth = 1.2;
+    ctx.strokeRect(bTL.x, bTL.y, stripeW, bBL.y - bTL.y);
+    ctx.strokeRect(bTR.x - stripeW, bTR.y, stripeW, bBR.y - bTR.y);
+
+    var bulbCount = 6;
+    for (var bi = 0; bi < bulbCount; bi++) {
+      var by = bTL.y + ((bi + 0.55) / bulbCount) * (bBL.y - bTL.y - 14);
+      var chaseOn = Math.floor(clock * (isFever ? 10 : 3.2) + bi) % 2 === 0;
+      for (var bSide = 0; bSide < 2; bSide++) {
+        var bx = bSide === 0 ? bTL.x + stripeW * 0.5 : bTR.x - stripeW * 0.5;
+        var bGlow = ctx.createRadialGradient(bx, by, 1, bx, by, stripeW * 0.65);
+        bGlow.addColorStop(0, chaseOn ? '#ffffff' : '#fde047');
+        bGlow.addColorStop(0.5, chaseOn ? 'rgba(253, 224, 71, 0.85)' : 'rgba(245, 158, 11, 0.4)');
+        bGlow.addColorStop(1, 'rgba(245, 158, 11, 0)');
+        ctx.fillStyle = bGlow;
+        ctx.beginPath();
+        ctx.arc(bx, by, stripeW * 0.65, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = chaseOn ? '#fffdf4' : '#facc15';
+        ctx.beginPath();
+        ctx.arc(bx, by, Math.max(2.2, stripeW * 0.24), 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
 
-    // Top Chrome Wing Emblem ("CHUICAT")
+    // Top Crimson & 24K-Gold Trapezoid Emblem ("CHUICAT" like concept art!)
     var crestPt = project(0, 0, 1.03);
-    var crestW = (bTR.x - bTL.x) * 0.46;
-    var crestH = Math.max(16, (bBL.y - bTL.y) * 0.16);
+    var crestW = (bTR.x - bTL.x) * 0.48;
+    var crestH = Math.max(17, (bBL.y - bTL.y) * 0.165);
     var crestGrad = ctx.createLinearGradient(0, crestPt.y - crestH * 0.5, 0, crestPt.y + crestH * 0.5);
-    crestGrad.addColorStop(0, '#f8fafc');
-    crestGrad.addColorStop(0.5, '#cbd5e1');
-    crestGrad.addColorStop(1, '#475569');
+    crestGrad.addColorStop(0, '#ef4444');
+    crestGrad.addColorStop(0.55, '#b91c1c');
+    crestGrad.addColorStop(1, '#7f1d1d');
     ctx.fillStyle = crestGrad;
-    ctx.strokeStyle = '#0f172a';
-    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = '#fbbf24';
+    ctx.lineWidth = 2.2;
     ctx.beginPath();
     ctx.moveTo(crestPt.x - crestW * 0.55, crestPt.y - crestH * 0.5);
     ctx.lineTo(crestPt.x + crestW * 0.55, crestPt.y - crestH * 0.5);
@@ -1182,33 +1398,32 @@
     ctx.fill();
     ctx.stroke();
 
-    ctx.fillStyle = '#0f172a';
-    ctx.font = '900 ' + Math.max(10, Math.round(crestH * 0.68)) + 'px "Noto Sans TC", sans-serif';
+    ctx.fillStyle = '#fffbeb';
+    ctx.font = '900 ' + Math.max(10, Math.round(crestH * 0.66)) + 'px "Noto Sans TC", sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText('CHUICAT', crestPt.x, crestPt.y + 0.5);
 
-    // 3 Iconic Illuminated Target Roulette Wheels (Red / Gold Nai Wong Bao / Green)
-    var wheelR = Math.max(13, (bTR.x - bTL.x) * 0.115);
+    // 3 Interactive Coin-Triggered Pointer Wheels (Red / Winged Gold Nai Wong Bao / Green)
+    var wheelR = Math.max(14, (bTR.x - bTL.x) * 0.122);
     var wLeft = project(-0.54, 0, 0.70);
     var wMid = project(0, 0, 0.70);
     var wRight = project(0.54, 0, 0.70);
-    var wheelSpin = clock * (isFever ? 3.2 : 0.42);
-    drawRouletteWheel(wLeft.x, wLeft.y, wheelR, '#dc2626', '#fca5a5', '#7f1d1d', wheelSpin, false);
-    drawRouletteWheel(wMid.x, wMid.y, wheelR * 1.12, '#eab308', '#fef08a', '#a16207', -wheelSpin * 0.85, true);
-    drawRouletteWheel(wRight.x, wRight.y, wheelR, '#16a34a', '#86efac', '#14532d', wheelSpin, false);
+    drawRouletteWheel(wLeft.x, wLeft.y, wheelR, '#dc2626', '#fca5a5', '#7f1d1d', wheelStates[0], false);
+    drawRouletteWheel(wMid.x, wMid.y, wheelR * 1.14, '#eab308', '#fef08a', '#a16207', wheelStates[1], true);
+    drawRouletteWheel(wRight.x, wRight.y, wheelR, '#16a34a', '#86efac', '#14532d', wheelStates[2], false);
 
-    // 3 Electric Purple/Cyan Catcher Rings underneath the wheels
-    var ringR = wheelR * 0.66;
-    var rLeft = project(-0.54, 0, 0.37);
-    var rMid = project(0, 0, 0.37);
-    var rRight = project(0.54, 0, 0.37);
+    // 3 Illuminated Medallions underneath wheels (Left Blue ⚡ / Center Gold 777 / Right Blue ⚡ like concept art!)
+    var ringR = wheelR * 0.64;
+    var rLeft = project(-0.54, 0, 0.36);
+    var rMid = project(0, 0, 0.36);
+    var rRight = project(0.54, 0, 0.36);
     var p0 = 0.5 + 0.5 * Math.sin(clock * (isFever ? 9 : 3.2));
     var p1 = 0.5 + 0.5 * Math.sin(clock * (isFever ? 9 : 3.2) - 1.1);
     var p2 = 0.5 + 0.5 * Math.sin(clock * (isFever ? 9 : 3.2) - 2.2);
-    drawElectricRing(rLeft.x, rLeft.y, ringR, p0, activeCatcherIdx === 0, catcherFlash[0]);
-    drawElectricRing(rMid.x, rMid.y, ringR, p1, activeCatcherIdx === 1, catcherFlash[1]);
-    drawElectricRing(rRight.x, rRight.y, ringR, p2, activeCatcherIdx === 2, catcherFlash[2]);
+    drawElectricRing(rLeft.x, rLeft.y, ringR, p0, false, wheelStates[0].hitFlash);
+    drawElectricRing(rMid.x, rMid.y, ringR * 1.08, p1, true, wheelStates[1].hitFlash);
+    drawElectricRing(rRight.x, rRight.y, ringR, p2, false, wheelStates[2].hitFlash);
 
     // Chrome Horizontal Hinged Mechanical Roller Bar (iconic bar above pusher!)
     var barTL = project(-DECK_HALF_W, 0, 0.21);
@@ -1220,7 +1435,6 @@
     barGrad.addColorStop(0.45, '#94a3b8');
     barGrad.addColorStop(1, '#334155');
     drawQuad(barTL, barTR, barBR, barBL, barGrad, '#0f172a', 1);
-    // Mechanical notch ticks along chrome bar
     ctx.strokeStyle = 'rgba(15, 23, 42, 0.55)';
     ctx.lineWidth = 1.2;
     for (var nx = barTL.x + 8; nx < barTR.x - 6; nx += 11) {
@@ -1232,12 +1446,12 @@
 
     ctx.restore(); // end backboard clip
 
-    // 3. Top Metallic Chrome Canopy Arch + Glowing Neon Cyan LED Trim
+    // 3. Top Brushed-Steel Canopy Arch + Warm Golden LED Brow Trim (matching concept art!)
     var canopyH = Math.max(18, bTL.y + 4);
     var canopyGrad = ctx.createLinearGradient(0, 0, 0, canopyH);
-    canopyGrad.addColorStop(0, '#f1f5f9');
-    canopyGrad.addColorStop(0.55, '#94a3b8');
-    canopyGrad.addColorStop(1, '#1e293b');
+    canopyGrad.addColorStop(0, '#64748b');
+    canopyGrad.addColorStop(0.55, '#334155');
+    canopyGrad.addColorStop(1, '#0f172a');
     ctx.fillStyle = canopyGrad;
     ctx.beginPath();
     ctx.moveTo(0, 0);
@@ -1254,12 +1468,12 @@
     ctx.lineWidth = 1.5;
     ctx.stroke();
 
-    // Glowing LED brow strip under chrome canopy
+    // Glowing warm 24K gold LED brow strip under canopy (matching concept art!)
     ctx.save();
-    ctx.strokeStyle = isFever ? '#fde047' : '#38bdf8';
-    ctx.shadowColor = isFever ? '#f97316' : '#38bdf8';
-    ctx.shadowBlur = 10;
-    ctx.lineWidth = 2.6;
+    ctx.strokeStyle = isFever ? '#fffbeb' : '#fbbf24';
+    ctx.shadowColor = isFever ? '#f472b6' : '#f59e0b';
+    ctx.shadowBlur = 12;
+    ctx.lineWidth = 2.8;
     ctx.beginPath();
     ctx.moveTo(10, canopyH * 0.76);
     ctx.lineTo(bTL.x - 26, canopyH * 0.76);
@@ -1405,34 +1619,70 @@
       ctx.restore();
     }
 
-    // 8. Clear Transparent Acrylic Side Walls with Chrome Corner Brackets
+    // 8. Luxury Side Walls: Brushed Chrome Rails + Glowing Cyan LED Light Bars + Holographic Prism Trim (like concept art!)
     var sLTB = project(-DECK_HALF_W, 0, 0.42);
     var sLTF = project(-DECK_HALF_W, DECK_FRONT_Y, 0.24);
-    var leftGlass = ctx.createLinearGradient(sLTB.x, sLTB.y, dFL.x, dFL.y);
-    leftGlass.addColorStop(0, 'rgba(224, 242, 254, 0.22)');
-    leftGlass.addColorStop(0.5, 'rgba(148, 163, 184, 0.08)');
-    leftGlass.addColorStop(1, 'rgba(248, 250, 252, 0.20)');
-    drawQuad(sLTB, sLTF, dFL, dTL, leftGlass, 'rgba(248, 250, 252, 0.72)', 2);
+    var sLOuterB = project(-DECK_HALF_W - 0.14, 0, 0.46);
+    var sLOuterF = project(-DECK_HALF_W - 0.18, DECK_FRONT_Y, 0.26);
 
     var sRTB = project(DECK_HALF_W, 0, 0.42);
     var sRTF = project(DECK_HALF_W, DECK_FRONT_Y, 0.24);
-    var rightGlass = ctx.createLinearGradient(sRTB.x, sRTB.y, dFR.x, dFR.y);
-    rightGlass.addColorStop(0, 'rgba(224, 242, 254, 0.22)');
-    rightGlass.addColorStop(0.5, 'rgba(148, 163, 184, 0.08)');
-    rightGlass.addColorStop(1, 'rgba(248, 250, 252, 0.20)');
-    drawQuad(sRTB, sRTF, dFR, dTR, rightGlass, 'rgba(248, 250, 252, 0.72)', 2);
+    var sROuterB = project(DECK_HALF_W + 0.14, 0, 0.46);
+    var sROuterF = project(DECK_HALF_W + 0.18, DECK_FRONT_Y, 0.26);
 
-    // Chrome side rail mounting clips & screws
-    [0.25, 0.65].forEach(function (ry) {
-      var lClip = project(-DECK_HALF_W, ry, 0.16);
-      var rClip = project(DECK_HALF_W, ry, 0.16);
+    // Outer metallic dark-steel side housing + glowing cyan recessed LED channel
+    drawQuad(sLOuterB, sLTB, dTL, project(-DECK_HALF_W - 0.16, 0, 0), '#1e293b', '#475569', 1);
+    drawQuad(sLOuterB, sLOuterF, sLTF, sLTB, '#334155', '#94a3b8', 1.4);
+    drawQuad(sROuterB, sROuterF, sRTF, sRTB, '#334155', '#94a3b8', 1.4);
+
+    // Glowing Cyan LED recessed strips running along BOTH side rails
+    ctx.save();
+    ctx.shadowColor = isFever ? '#fbbf24' : '#38bdf8';
+    ctx.shadowBlur = 14;
+    var ledColorL = ctx.createLinearGradient(sLTB.x, sLTB.y, sLTF.x, sLTF.y);
+    ledColorL.addColorStop(0, isFever ? '#fde047' : '#bae6fd');
+    ledColorL.addColorStop(0.5, isFever ? '#f97316' : '#38bdf8');
+    ledColorL.addColorStop(1, isFever ? '#fef08a' : '#7dd3fc');
+    drawQuad(
+      project(-DECK_HALF_W - 0.02, 0.05, 0.34),
+      project(-DECK_HALF_W - 0.02, DECK_FRONT_Y - 0.04, 0.18),
+      project(-DECK_HALF_W - 0.09, DECK_FRONT_Y - 0.04, 0.20),
+      project(-DECK_HALF_W - 0.08, 0.05, 0.36),
+      ledColorL,
+      '#e0f2fe',
+      1
+    );
+    drawQuad(
+      project(DECK_HALF_W + 0.02, 0.05, 0.34),
+      project(DECK_HALF_W + 0.02, DECK_FRONT_Y - 0.04, 0.18),
+      project(DECK_HALF_W + 0.09, DECK_FRONT_Y - 0.04, 0.20),
+      project(DECK_HALF_W + 0.08, 0.05, 0.36),
+      ledColorL,
+      '#e0f2fe',
+      1
+    );
+    ctx.restore();
+
+    // Holographic prismatic trim band along inner side walls (like concept art!)
+    var holoSideL = ctx.createLinearGradient(sLTB.x, sLTB.y, dFL.x, dFL.y);
+    holoSideL.addColorStop(0, 'rgba(56, 189, 248, 0.32)');
+    holoSideL.addColorStop(0.35, 'rgba(244, 114, 182, 0.24)');
+    holoSideL.addColorStop(0.68, 'rgba(250, 204, 21, 0.26)');
+    holoSideL.addColorStop(1, 'rgba(139, 92, 246, 0.32)');
+    drawQuad(sLTB, sLTF, dFL, dTL, holoSideL, 'rgba(248, 250, 252, 0.78)', 2);
+    drawQuad(sRTB, sRTF, dFR, dTR, holoSideL, 'rgba(248, 250, 252, 0.78)', 2);
+
+    // Chrome side rail mounting rivets
+    [0.22, 0.55, 0.85].forEach(function (ry) {
+      var lClip = project(-DECK_HALF_W, ry, 0.14);
+      var rClip = project(DECK_HALF_W, ry, 0.14);
       ctx.fillStyle = '#e2e8f0';
       ctx.strokeStyle = '#334155';
       ctx.lineWidth = 1;
-      ctx.fillRect(lClip.x - 4, lClip.y - 6, 8, 12);
-      ctx.strokeRect(lClip.x - 4, lClip.y - 6, 8, 12);
-      ctx.fillRect(rClip.x - 4, rClip.y - 6, 8, 12);
-      ctx.strokeRect(rClip.x - 4, rClip.y - 6, 8, 12);
+      ctx.fillRect(lClip.x - 3.5, lClip.y - 5, 7, 10);
+      ctx.strokeRect(lClip.x - 3.5, lClip.y - 5, 7, 10);
+      ctx.fillRect(rClip.x - 3.5, rClip.y - 5, 7, 10);
+      ctx.strokeRect(rClip.x - 3.5, rClip.y - 5, 7, 10);
     });
   }
 
@@ -1448,16 +1698,16 @@
     // Soft ambient shadow cast onto lower stainless-steel deck right in front of pusher
     var shFL = project(-DECK_HALF_W + 0.01, pusherY + 0.055, 0);
     var shFR = project(DECK_HALF_W - 0.01, pusherY + 0.055, 0);
-    drawQuad(pBL, pBR, shFR, shFL, 'rgba(2, 6, 23, 0.46)', null);
+    drawQuad(pBL, pBR, shFR, shFL, 'rgba(2, 6, 23, 0.5)', null);
 
-    // Mirrored Brushed-Chrome Upper Pusher Slab (reflects backboard blue/color softly!)
+    // Brushed Stainless-Steel Upper Pusher Slab
     var topGrad = ctx.createLinearGradient(0, pTL.y, 0, pFL.y);
-    topGrad.addColorStop(0, feverTimer > 0 ? '#6b2c1a' : '#25427a');
+    topGrad.addColorStop(0, feverTimer > 0 || jackpotTimer > 0 ? '#6b2c1a' : '#334155');
     topGrad.addColorStop(0.5, '#64748b');
     topGrad.addColorStop(1, '#cbd5e1');
     drawQuad(pTL, pTR, pFR, pFL, topGrad, '#f8fafc', 1.4);
 
-    // Subtle colored reflection pools of the 3 backboard wheels on top of mirrored pusher!
+    // Subtle colored reflection pools of the 3 backboard wheels on top of brushed pusher!
     ctx.save();
     ctx.beginPath();
     ctx.moveTo(pTL.x, pTL.y);
@@ -1469,7 +1719,7 @@
     var refY = (pTL.y + pFL.y) * 0.55;
     [
       { x: -0.52, c: 'rgba(239, 68, 68, 0.22)' },
-      { x: 0,     c: 'rgba(250, 204, 21, 0.24)' },
+      { x: 0,     c: 'rgba(250, 204, 21, 0.26)' },
       { x: 0.52,  c: 'rgba(34, 197, 94, 0.20)' },
     ].forEach(function (rp) {
       var pt = project(rp.x, pusherY * 0.45, PUSHER_H);
@@ -1481,36 +1731,33 @@
     });
     ctx.restore();
 
-    // Thick Machined Stainless-Steel & Neon-Trimmed Front Pushing Face
+    // Luxury 24K Gold-Trimmed Brushed-Brass Front Pushing Face (matching concept art!)
     var faceGrad = ctx.createLinearGradient(0, pFL.y, 0, pBL.y);
-    if (feverTimer > 0) {
-      faceGrad.addColorStop(0, '#fef08a');
-      faceGrad.addColorStop(0.5, '#f59e0b');
-      faceGrad.addColorStop(1, '#9a3412');
-    } else {
-      faceGrad.addColorStop(0, '#f8fafc');
-      faceGrad.addColorStop(0.35, '#cbd5e1');
-      faceGrad.addColorStop(0.75, '#64748b');
-      faceGrad.addColorStop(1, '#1e293b');
-    }
+    faceGrad.addColorStop(0, '#fef08a');
+    faceGrad.addColorStop(0.35, '#f59e0b');
+    faceGrad.addColorStop(0.75, '#b45309');
+    faceGrad.addColorStop(1, '#78350f');
     drawQuad(pFL, pFR, pBR, pBL, faceGrad, '#0f172a', 1.8);
 
-    // Sleek glowing cyan/gold LED trim line & machined rivet bolts along pusher face
+    // Bright specular gold highlight strip & machined rivets along pusher face
     var midFaceY = (pFL.y + pBL.y) * 0.5;
-    ctx.strokeStyle = feverTimer > 0 ? '#fffbeb' : '#38bdf8';
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = feverTimer > 0 || jackpotTimer > 0 ? '#ffffff' : '#fef9c3';
+    ctx.lineWidth = 1.6;
     ctx.beginPath();
-    ctx.moveTo(pFL.x + 8, midFaceY);
-    ctx.lineTo(pFR.x - 8, midFaceY);
+    ctx.moveTo(pFL.x + 6, pFL.y + 2.2);
+    ctx.lineTo(pFR.x - 6, pFR.y + 2.2);
     ctx.stroke();
 
-    ctx.fillStyle = '#0f172a';
+    ctx.fillStyle = '#fef3c7';
+    ctx.strokeStyle = '#451a03';
+    ctx.lineWidth = 1;
     for (var rv = 0; rv < 7; rv++) {
       var t = 0.08 + (rv / 6) * 0.84;
       var rvx = pFL.x + (pFR.x - pFL.x) * t;
       ctx.beginPath();
-      ctx.arc(rvx, midFaceY, 2, 0, Math.PI * 2);
+      ctx.arc(rvx, midFaceY, 2.3, 0, Math.PI * 2);
       ctx.fill();
+      ctx.stroke();
     }
   }
 

@@ -16,8 +16,15 @@
 </head>
 <body>
   <main class="app">
-    <header class="topbar">
-      <a class="pill-btn" href="../../#games">← 返去 ChuiCat</a>
+    <header class="topbar topbar--merged">
+      <div class="topbar-brand">
+        <a class="pill-btn pill-btn--back" href="../../#games" aria-label="返去 ChuiCat">←</a>
+        <picture>
+          <source srcset="../../assets/nai-wong-bao.webp" type="image/webp">
+          <img class="brand-cat" src="../../assets/nai-wong-bao.jpg" alt="奶黃包" width="32" height="32">
+        </picture>
+        <h1 class="brand-title">🪙 奶黃包推銀機</h1>
+      </div>
       <div class="topbar-tools">
         <button type="button" class="pill-btn pill-btn--gold" id="openLbBtn">🏆 前3名</button>
         <button type="button" class="pill-btn pill-btn--dark" id="resetBtn">重開</button>
@@ -26,20 +33,13 @@
     </header>
 
     <section class="cabinet" aria-label="奶黃包推銀機台">
-      <div class="marquee">
+      <div class="cabinet-status-strip">
         <div class="marquee-bulbs" aria-hidden="true">
           <span class="bulb"></span><span class="bulb"></span><span class="bulb"></span>
           <span class="bulb"></span><span class="bulb"></span><span class="bulb"></span>
           <span class="bulb"></span><span class="bulb"></span><span class="bulb"></span>
         </div>
-        <picture>
-          <source srcset="../../assets/nai-wong-bao.webp" type="image/webp">
-          <img class="marquee-cat" src="../../assets/nai-wong-bao.jpg" alt="奶黃包坐鎮" width="54" height="54">
-        </picture>
-        <div class="marquee-text">
-          <h1 class="marquee-title">🪙 奶黃包推銀機 · 3D 立體版</h1>
-          <p class="marquee-sub" id="statusLine">撳機台任何位置揀位投幣，推跌罐罐同星星大獎！</p>
-        </div>
+        <p class="marquee-sub" id="statusLine">投幣經過 3 個轉輪即撞轉，3 支箭咀指住同一個方向即開大抽獎！</p>
       </div>
 
       <div class="hud-strip" aria-label="分數與銀仔統計">
@@ -71,16 +71,16 @@
         <span class="champ-more">前 3 名 ›</span>
       </button>
 
-      <!-- Progressive JACKPOT Pool + 3-Reel Slot + 3 Rainbow Orbs -->
-      <div class="jackpot-strip" id="jackpotStrip" aria-label="JACKPOT 累積彩池與拉霸">
+      <!-- Progressive JACKPOT Pool + 3-Wheel Live Direction Indicator + 3 Rainbow Orbs -->
+      <div class="jackpot-strip" id="jackpotStrip" aria-label="JACKPOT 累積彩池與三環方向">
         <div class="jp-pool">
           <span class="jp-badge">🎰 JACKPOT</span>
           <strong class="jp-val" id="jpPoolVal">500</strong>
         </div>
-        <div class="jp-reels" id="jpReels" aria-label="迷你拉霸轉輪">
-          <span class="jp-reel" id="reel0">7️⃣</span>
-          <span class="jp-reel" id="reel1">🐱</span>
-          <span class="jp-reel" id="reel2">7️⃣</span>
+        <div class="jp-reels" id="jpReels" aria-label="三個轉輪即時指針方向">
+          <span class="jp-reel" id="reel0">⬆️</span>
+          <span class="jp-reel" id="reel1">➡️</span>
+          <span class="jp-reel" id="reel2">⬇️</span>
         </div>
         <div class="jp-orbs" id="jpOrbs" title="推跌 3 粒彩虹球必中 JACKPOT">
           <span class="jp-orb-dot" id="orbDot0"></span>
@@ -92,11 +92,32 @@
 
       <div class="stage-wrap">
         <canvas id="pusherCanvas" aria-label="3D 推銀機遊戲畫面"></canvas>
-        <div class="tap-hint" id="tapHint">👇 直接撳畫面揀位投幣！瞄準亮燈光環轉 777！</div>
+        <div class="tap-hint" id="tapHint">👇 投幣經過 3 個圈撞轉箭咀，3 個同方向即開抽獎！</div>
 
         <div class="jackpot-banner" id="jackpotBanner" aria-hidden="true">
           <div class="jp-banner-title">🎰 SUPER JACKPOT!!</div>
           <div class="jp-banner-sub" id="jpBannerSub">+500 分 · 金幣瀑布狂派中！</div>
+        </div>
+
+        <!-- 3-Same-Direction Lucky Lottery Wheel Overlay -->
+        <div class="lottery-overlay" id="lotteryOverlay" aria-hidden="true">
+          <div class="lottery-card">
+            <div class="lottery-kicker">✨ 三環指住同一個方向！✨</div>
+            <h2 class="lottery-title">🎁 奶黃包幸運大抽獎</h2>
+            <div class="lottery-wheel-wrap">
+              <div class="lottery-pointer" aria-hidden="true">▼</div>
+              <div class="lottery-disc" id="lotteryDisc">
+                <span class="lt-seg lt-s0">🎰<br>JP</span>
+                <span class="lt-seg lt-s1">🥫<br>×3</span>
+                <span class="lt-seg lt-s2">🌟<br>FEVER</span>
+                <span class="lt-seg lt-s3">🪙<br>+25</span>
+                <span class="lt-seg lt-s4">🔮<br>JP球</span>
+                <span class="lt-seg lt-s5">🐱<br>金幣雨</span>
+              </div>
+              <div class="lottery-hub">🐱</div>
+            </div>
+            <div class="lottery-result" id="lotteryResult">轉盤抽獎中…</div>
+          </div>
         </div>
 
         <div class="refill-banner" id="refillBanner" role="dialog" aria-modal="true" aria-hidden="true">
@@ -121,8 +142,8 @@
       <div class="legend">
         <span>🥫 罐罐 +50（送4幣）</span>
         <span>⭐ 金星 +120（開FEVER）</span>
-        <span>🔮 彩球×3 必中 JACKPOT</span>
-        <span>⚡ 瞄準亮燈光環轉 777</span>
+        <span>🔮 JP球×3 必中大獎</span>
+        <span>🎯 3圈同方向即開抽獎</span>
       </div>
     </section>
   </main>
