@@ -1437,6 +1437,54 @@ function bootBrowser() {
     },
   });
 
+  // Global iOS Safari guard: block double-tap zoom, pinch zoom, long-press text selection & magnifier loupe
+  const isEditable = (el) => Boolean(el && el.closest && el.closest('input, textarea, select, [contenteditable="true"]'));
+  const isNavLink = (el) => Boolean(el && el.closest && el.closest('a[href]'));
+
+  const blockDefault = (e) => {
+    if (isEditable(e.target)) return;
+    if (e.cancelable) e.preventDefault();
+  };
+
+  document.addEventListener('gesturestart', blockDefault, { passive: false });
+  document.addEventListener('gesturechange', blockDefault, { passive: false });
+  document.addEventListener('gestureend', blockDefault, { passive: false });
+  document.addEventListener('dblclick', blockDefault, { passive: false });
+  document.addEventListener('selectstart', blockDefault);
+  document.addEventListener('contextmenu', blockDefault);
+  document.addEventListener('dragstart', blockDefault);
+
+  document.addEventListener('touchstart', (e) => {
+    if (isEditable(e.target)) return;
+    // Allow normal single-finger tap on external navigation <a href> links, block everything else & all multi-touch zoom
+    if (e.touches.length <= 1 && isNavLink(e.target)) return;
+    if (e.cancelable) e.preventDefault();
+  }, { passive: false });
+
+  document.addEventListener('touchmove', (e) => {
+    if (isEditable(e.target)) return;
+    if (e.cancelable) e.preventDefault();
+  }, { passive: false });
+
+  document.addEventListener('touchend', (e) => {
+    if (isEditable(e.target) || isNavLink(e.target)) return;
+    if (e.cancelable) e.preventDefault();
+  }, { passive: false });
+
+  // Zero-zoom button helper: fires immediately on pointerdown (touch/mouse) and still supports keyboard Enter/Space click
+  const bindNoZoomButton = (el, handler) => {
+    if (!el) return;
+    el.addEventListener('pointerdown', (e) => {
+      if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
+      if (e.cancelable) e.preventDefault();
+      handler(e);
+    });
+    el.addEventListener('click', (e) => {
+      // Only fire on keyboard activation (detail === 0); pointer activation already ran in pointerdown
+      if (e.detail === 0) handler(e);
+    });
+  };
+
   // Canvas pointer click/tap
   canvas.addEventListener('pointerdown', (e) => {
     if (e.cancelable) e.preventDefault();
@@ -1445,31 +1493,23 @@ function bootBrowser() {
 
   // Header buttons
   let isHard = false;
-  if (diffBtn) {
-    diffBtn.addEventListener('click', () => {
-      isHard = !isHard;
-      game.setDifficulty(isHard ? 'hard' : 'easy');
-      diffBtn.textContent = isHard ? '🔥 困難 AI' : '⭐ 簡單 AI';
-      diffBtn.classList.toggle('is-hard', isHard);
-      game.audio.play('cursor');
-    });
-  }
-  if (debugBtn) {
-    debugBtn.addEventListener('click', () => {
-      const on = game.toggleDebug();
-      debugBtn.classList.toggle('is-active', on);
-      debugBtn.textContent = on ? '🔍 判定框:開' : '🔍 判定框';
-    });
-  }
-  if (soundBtn) {
-    soundBtn.addEventListener('click', () => {
-      const on = game.toggleSound();
-      soundBtn.textContent = on ? '🔊' : '🔇';
-    });
-  }
-  if (selectBtn) {
-    selectBtn.addEventListener('click', () => game.goToSelect());
-  }
+  bindNoZoomButton(diffBtn, () => {
+    isHard = !isHard;
+    game.setDifficulty(isHard ? 'hard' : 'easy');
+    diffBtn.textContent = isHard ? '🔥 困難 AI' : '⭐ 簡單 AI';
+    diffBtn.classList.toggle('is-hard', isHard);
+    game.audio.play('cursor');
+  });
+  bindNoZoomButton(debugBtn, () => {
+    const on = game.toggleDebug();
+    debugBtn.classList.toggle('is-active', on);
+    debugBtn.textContent = on ? '🔍 判定框:開' : '🔍 判定框';
+  });
+  bindNoZoomButton(soundBtn, () => {
+    const on = game.toggleSound();
+    soundBtn.textContent = on ? '🔊' : '🔇';
+  });
+  bindNoZoomButton(selectBtn, () => game.goToSelect());
 
   // Desktop Keyboard Controls
   const KEY_DIR = {
@@ -1594,7 +1634,6 @@ function bootBrowser() {
   // Mobile 6-Button Arcade Action Pad (LP / HP / LK / HK / PROJ / RUSH)
   document.querySelectorAll('[data-action]').forEach((btn) => {
     const action = btn.getAttribute('data-action');
-    btn.addEventListener('contextmenu', (e) => e.preventDefault());
     btn.addEventListener('pointerdown', (e) => {
       if (e.cancelable) e.preventDefault();
       btn.classList.add('is-pressed');
@@ -1605,14 +1644,6 @@ function bootBrowser() {
     btn.addEventListener('pointercancel', release);
     btn.addEventListener('pointerleave', release);
   });
-
-  // Block iOS Safari double-tap zoom globally on game screen
-  let lastTouchEnd = 0;
-  document.addEventListener('touchend', (e) => {
-    const now = Date.now();
-    if (now - lastTouchEnd <= 320 && e.cancelable) e.preventDefault();
-    lastTouchEnd = now;
-  }, { passive: false });
 
   game.start();
 }
