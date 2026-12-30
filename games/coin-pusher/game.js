@@ -170,7 +170,7 @@
     var depth = Math.max(0.58, 1.98 - cy * 0.86);
     var scale = 1.0 / depth;
     var sx = W * 0.5 + x * (W * 0.455) * scale;
-    var sy = H * 0.30 + (cy * 0.64) * H * (0.66 + cy * 0.23) - z * (H * 0.43) * scale;
+    var sy = H * 0.435 + (cy * 0.54) * H * (0.67 + cy * 0.22) - z * (H * 0.44) * scale;
     return { x: sx, y: sy, s: scale };
   }
 
@@ -265,7 +265,7 @@
       gutter: false,
       dead: false,
       clinked: z === 0 || z === PUSHER_H,
-      hitWheel: z <= 0.72,
+      hitWheel: z <= 1.04,
     };
   }
 
@@ -472,7 +472,7 @@
     w.lastQuarter = Math.floor(w.angle / (Math.PI * 0.5));
 
     sfxSlotTick();
-    spawnConfetti(WHEEL_XS[idx], 0.04, 0.70, 7, ['#fef08a', '#38bdf8', '#ffffff']);
+    spawnConfetti(WHEEL_XS[idx], 0.04, 0.96, 7, ['#fef08a', '#38bdf8', '#ffffff']);
     syncWheelHUD();
   }
 
@@ -660,10 +660,10 @@
     ensureAudio();
     var clampedX = Math.max(-(DECK_HALF_W - 0.12), Math.min(DECK_HALF_W - 0.12, targetX));
 
-    // Drop from top rail right past the 3 backboard wheels so coin visibly triggers them on the way down!
+    // Drop from high upper rail right past the 3 backboard wheels so coin visibly falls and triggers them!
     var dropY = Math.max(0.07, pusherY - 0.13 + (Math.random() - 0.5) * 0.04);
     var kind = freeDrop && Math.random() < (jackpotTimer > 0 ? 0.42 : 0.18) ? 'catcoin' : 'coin';
-    bodies.push(createBody(kind, clampedX, dropY, 0.88, -0.45));
+    bodies.push(createBody(kind, clampedX, dropY, 1.44, -0.35));
     updateHUD();
     return true;
   }
@@ -878,13 +878,14 @@
         b.y += pusherDelta * 0.84;
       }
 
-      // Vertical gravity
+      // Vertical gravity (gentler while visibly dropping down tall backboard)
       if (b.z > floorZ) {
-        b.vz -= gravity * dt;
+        var dropGrav = b.z > PUSHER_H + 0.05 ? 2.05 : gravity;
+        b.vz -= dropGrav * dt;
         b.z += b.vz * dt;
 
         // Coin passing past one of the 3 backboard circles physically kicks it to spin!
-        if (!b.hitWheel && b.z <= 0.72) {
+        if (!b.hitWheel && b.z <= 1.00) {
           b.hitWheel = true;
           for (var wIdx = 0; wIdx < 3; wIdx++) {
             if (Math.abs(b.x - WHEEL_XS[wIdx]) <= 0.25) {
@@ -1206,16 +1207,17 @@
   function drawElectricRing(cx, cy, r, pulse, isGold777, hitFlash) {
     if (r < 3) return;
     ctx.save();
-    var lit = isGold777 || hitFlash > 0.05 || jackpotTimer > 0;
-    var outerR = lit ? r * (1.48 + pulse * 0.18) : r * 1.32;
+    var isGold = !!isGold777;
+    var flash = hitFlash || 0;
+    var outerR = (isGold || flash > 0.05) ? r * (1.46 + pulse * 0.16 + flash * 0.25) : r * 1.32;
     var g = ctx.createRadialGradient(cx, cy, r * 0.2, cx, cy, outerR);
-    if (lit) {
-      g.addColorStop(0, hitFlash > 0.1 ? 'rgba(255, 255, 255, 0.95)' : 'rgba(254, 240, 138, ' + (0.62 + pulse * 0.28) + ')');
+    if (isGold) {
+      g.addColorStop(0, flash > 0.1 ? 'rgba(255, 255, 255, 0.95)' : 'rgba(254, 240, 138, ' + (0.62 + pulse * 0.28) + ')');
       g.addColorStop(0.55, 'rgba(245, 158, 11, ' + (0.42 + pulse * 0.22) + ')');
       g.addColorStop(1, 'rgba(0,0,0,0)');
     } else {
-      g.addColorStop(0, 'rgba(56, 189, 248, ' + (0.42 + pulse * 0.28) + ')');
-      g.addColorStop(0.6, 'rgba(37, 99, 235, ' + (0.32 + pulse * 0.22) + ')');
+      g.addColorStop(0, flash > 0.1 ? 'rgba(255, 255, 255, 0.92)' : 'rgba(56, 189, 248, ' + (0.44 + pulse * 0.28) + ')');
+      g.addColorStop(0.6, 'rgba(37, 99, 235, ' + (0.35 + pulse * 0.22) + ')');
       g.addColorStop(1, 'rgba(0,0,0,0)');
     }
     ctx.fillStyle = g;
@@ -1223,28 +1225,28 @@
     ctx.arc(cx, cy, outerR, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.fillStyle = lit ? '#78350f' : '#172554';
-    ctx.strokeStyle = lit ? '#fef08a' : '#60a5fa';
-    ctx.lineWidth = lit ? 2.4 : 1.8;
+    ctx.fillStyle = isGold ? '#78350f' : '#172554';
+    ctx.strokeStyle = isGold ? '#fef08a' : flash > 0.1 ? '#ffffff' : '#60a5fa';
+    ctx.lineWidth = isGold ? 2.4 : 1.9;
     ctx.beginPath();
-    ctx.arc(cx, cy, r * (lit ? 1.08 : 1.0), 0, Math.PI * 2);
+    ctx.arc(cx, cy, r * (isGold ? 1.08 : 1.0), 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
-    ctx.strokeStyle = lit ? '#f59e0b' : '#38bdf8';
+    ctx.strokeStyle = isGold ? '#f59e0b' : '#38bdf8';
     ctx.lineWidth = 1.3;
     ctx.beginPath();
     ctx.arc(cx, cy, r * 0.72, 0, Math.PI * 2);
     ctx.stroke();
 
-    if (lit) {
+    if (isGold) {
       ctx.fillStyle = '#fffbeb';
       ctx.font = '900 ' + Math.max(8, Math.round(r * 0.74)) + 'px "Noto Sans TC", sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText('777', cx, cy + 0.5);
     } else {
-      ctx.fillStyle = pulse > 0.55 ? '#ffffff' : '#7dd3fc';
+      ctx.fillStyle = (pulse > 0.55 || flash > 0.1) ? '#ffffff' : '#7dd3fc';
       ctx.beginPath();
       ctx.moveTo(cx + r * 0.14, cy - r * 0.46);
       ctx.lineTo(cx - r * 0.28, cy + r * 0.04);
@@ -1299,9 +1301,9 @@
     }
     ctx.restore();
 
-    // 2. Riveted Brushed-Steel Luxury Arcade Backboard (matching concept art!)
-    var bTL = project(-DECK_HALF_W, 0, 1.16);
-    var bTR = project(DECK_HALF_W, 0, 1.16);
+    // 2. Tall Riveted Brushed-Steel Luxury Arcade Backboard (tall drop zone so coins visibly fall!)
+    var bTL = project(-DECK_HALF_W, 0, 1.76);
+    var bTR = project(DECK_HALF_W, 0, 1.76);
     var bBR = project(DECK_HALF_W, 0, 0);
     var bBL = project(-DECK_HALF_W, 0, 0);
 
@@ -1336,13 +1338,13 @@
       var ra = clock * (isFever ? 0.9 : 0.12) + (ray * Math.PI) / 4;
       ctx.beginPath();
       ctx.moveTo(bCenterX, bCenterY);
-      ctx.lineTo(bCenterX + Math.cos(ra) * 260, bCenterY + Math.sin(ra) * 260);
-      ctx.lineTo(bCenterX + Math.cos(ra + 0.16) * 260, bCenterY + Math.sin(ra + 0.16) * 260);
+      ctx.lineTo(bCenterX + Math.cos(ra) * 280, bCenterY + Math.sin(ra) * 280);
+      ctx.lineTo(bCenterX + Math.cos(ra + 0.16) * 280, bCenterY + Math.sin(ra + 0.16) * 280);
       ctx.closePath();
       ctx.fill();
     }
 
-    // Left & Right Crimson Marquee Light-Bulb Columns (warm glowing bulbs like concept art!)
+    // Left & Right Crimson Marquee Light-Bulb Columns (8 glowing bulbs along tall backboard!)
     var stripeW = Math.max(10, (bTR.x - bTL.x) * 0.075);
     var colGrad = ctx.createLinearGradient(0, bTL.y, 0, bBL.y);
     colGrad.addColorStop(0, '#dc2626');
@@ -1356,9 +1358,9 @@
     ctx.strokeRect(bTL.x, bTL.y, stripeW, bBL.y - bTL.y);
     ctx.strokeRect(bTR.x - stripeW, bTR.y, stripeW, bBR.y - bTR.y);
 
-    var bulbCount = 6;
+    var bulbCount = 8;
     for (var bi = 0; bi < bulbCount; bi++) {
-      var by = bTL.y + ((bi + 0.55) / bulbCount) * (bBL.y - bTL.y - 14);
+      var by = bTL.y + ((bi + 0.52) / bulbCount) * (bBL.y - bTL.y - 16);
       var chaseOn = Math.floor(clock * (isFever ? 10 : 3.2) + bi) % 2 === 0;
       for (var bSide = 0; bSide < 2; bSide++) {
         var bx = bSide === 0 ? bTL.x + stripeW * 0.5 : bTR.x - stripeW * 0.5;
@@ -1378,10 +1380,10 @@
       }
     }
 
-    // Top Crimson & 24K-Gold Trapezoid Emblem ("CHUICAT" like concept art!)
-    var crestPt = project(0, 0, 1.03);
+    // Top Crimson & 24K-Gold Trapezoid Emblem ("CHUICAT")
+    var crestPt = project(0, 0, 1.62);
     var crestW = (bTR.x - bTL.x) * 0.48;
-    var crestH = Math.max(17, (bBL.y - bTL.y) * 0.165);
+    var crestH = Math.max(17, (bBL.y - bTL.y) * 0.115);
     var crestGrad = ctx.createLinearGradient(0, crestPt.y - crestH * 0.5, 0, crestPt.y + crestH * 0.5);
     crestGrad.addColorStop(0, '#ef4444');
     crestGrad.addColorStop(0.55, '#b91c1c');
@@ -1404,20 +1406,32 @@
     ctx.textBaseline = 'middle';
     ctx.fillText('CHUICAT', crestPt.x, crestPt.y + 0.5);
 
+    // Subtle chrome drop-guide pegs between top rail and 3 pointer wheels (gives authentic coin-drop depth!)
+    ctx.fillStyle = '#e2e8f0';
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 1;
+    [-0.72, -0.27, 0.27, 0.72].forEach(function (px) {
+      var peg = project(px, 0, 1.26);
+      ctx.beginPath();
+      ctx.arc(peg.x, peg.y, 2.4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    });
+
     // 3 Interactive Coin-Triggered Pointer Wheels (Red / Winged Gold Nai Wong Bao / Green)
-    var wheelR = Math.max(14, (bTR.x - bTL.x) * 0.122);
-    var wLeft = project(-0.54, 0, 0.70);
-    var wMid = project(0, 0, 0.70);
-    var wRight = project(0.54, 0, 0.70);
+    var wheelR = Math.max(15, (bTR.x - bTL.x) * 0.13);
+    var wLeft = project(-0.54, 0, 0.96);
+    var wMid = project(0, 0, 0.96);
+    var wRight = project(0.54, 0, 0.96);
     drawRouletteWheel(wLeft.x, wLeft.y, wheelR, '#dc2626', '#fca5a5', '#7f1d1d', wheelStates[0], false);
     drawRouletteWheel(wMid.x, wMid.y, wheelR * 1.14, '#eab308', '#fef08a', '#a16207', wheelStates[1], true);
     drawRouletteWheel(wRight.x, wRight.y, wheelR, '#16a34a', '#86efac', '#14532d', wheelStates[2], false);
 
-    // 3 Illuminated Medallions underneath wheels (Left Blue ⚡ / Center Gold 777 / Right Blue ⚡ like concept art!)
-    var ringR = wheelR * 0.64;
-    var rLeft = project(-0.54, 0, 0.36);
-    var rMid = project(0, 0, 0.36);
-    var rRight = project(0.54, 0, 0.36);
+    // 3 Illuminated Medallions underneath wheels (Left Blue ⚡ / Center Gold 777 / Right Blue ⚡)
+    var ringR = wheelR * 0.62;
+    var rLeft = project(-0.54, 0, 0.48);
+    var rMid = project(0, 0, 0.48);
+    var rRight = project(0.54, 0, 0.48);
     var p0 = 0.5 + 0.5 * Math.sin(clock * (isFever ? 9 : 3.2));
     var p1 = 0.5 + 0.5 * Math.sin(clock * (isFever ? 9 : 3.2) - 1.1);
     var p2 = 0.5 + 0.5 * Math.sin(clock * (isFever ? 9 : 3.2) - 2.2);
@@ -1425,7 +1439,7 @@
     drawElectricRing(rMid.x, rMid.y, ringR * 1.08, p1, true, wheelStates[1].hitFlash);
     drawElectricRing(rRight.x, rRight.y, ringR, p2, false, wheelStates[2].hitFlash);
 
-    // Chrome Horizontal Hinged Mechanical Roller Bar (iconic bar above pusher!)
+    // Chrome Horizontal Hinged Mechanical Roller Bar (above pusher!)
     var barTL = project(-DECK_HALF_W, 0, 0.21);
     var barTR = project(DECK_HALF_W, 0, 0.21);
     var barBR = project(DECK_HALF_W, 0, 0.14);
@@ -1446,8 +1460,8 @@
 
     ctx.restore(); // end backboard clip
 
-    // 3. Top Brushed-Steel Canopy Arch + Warm Golden LED Brow Trim (matching concept art!)
-    var canopyH = Math.max(18, bTL.y + 4);
+    // 3. Top Brushed-Steel Canopy Arch + Warm Golden LED Brow Trim
+    var canopyH = Math.max(16, bTL.y + 4);
     var canopyGrad = ctx.createLinearGradient(0, 0, 0, canopyH);
     canopyGrad.addColorStop(0, '#64748b');
     canopyGrad.addColorStop(0.55, '#334155');
@@ -1468,7 +1482,7 @@
     ctx.lineWidth = 1.5;
     ctx.stroke();
 
-    // Glowing warm 24K gold LED brow strip under canopy (matching concept art!)
+    // Glowing warm 24K gold LED brow strip under canopy
     ctx.save();
     ctx.strokeStyle = isFever ? '#fffbeb' : '#fbbf24';
     ctx.shadowColor = isFever ? '#f472b6' : '#f59e0b';
@@ -1484,10 +1498,10 @@
     ctx.stroke();
     ctx.restore();
 
-    // 4. Chrome Coin-Entry Sliding Rail + Moving Dropper Head
-    var railL = project(-DECK_HALF_W + 0.08, 0.04, 0.90);
-    var railR = project(DECK_HALF_W - 0.08, 0.04, 0.90);
-    ctx.strokeStyle = 'rgba(226, 232, 240, 0.65)';
+    // 4. High Chrome Coin-Entry Sliding Rail + Moving Dropper Head (high at z=1.42 so coins visibly drop!)
+    var railL = project(-DECK_HALF_W + 0.08, 0.04, 1.42);
+    var railR = project(DECK_HALF_W - 0.08, 0.04, 1.42);
+    ctx.strokeStyle = 'rgba(226, 232, 240, 0.75)';
     ctx.lineWidth = 3.5;
     ctx.lineCap = 'round';
     ctx.beginPath();
@@ -1495,7 +1509,7 @@
     ctx.lineTo(railR.x, railR.y);
     ctx.stroke();
 
-    var aimPt = project(aimX, 0.06, 0.90);
+    var aimPt = project(aimX, 0.06, 1.42);
     var aimTarget = project(aimX, Math.max(0.08, pusherY - 0.08), PUSHER_H);
     ctx.save();
     ctx.strokeStyle = isFever ? 'rgba(255, 212, 0, 0.45)' : 'rgba(125, 211, 252, 0.42)';
@@ -1507,7 +1521,7 @@
     ctx.stroke();
     ctx.setLineDash([]);
 
-    // Metallic coin preview inside dropper carriage
+    // Metallic coin preview inside high dropper carriage
     var dropGrad = ctx.createRadialGradient(aimPt.x - 3, aimPt.y - 3, 1, aimPt.x, aimPt.y, 9);
     dropGrad.addColorStop(0, '#ffffff');
     dropGrad.addColorStop(0.5, '#ffd400');
@@ -1529,21 +1543,21 @@
     ctx.fill();
     ctx.restore();
 
-    // 5. Reflective Brushed-Steel Lower Playfield Deck
+    // 5. Mirror-Polished Brushed Stainless-Steel Lower Playfield Deck with Live Neon Reflections!
     var dTL = project(-DECK_HALF_W, 0, 0);
     var dTR = project(DECK_HALF_W, 0, 0);
     var dFR = project(DECK_HALF_W, DECK_FRONT_Y, 0);
     var dFL = project(-DECK_HALF_W, DECK_FRONT_Y, 0);
 
     var deckGrad = ctx.createLinearGradient(0, dTL.y, 0, dFL.y);
-    deckGrad.addColorStop(0, '#1e293b');
-    deckGrad.addColorStop(0.22, '#334155');
-    deckGrad.addColorStop(0.62, '#64748b');
-    deckGrad.addColorStop(0.88, '#94a3b8');
-    deckGrad.addColorStop(1, '#475569');
+    deckGrad.addColorStop(0, '#131b2e');
+    deckGrad.addColorStop(0.2, '#222f46');
+    deckGrad.addColorStop(0.56, '#475569');
+    deckGrad.addColorStop(0.86, '#7c8ea6');
+    deckGrad.addColorStop(1, '#334155');
     drawQuad(dTL, dTR, dFR, dFL, deckGrad, '#cbd5e1', 2);
 
-    // Subtle colored reflection of backboard lights on brushed metal deck
+    // Real-time elongated mirror reflections on brushed stainless-steel deck (like wet-road / polished metal refs!)
     ctx.save();
     ctx.beginPath();
     ctx.moveTo(dTL.x, dTL.y);
@@ -1553,18 +1567,55 @@
     ctx.closePath();
     ctx.clip();
 
-    var refGrad = ctx.createRadialGradient(
-      W * 0.5, dTL.y + (dFL.y - dTL.y) * 0.48, 12,
-      W * 0.5, dTL.y + (dFL.y - dTL.y) * 0.52, W * 0.45
-    );
-    refGrad.addColorStop(0, isFever ? 'rgba(251, 191, 36, 0.24)' : 'rgba(186, 230, 253, 0.22)');
-    refGrad.addColorStop(0.6, 'rgba(56, 189, 248, 0.08)');
-    refGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-    ctx.fillStyle = refGrad;
-    ctx.fillRect(0, dTL.y, W, dFL.y - dTL.y);
+    // 5a. Elongated colored reflections of the 3 backboard wheels + chase bulbs stretching down the polished metal!
+    var wheelRefSpecs = [
+      { x: -0.84, w: 0.18, c0: 'rgba(248, 113, 113, 0.34)', c1: 'rgba(251, 191, 36, 0.14)', boost: 0.15 * Math.sin(clock * 4) },
+      { x: -0.52, w: 0.30, c0: 'rgba(239, 68, 68, ' + (0.28 + wheelStates[0].hitFlash * 0.36) + ')', c1: 'rgba(56, 189, 248, 0.12)', boost: wheelStates[0].hitFlash },
+      { x:  0.00, w: 0.34, c0: 'rgba(251, 191, 36, ' + (0.34 + wheelStates[1].hitFlash * 0.36) + ')', c1: 'rgba(254, 240, 138, 0.15)', boost: wheelStates[1].hitFlash },
+      { x:  0.52, w: 0.30, c0: 'rgba(34, 197, 94, ' + (0.26 + wheelStates[2].hitFlash * 0.36) + ')', c1: 'rgba(56, 189, 248, 0.12)', boost: wheelStates[2].hitFlash },
+      { x:  0.84, w: 0.18, c0: 'rgba(248, 113, 113, 0.34)', c1: 'rgba(251, 191, 36, 0.14)', boost: -0.15 * Math.sin(clock * 4) },
+    ];
+    for (var wr = 0; wr < wheelRefSpecs.length; wr++) {
+      var spec = wheelRefSpecs[wr];
+      var rTopL = project(spec.x - spec.w * 0.5, 0.18, 0);
+      var rTopR = project(spec.x + spec.w * 0.5, 0.18, 0);
+      var rBotR = project(spec.x + spec.w * 0.65, DECK_FRONT_Y, 0);
+      var rBotL = project(spec.x - spec.w * 0.65, DECK_FRONT_Y, 0);
+      var colRef = ctx.createLinearGradient(0, rTopL.y, 0, rBotL.y);
+      colRef.addColorStop(0, spec.c0);
+      colRef.addColorStop(0.55, spec.c1);
+      colRef.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      drawQuad(rTopL, rTopR, rBotR, rBotL, colRef, null);
+    }
 
-    // Brushed stainless-steel machined guide lines
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+    // 5b. Strong glowing cyan/gold side LED light-bar reflections hugging BOTH edges of the metal deck!
+    var sideLedRefCol = isFever ? 'rgba(251, 191, 36, 0.36)' : 'rgba(56, 189, 248, 0.36)';
+    var sideLedFade = 'rgba(56, 189, 248, 0)';
+    var lEdgeGrad = ctx.createLinearGradient(dFL.x, 0, dFL.x + W * 0.2, 0);
+    lEdgeGrad.addColorStop(0, sideLedRefCol);
+    lEdgeGrad.addColorStop(1, sideLedFade);
+    ctx.fillStyle = lEdgeGrad;
+    ctx.fillRect(dFL.x, dTL.y, W * 0.22, dFL.y - dTL.y);
+
+    var rEdgeGrad = ctx.createLinearGradient(dFR.x, 0, dFR.x - W * 0.2, 0);
+    rEdgeGrad.addColorStop(0, sideLedRefCol);
+    rEdgeGrad.addColorStop(1, sideLedFade);
+    ctx.fillStyle = rEdgeGrad;
+    ctx.fillRect(dFR.x - W * 0.22, dTL.y, W * 0.22, dFL.y - dTL.y);
+
+    // 5c. Anisotropic brushed-steel horizontal sheen bands (makes reflections shimmer realistically like wet/polished metal!)
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.085)';
+    ctx.lineWidth = 1;
+    for (var sheenY = dTL.y + 8; sheenY < dFL.y; sheenY += 7) {
+      var waveShift = Math.sin(sheenY * 0.11 + clock * 1.4) * 6;
+      ctx.beginPath();
+      ctx.moveTo(dFL.x + waveShift, sheenY);
+      ctx.lineTo(dFR.x + waveShift, sheenY);
+      ctx.stroke();
+    }
+
+    // 5d. Brushed stainless-steel machined longitudinal guide lines
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.18)';
     ctx.lineWidth = 1.2;
     [-0.6, -0.3, 0, 0.3, 0.6].forEach(function (lx) {
       var a = project(lx, 0.18, 0);
@@ -1671,6 +1722,27 @@
     holoSideL.addColorStop(1, 'rgba(139, 92, 246, 0.32)');
     drawQuad(sLTB, sLTF, dFL, dTL, holoSideL, 'rgba(248, 250, 252, 0.78)', 2);
     drawQuad(sRTB, sRTF, dFR, dTR, holoSideL, 'rgba(248, 250, 252, 0.78)', 2);
+
+    // Crisp shimmering holographic diamond facets along side trim (like photo-1.jpg!)
+    var facetPalette = ['rgba(255,255,255,0.42)', 'rgba(125,211,252,0.38)', 'rgba(244,114,182,0.32)', 'rgba(254,240,138,0.35)'];
+    for (var fi = 0; fi < 10; fi++) {
+      var fy0 = 0.06 + fi * 0.092;
+      var fy1 = fy0 + 0.088;
+      var fCol = facetPalette[(fi + Math.floor(clock * 2)) % facetPalette.length];
+      for (var fSide = -1; fSide <= 1; fSide += 2) {
+        var fxEdge = fSide * DECK_HALF_W;
+        var pA = project(fxEdge, fy0, 0.24 - fy0 * 0.08);
+        var pB = project(fxEdge, fy1, 0.24 - fy1 * 0.08);
+        var pC = project(fxEdge, (fy0 + fy1) * 0.5, 0.04);
+        ctx.fillStyle = fCol;
+        ctx.beginPath();
+        ctx.moveTo(pA.x, pA.y);
+        ctx.lineTo(pB.x, pB.y);
+        ctx.lineTo(pC.x, pC.y);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
 
     // Chrome side rail mounting rivets
     [0.22, 0.55, 0.85].forEach(function (ry) {
@@ -2037,22 +2109,60 @@
       ctx.stroke();
     }
 
-    // 3. Authentic tiny bottom glass arcade notice label strip
-    var plateW = W * 0.56;
-    var plateH = 15;
-    var plateX = (W - plateW) * 0.5;
-    var plateY = H - plateH - 2;
-    ctx.fillStyle = 'rgba(248, 250, 252, 0.86)';
-    ctx.fillRect(plateX, plateY, plateW, plateH);
-    ctx.strokeStyle = '#dc2626';
-    ctx.lineWidth = 1;
-    ctx.strokeRect(plateX + 0.5, plateY + 0.5, plateW - 1, plateH - 1);
-    ctx.fillStyle = '#991b1b';
-    ctx.font = '700 8.5px "Noto Sans TC", sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('▲ 取幣口 · CHUICAT 隨貓隨影遊樂場 ▲', W * 0.5, plateY + plateH * 0.52);
+    ctx.restore();
+  }
 
+  function drawBodyReflection(b) {
+    if (b.fallingOff) return;
+    var surfaceZ = b.y < pusherY - b.r * 0.15 ? PUSHER_H : 0;
+    if (b.z > surfaceZ + 0.18) return; // only reflect bodies resting near deck/pusher surface
+    var base = project(b.x, b.y, surfaceZ);
+    if (!isFinite(base.x) || !isFinite(base.y)) return;
+
+    var rx = Math.max(3, Math.min(W * 0.22, b.r * (W * 0.45) * base.s));
+    var ry = Math.max(2, Math.min(H * 0.16, rx * (0.50 + Math.min(0.2, Math.max(0, b.y) * 0.16))));
+    var reflH = b.kind === 'can' ? ry * 2.1 : b.kind === 'orb' ? ry * 2.3 : ry * 1.15;
+
+    ctx.save();
+    if (b.kind === 'orb') {
+      // Vivid pulsing magenta-gold-cyan mirror glow on polished steel beneath JP Orb!
+      var og = ctx.createRadialGradient(base.x, base.y + ry * 0.95, 1, base.x, base.y + ry * 1.1, rx * 1.55);
+      og.addColorStop(0, 'rgba(244, 114, 182, 0.52)');
+      og.addColorStop(0.45, 'rgba(168, 85, 247, 0.30)');
+      og.addColorStop(0.8, 'rgba(56, 189, 248, 0.14)');
+      og.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = og;
+      ctx.beginPath();
+      ctx.ellipse(base.x, base.y + ry * 1.05, rx * 1.55, reflH, 0, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (b.kind === 'can') {
+      var cg = ctx.createLinearGradient(0, base.y, 0, base.y + reflH * 1.35);
+      cg.addColorStop(0, 'rgba(251, 146, 60, 0.34)');
+      cg.addColorStop(0.45, 'rgba(255, 248, 220, 0.22)');
+      cg.addColorStop(1, 'rgba(234, 88, 12, 0)');
+      ctx.fillStyle = cg;
+      ctx.beginPath();
+      ctx.ellipse(base.x, base.y + reflH * 0.55, rx * 0.96, reflH * 0.65, 0, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (b.kind === 'catcoin' || b.kind === 'star') {
+      var gg = ctx.createRadialGradient(base.x, base.y + ry * 0.7, 1, base.x, base.y + ry * 0.85, rx * 1.25);
+      gg.addColorStop(0, 'rgba(254, 240, 138, 0.42)');
+      gg.addColorStop(0.55, 'rgba(245, 158, 11, 0.20)');
+      gg.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = gg;
+      ctx.beginPath();
+      ctx.ellipse(base.x, base.y + ry * 0.8, rx * 1.25, reflH * 0.85, 0, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      // Subtle cool metallic silver sheen reflection under ordinary coins
+      var sg = ctx.createRadialGradient(base.x, base.y + ry * 0.65, 1, base.x, base.y + ry * 0.65, rx * 1.05);
+      sg.addColorStop(0, 'rgba(226, 232, 240, 0.22)');
+      sg.addColorStop(1, 'rgba(148, 163, 184, 0)');
+      ctx.fillStyle = sg;
+      ctx.beginPath();
+      ctx.ellipse(base.x, base.y + ry * 0.68, rx * 1.05, ry * 0.78, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
     ctx.restore();
   }
 
@@ -2066,11 +2176,17 @@
       return a.z - b.z;
     });
 
+    // Pass 1: Real-time metallic reflections cast onto brushed stainless-steel deck & pusher!
+    for (var r = 0; r < sorted.length; r++) {
+      drawBodyReflection(sorted[r]);
+    }
+
+    // Pass 2: 3D bodies
     for (var i = 0; i < sorted.length; i++) {
       drawBody(sorted[i]);
     }
 
-    // Front cabinet glass sheen, holographic corners & bottom chute plate
+    // Front cabinet glass sheen & holographic corner prism stickers
     drawGlassOverlay();
 
     // Confetti particles

@@ -1009,8 +1009,7 @@ a {
   .jackpot-strip { margin-bottom: 5px; padding: 4px 8px; border-radius: 12px; }
   .jp-val { font-size: 1.02rem; }
   .jp-reel { width: 25px; height: 25px; font-size: 0.88rem; }
-  #pusherCanvas { aspect-ratio: 4 / 4.42; }
+  #pusherCanvas { aspect-ratio: 4 / 4.82; }
   .controls { margin-top: 6px; gap: 6px; }
   .arcade-btn { min-height: 40px; font-size: 0.82rem; padding: 6px 5px; border-radius: 12px; }
-  .legend { margin-top: 4px; font-size: 0.67rem; gap: 4px; }
 }
