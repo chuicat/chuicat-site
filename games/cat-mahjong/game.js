@@ -1904,6 +1904,12 @@
       btn.setAttribute('aria-label', tileName(tileId) + ' (' + (KEY_LABELS[hi] || '') + ')');
 
       var tileDiv = createTileEl(tileId, tileId === doraTile ? 'mj-tile--dora-glow' : '');
+      if (tileId === doraTile) {
+        var doraPip = document.createElement('span');
+        doraPip.className = 'dora-pip';
+        doraPip.textContent = '寶';
+        tileDiv.appendChild(doraPip);
+      }
       var keySpan = document.createElement('span');
       keySpan.className = 'slot-key';
       keySpan.textContent = KEY_LABELS[hi] || '';

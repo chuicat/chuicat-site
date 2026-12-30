@@ -647,10 +647,20 @@ button {
     1.5px 3px 0 rgba(4, 24, 9, 0.72);
 }
 
-.mj-tile--dora-glow {
-  box-shadow:
-    0 0 0 1.5px #fb7185,
-    1.5px 3px 0 rgba(4, 24, 9, 0.72);
+.mj-tile--dora-glow .dora-pip {
+  position: absolute;
+  top: 1px;
+  left: 1px;
+  z-index: 3;
+  background: #e11d48;
+  color: #fff;
+  font-size: 0.48rem;
+  font-weight: 900;
+  line-height: 1;
+  padding: 1px 2.5px;
+  border-radius: 3px;
+  pointer-events: none;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
 }
 
 .mj-tile svg {
@@ -837,9 +847,6 @@ button {
 
 .hand-slot.is-drawn .mj-tile {
   border-top-color: #f59e0b;
-  box-shadow:
-    0 0 0 1.5px rgba(255, 212, 0, 0.8),
-    1.5px 3px 0 rgba(4, 24, 9, 0.75);
 }
 
 .hand-slot.is-selected {
