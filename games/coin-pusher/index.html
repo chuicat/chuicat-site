@@ -28,6 +28,7 @@
       <div class="topbar-tools">
         <button type="button" class="pill-btn pill-btn--gold" id="openLbBtn">🏆 前3名</button>
         <button type="button" class="pill-btn pill-btn--dark" id="resetBtn">重開</button>
+        <button type="button" class="pill-btn icon-btn" id="holdSettingsBtn" aria-label="停留時間設定" title="停留時間設定">⚙️</button>
         <button type="button" class="pill-btn icon-btn" id="soundBtn" aria-label="開關音效" title="開關音效">🔊</button>
       </div>
     </header>
@@ -163,6 +164,59 @@
       </div>
 
       <button type="button" class="pill-btn pill-btn--dark" id="closeLbBtn" style="margin-top:12px">關閉</button>
+    </div>
+  </div>
+
+  <!-- Edge Hold / Stay-Time Control Modal -->
+  <div class="lb-modal" id="holdSettingsModal" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="lb-card hold-card">
+      <h2>⏱️ 邊緣停留時間控制</h2>
+      <p class="lb-sub">自由調校各獎品喺前邊緣懸掛停留幾耐先跌落</p>
+
+      <div class="hold-presets">
+        <button type="button" class="hold-preset-btn" data-preset="fast">⚡ 爽推模式</button>
+        <button type="button" class="hold-preset-btn" data-preset="classic">🎰 經典機鋪</button>
+        <button type="button" class="hold-preset-btn" data-preset="tease">🔥 吊癮挑戰</button>
+      </div>
+
+      <div class="hold-list">
+        <label class="hold-row" for="holdCoinRange">
+          <div class="hold-row-head">
+            <span class="hold-name">🪙 銀仔停留時間</span>
+            <strong class="hold-val" id="holdCoinVal">0.4 秒</strong>
+          </div>
+          <input type="range" id="holdCoinRange" class="hold-slider" min="0" max="6" step="0.2" value="0.4">
+        </label>
+
+        <label class="hold-row" for="holdGoldRange">
+          <div class="hold-row-head">
+            <span class="hold-name">🐱 金幣停留時間</span>
+            <strong class="hold-val" id="holdGoldVal">1.6 秒</strong>
+          </div>
+          <input type="range" id="holdGoldRange" class="hold-slider" min="0" max="10" step="0.2" value="1.6">
+        </label>
+
+        <label class="hold-row" for="holdCanRange">
+          <div class="hold-row-head">
+            <span class="hold-name">🥫 罐頭停留時間</span>
+            <strong class="hold-val" id="holdCanVal">3.0 秒</strong>
+          </div>
+          <input type="range" id="holdCanRange" class="hold-slider" min="0" max="12" step="0.5" value="3.0">
+        </label>
+
+        <label class="hold-row hold-row--jp" for="holdOrbRange">
+          <div class="hold-row-head">
+            <span class="hold-name">🔮 特別 JP 球停留時間</span>
+            <strong class="hold-val hold-val--jp" id="holdOrbVal">6.0 秒</strong>
+          </div>
+          <input type="range" id="holdOrbRange" class="hold-slider hold-slider--jp" min="0" max="20" step="0.5" value="6.0">
+        </label>
+      </div>
+
+      <div class="hold-actions">
+        <button type="button" class="pill-btn pill-btn--dark" id="resetHoldBtn">重設預設</button>
+        <button type="button" class="pill-btn pill-btn--gold" id="closeHoldBtn">完成套用</button>
+      </div>
     </div>
   </div>
 

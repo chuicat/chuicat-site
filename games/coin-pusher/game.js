@@ -7,6 +7,62 @@
   'use strict';
 
   var STORAGE_BEST = 'chuicat_coinpusher_best';
+  var STORAGE_HOLD = 'chuicat_coinpusher_hold_v1';
+
+  var DEFAULT_HOLD_SEC = {
+    coin: 0.4,
+    catcoin: 1.6,
+    can: 3.0,
+    orb: 6.0,
+  };
+
+  var HOLD_PRESETS = {
+    fast:    { coin: 0.2, catcoin: 0.8, can: 1.5, orb: 2.5 },
+    classic: { coin: 0.4, catcoin: 1.6, can: 3.0, orb: 6.0 },
+    tease:   { coin: 0.8, catcoin: 3.0, can: 5.5, orb: 12.0 },
+  };
+
+  var holdSec = {
+    coin: DEFAULT_HOLD_SEC.coin,
+    catcoin: DEFAULT_HOLD_SEC.catcoin,
+    can: DEFAULT_HOLD_SEC.can,
+    orb: DEFAULT_HOLD_SEC.orb,
+  };
+
+  function clampHoldVal(v, max) {
+    var n = parseFloat(v);
+    if (!isFinite(n) || n < 0) return 0;
+    return Math.round(Math.min(max, n) * 10) / 10;
+  }
+
+  function loadHoldSettings() {
+    try {
+      var raw = localStorage.getItem(STORAGE_HOLD);
+      if (!raw) return;
+      var parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== 'object') return;
+      if (parsed.coin != null) holdSec.coin = clampHoldVal(parsed.coin, 6);
+      if (parsed.catcoin != null) holdSec.catcoin = clampHoldVal(parsed.catcoin, 10);
+      if (parsed.can != null) holdSec.can = clampHoldVal(parsed.can, 12);
+      if (parsed.orb != null) holdSec.orb = clampHoldVal(parsed.orb, 20);
+    } catch (_) {}
+  }
+
+  function saveHoldSettings() {
+    try {
+      localStorage.setItem(STORAGE_HOLD, JSON.stringify(holdSec));
+    } catch (_) {}
+  }
+
+  function getHoldSeconds(kind) {
+    if (kind === 'orb') return holdSec.orb;
+    if (kind === 'can') return holdSec.can;
+    if (kind === 'star') return Math.max(holdSec.catcoin, Math.round(holdSec.can * 0.85 * 10) / 10);
+    if (kind === 'catcoin') return holdSec.catcoin;
+    return holdSec.coin;
+  }
+
+  loadHoldSettings();
 
   /* ------------------------------------------------------------------------
      DOM References
@@ -247,10 +303,10 @@
   function createBody(kind, x, y, z, vz) {
     var spec = {
       coin:    { r: 0.095, h: 0.026, mass: 1.0, points: 10,  bonusCoins: 1 },
-      catcoin: { r: 0.132, h: 0.036, mass: 1.8, points: 80,  bonusCoins: 3 },
-      can:     { r: 0.145, h: 0.115, mass: 2.3, points: 50,  bonusCoins: 4 },
-      star:    { r: 0.148, h: 0.055, mass: 2.0, points: 120, bonusCoins: 5 },
-      orb:     { r: 0.142, h: 0.145, mass: 2.1, points: 100, bonusCoins: 3 },
+      catcoin: { r: 0.132, h: 0.036, mass: 1.9, points: 80,  bonusCoins: 3 },
+      can:     { r: 0.145, h: 0.115, mass: 2.6, points: 50,  bonusCoins: 4 },
+      star:    { r: 0.148, h: 0.055, mass: 2.3, points: 120, bonusCoins: 5 },
+      orb:     { r: 0.142, h: 0.145, mass: 3.2, points: 100, bonusCoins: 3 },
     }[kind];
 
     return {
@@ -274,6 +330,8 @@
       clinked: z === 0 || z === PUSHER_H,
       droppingFromChute: false,
       hitWheel: true,
+      lipHold: 0,
+      lipClinging: false,
     };
   }
 
@@ -777,6 +835,18 @@
           body.vy = Math.max(body.vy, pVel * 0.92);
         }
       }
+
+      // Front-lip edge-hold clamp: prevent chain-pushes from skipping an item's stay time!
+      if (body.z < 0.04) {
+        var hTarget = getHoldSeconds(body.kind);
+        if (hTarget > 0 && body.lipHold < hTarget) {
+          var lipCap = DECK_FRONT_Y + body.r * 0.14;
+          if (body.y > lipCap) {
+            body.y = lipCap;
+            if (body.vy > 0.12) body.vy = 0.12;
+          }
+        }
+      }
     }
   }
 
@@ -946,12 +1016,18 @@
         b.vz = 0;
       }
 
-      // Horizontal velocity + arcade metal friction
+      // Horizontal velocity + arcade metal friction (plus front-lip bevel braking for heavy/JP prizes!)
       b.x += b.vx * dt;
       b.y += b.vy * dt;
       var drag = Math.pow(0.06, dt);
       b.vx *= drag;
-      b.vy *= drag;
+      if (b.z < 0.04 && b.y >= 0.84) {
+        var bHold = getHoldSeconds(b.kind);
+        var lipDrag = bHold > 0 ? Math.pow(Math.max(0.008, 0.06 / (1 + bHold * 0.55)), dt) : drag;
+        b.vy *= lipDrag;
+      } else {
+        b.vy *= drag;
+      }
     }
 
     // 4. Multi-pass collision & chain-pushing solver
@@ -959,7 +1035,7 @@
       resolveCollisions(dt);
     }
 
-    // 5. Check Front Edge Drops (PRIZE WIN!)
+    // 5. Check Front Edge Hold Timers & Prize Drops (PRIZE WIN!)
     var scoredAny = false;
     for (var m = 0; m < bodies.length; m++) {
       var item = bodies[m];
@@ -968,9 +1044,34 @@
         item.dead = true;
         continue;
       }
-      if (item.fallingOff) continue;
+      if (item.fallingOff || item.droppingFromChute) continue;
 
-      if (item.y > DECK_FRONT_Y + item.r * 0.22) {
+      var holdTarget = getHoldSeconds(item.kind);
+      var lipStartY = DECK_FRONT_Y - item.r * 0.20;
+      var lipCapY = DECK_FRONT_Y + item.r * 0.14;
+      var dropThresholdY = DECK_FRONT_Y + item.r * 0.18;
+
+      if (item.z < 0.04 && item.y >= lipStartY) {
+        if (holdTarget > 0 && item.lipHold < holdTarget) {
+          item.lipClinging = true;
+          // Active coin pressure behind it speeds up tipping slightly (+25%), while respecting stay time!
+          item.lipHold += dt * (item.vy > 0.04 ? 1.25 : 1.0);
+          if (item.y > lipCapY) {
+            item.y = lipCapY;
+            item.vy *= 0.22;
+          }
+        } else {
+          item.lipClinging = false;
+          if (item.lipHold >= holdTarget && item.y >= DECK_FRONT_Y - item.r * 0.05) {
+            item.y = Math.max(item.y, dropThresholdY + 0.01);
+          }
+        }
+      } else {
+        item.lipClinging = false;
+      }
+
+      if (item.y > dropThresholdY && (!item.lipClinging || holdTarget <= 0)) {
+        item.lipClinging = false;
         item.fallingOff = true;
         item.vy = Math.min(0.65, Math.max(item.vy, 0.38));
         item.vz = -0.18;
@@ -2127,6 +2228,20 @@
     var ry = Math.max(2, Math.min(H * 0.16, rx * (0.50 + Math.min(0.2, Math.max(0, b.y) * 0.16))));
     var innerR = Math.max(0.5, Math.min(rx * 0.25, 2));
 
+    // Subtle dramatic edge teeter wobble when clinging on the front chrome lip!
+    var holdTarget = b.lipClinging ? getHoldSeconds(b.kind) : 0;
+    var holdRatio = holdTarget > 0 ? Math.max(0, Math.min(1, b.lipHold / holdTarget)) : 0;
+    if (b.lipClinging && holdTarget >= 0.3 && !b.fallingOff) {
+      var wobSpeed = 12 + holdRatio * 18;
+      var wobAmp = (b.kind === 'orb' ? 1.65 : 1.15) * (0.45 + holdRatio * 0.85);
+      var wx = Math.sin(clock * wobSpeed + b.id * 1.7) * wobAmp;
+      var wy = Math.cos(clock * wobSpeed * 1.2 + b.id) * (wobAmp * 0.35);
+      base.x += wx;
+      base.y += wy;
+      top.x += wx * 1.18;
+      top.y += wy;
+    }
+
     // Upright gleaming falling coin sliding down the vertical backboard chute!
     if (b.droppingFromChute && (b.kind === 'coin' || b.kind === 'catcoin')) {
       var isBigDrop = b.kind === 'catcoin';
@@ -2358,6 +2473,29 @@
       ctx.beginPath();
       ctx.ellipse(orbCx - orbR * 0.28, orbCy - orbR * 0.36, orbR * 0.3, orbR * 0.15, -0.5, 0, Math.PI * 2);
       ctx.fill();
+      ctx.restore();
+    }
+
+    // Sleek glowing edge-tension countdown ring when a prize or JP orb is clinging on the front lip!
+    if (b.lipClinging && holdTarget >= 0.8 && !b.fallingOff) {
+      var ringCx = top.x;
+      var ringCy = b.kind === 'orb' ? (base.y + top.y) * 0.5 : top.y;
+      var ringRad = b.kind === 'orb' ? Math.max(8, rx * 1.16) : Math.max(8, rx * 1.06);
+      ctx.save();
+      ctx.strokeStyle = 'rgba(15, 23, 42, 0.65)';
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.arc(ringCx, ringCy, ringRad, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.strokeStyle = b.kind === 'orb' ? '#f472b6' : '#fde047';
+      ctx.shadowColor = b.kind === 'orb' ? '#f472b6' : '#fbbf24';
+      ctx.shadowBlur = 7;
+      ctx.lineWidth = 2.4;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(ringCx, ringCy, ringRad, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * holdRatio);
+      ctx.stroke();
       ctx.restore();
     }
   }
@@ -2670,6 +2808,114 @@
     soundBtn.textContent = soundEnabled ? '🔊' : '🔇';
     if (soundEnabled) sfxClink();
   });
+
+  /* ------------------------------------------------------------------------
+     Edge Hold / Stay-Time Control Modal (Silver / Gold / Can / Special JP)
+     ------------------------------------------------------------------------ */
+  var holdModal = document.getElementById('holdSettingsModal');
+  var holdSettingsBtn = document.getElementById('holdSettingsBtn');
+  var closeHoldBtn = document.getElementById('closeHoldBtn');
+  var resetHoldBtn = document.getElementById('resetHoldBtn');
+  var holdCoinRange = document.getElementById('holdCoinRange');
+  var holdGoldRange = document.getElementById('holdGoldRange');
+  var holdCanRange = document.getElementById('holdCanRange');
+  var holdOrbRange = document.getElementById('holdOrbRange');
+  var holdCoinVal = document.getElementById('holdCoinVal');
+  var holdGoldVal = document.getElementById('holdGoldVal');
+  var holdCanVal = document.getElementById('holdCanVal');
+  var holdOrbVal = document.getElementById('holdOrbVal');
+  var presetBtns = holdModal ? holdModal.querySelectorAll('.hold-preset-btn') : [];
+
+  function fmtSec(v) {
+    return Number(v).toFixed(1) + ' 秒';
+  }
+
+  function syncHoldUI() {
+    if (holdCoinRange) holdCoinRange.value = String(holdSec.coin);
+    if (holdGoldRange) holdGoldRange.value = String(holdSec.catcoin);
+    if (holdCanRange) holdCanRange.value = String(holdSec.can);
+    if (holdOrbRange) holdOrbRange.value = String(holdSec.orb);
+    if (holdCoinVal) holdCoinVal.textContent = fmtSec(holdSec.coin);
+    if (holdGoldVal) holdGoldVal.textContent = fmtSec(holdSec.catcoin);
+    if (holdCanVal) holdCanVal.textContent = fmtSec(holdSec.can);
+    if (holdOrbVal) holdOrbVal.textContent = fmtSec(holdSec.orb);
+
+    for (var i = 0; i < presetBtns.length; i++) {
+      var pKey = presetBtns[i].getAttribute('data-preset');
+      var p = HOLD_PRESETS[pKey];
+      var match = !!p &&
+        Math.abs(holdSec.coin - p.coin) < 0.05 &&
+        Math.abs(holdSec.catcoin - p.catcoin) < 0.05 &&
+        Math.abs(holdSec.can - p.can) < 0.05 &&
+        Math.abs(holdSec.orb - p.orb) < 0.05;
+      presetBtns[i].classList.toggle('is-active', match);
+    }
+  }
+
+  function openHoldModal() {
+    if (!holdModal) return;
+    syncHoldUI();
+    holdModal.classList.add('is-open');
+    holdModal.setAttribute('aria-hidden', 'false');
+  }
+
+  function closeHoldModal() {
+    if (!holdModal) return;
+    holdModal.classList.remove('is-open');
+    holdModal.setAttribute('aria-hidden', 'true');
+  }
+
+  if (holdSettingsBtn) holdSettingsBtn.addEventListener('click', openHoldModal);
+  if (closeHoldBtn) closeHoldBtn.addEventListener('click', closeHoldModal);
+  if (holdModal) {
+    holdModal.addEventListener('click', function (e) {
+      if (e.target === holdModal) closeHoldModal();
+    });
+  }
+
+  function bindHoldSlider(inputEl, key, maxVal) {
+    if (!inputEl) return;
+    inputEl.addEventListener('input', function () {
+      holdSec[key] = clampHoldVal(inputEl.value, maxVal);
+      saveHoldSettings();
+      syncHoldUI();
+    });
+  }
+
+  bindHoldSlider(holdCoinRange, 'coin', 6);
+  bindHoldSlider(holdGoldRange, 'catcoin', 10);
+  bindHoldSlider(holdCanRange, 'can', 12);
+  bindHoldSlider(holdOrbRange, 'orb', 20);
+
+  for (var pi = 0; pi < presetBtns.length; pi++) {
+    (function (btn) {
+      btn.addEventListener('click', function () {
+        var key = btn.getAttribute('data-preset');
+        var p = HOLD_PRESETS[key];
+        if (!p) return;
+        holdSec.coin = p.coin;
+        holdSec.catcoin = p.catcoin;
+        holdSec.can = p.can;
+        holdSec.orb = p.orb;
+        saveHoldSettings();
+        syncHoldUI();
+        sfxSlotTick();
+      });
+    })(presetBtns[pi]);
+  }
+
+  if (resetHoldBtn) {
+    resetHoldBtn.addEventListener('click', function () {
+      holdSec.coin = DEFAULT_HOLD_SEC.coin;
+      holdSec.catcoin = DEFAULT_HOLD_SEC.catcoin;
+      holdSec.can = DEFAULT_HOLD_SEC.can;
+      holdSec.orb = DEFAULT_HOLD_SEC.orb;
+      saveHoldSettings();
+      syncHoldUI();
+      sfxSlotTick();
+    });
+  }
+  syncHoldUI();
 
   /* ------------------------------------------------------------------------
      Top-3 High Score Leaderboard Integration
