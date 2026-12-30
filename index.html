@@ -1,47 +1,323 @@
 <!doctype html>
 <html lang="zh-Hant-HK">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="color-scheme" content="light dark">
-  <meta name="theme-color" content="#ffd400">
-  <title>ChuiCat 隨貓隨影</title>
-  <meta name="description" content="ChuiCat 隨貓隨影：香港街貓攝影，白貓奶黃包嘅電影、Reel、海報創作，同奶黃包推銀機小遊戲。chuicat.com">
-  <link rel="canonical" href="https://chuicat.com/">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="canonical" href="https://chuicat.com/">
+<meta name="theme-color" content="#ffd400">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="ChuiCat 隨貓隨影">
+<meta property="og:title" content="ChuiCat 隨貓隨影 · 2027 新年版">
+<meta property="og:description" content="奶黃包同隨貓隨影維港煙花下迎新年。香港街貓攝影、奶黃包創作同網頁小遊戲。">
+<meta property="og:url" content="https://chuicat.com/">
+<meta property="og:image" content="https://chuicat.com/assets/og-cover.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<title>Chuicat 隨貓隨影 · 2027 新年版</title>
+<meta name="description" content="ChuiCat 隨貓隨影 2027 新年版：奶黃包同隨貓隨影維港煙花下迎新年。香港街貓攝影、奶黃包創作同網頁小遊戲。chuicat.com">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --yellow:#ffd400; --yellow-deep:#f2b705; --yellow-soft:#fff3b0;
+  --red:#c62828; --red-deep:#8e1414; --navy:#101736;
+  --ink:#17150c; --ink-soft:#45412f;
+  --bg:#fffdf4; --surface:#ffffff; --line:#17150c;
+  --muted:#6d6852; --chip:#fff6cf;
+  --shadow:6px 6px 0 var(--ink);
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --ink:#fff8dc; --ink-soft:#e8e0bd; --bg:#14110a; --surface:#211d11;
+    --line:#ffd400; --muted:#b8b08c; --chip:#2c2817; --yellow-soft:#332c10;
+    --shadow:6px 6px 0 rgba(255,212,0,.5);
+  }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion: reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
+body{
+  margin:0; background:var(--bg); color:var(--ink);
+  font-family:"Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif;
+  font-size:17px; line-height:1.75; -webkit-font-smoothing:antialiased;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+}
+img{max-width:100%;display:block}
+a{color:inherit}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+h1,h2,h3{font-family:"Noto Serif TC","Songti TC",serif;line-height:1.3;margin:0}
+p{margin:0}
 
-  <!-- Favicon & Social Share Preview -->
-  <link rel="icon" type="image/png" href="assets/favicon.png">
-  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
-  <meta property="og:type" content="website">
-  <meta property="og:url" content="https://chuicat.com/">
-  <meta property="og:title" content="ChuiCat 隨貓隨影">
-  <meta property="og:description" content="隨貓，隨影——香港街貓攝影，加上白貓奶黃包主演嘅電影、Reel、海報創作同小遊戲。">
-  <meta property="og:image" content="https://chuicat.com/assets/og-cover.jpg">
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="ChuiCat 隨貓隨影">
-  <meta name="twitter:description" content="隨貓，隨影——香港街貓攝影與白貓奶黃包創作主頁。">
-  <meta name="twitter:image" content="https://chuicat.com/assets/og-cover.jpg">
+/* nav */
+nav{
+  position:sticky;top:0;z-index:30;background:var(--yellow);color:#17150c;
+  border-bottom:3px solid #17150c;
+}
+nav .wrap{display:flex;align-items:center;gap:12px;padding-top:8px;padding-bottom:8px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:900;text-decoration:none;font-size:1.05rem;min-height:44px}
+.brand img{width:42px;height:42px;object-fit:contain}
+.year-badge{
+  background:var(--red);color:#fff;font-weight:900;font-size:.85rem;
+  border:2.5px solid #17150c;border-radius:999px;padding:2px 12px;
+  transform:rotate(-3deg);box-shadow:2px 2px 0 #17150c;white-space:nowrap;
+}
+.navlinks{margin-left:auto;display:flex;gap:2px;flex-wrap:wrap;justify-content:flex-end}
+.navlinks a{
+  text-decoration:none;font-weight:700;font-size:.95rem;padding:8px 11px;border-radius:999px;min-height:44px;
+  display:inline-flex;align-items:center;
+}
+.navlinks a:hover{background:#17150c;color:var(--yellow)}
+@media (max-width:720px){
+  .brand span,.navlinks a.hide-m{display:none}
+  .brand img{width:36px;height:36px}
+  .navlinks{flex-wrap:nowrap}
+  .navlinks a{padding:8px 6px;font-size:.88rem;white-space:nowrap}
+}
 
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css">
+/* hero */
+.hero{position:relative;background:var(--navy);color:#fff8dc;overflow:hidden;border-bottom:3px solid #17150c}
+.hero-bg{
+  position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 62%;
+}
+.hero-shade{
+  position:absolute;inset:0;
+  background:linear-gradient(90deg,rgba(8,10,32,.82) 0%,rgba(8,10,32,.55) 46%,rgba(8,10,32,.05) 78%),
+             linear-gradient(0deg,rgba(8,10,32,.72) 0%,transparent 42%);
+}
+#fireworks{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.hero .wrap{position:relative;z-index:2;padding-top:56px;padding-bottom:64px;min-height:min(88svh,760px);display:flex;flex-direction:column;justify-content:center}
+.hero .kicker{
+  align-self:flex-start;background:var(--red);color:#fff;font-weight:900;
+  border:2.5px solid #fff8dc;border-radius:999px;padding:4px 16px;
+  transform:rotate(-2deg);box-shadow:3px 3px 0 rgba(0,0,0,.45);font-size:1rem;
+}
+.hero h1{margin-top:18px;font-weight:900;text-shadow:0 3px 18px rgba(0,0,0,.55)}
+.hero h1 .yr{
+  display:block;font-family:"Noto Sans TC",sans-serif;font-weight:900;
+  font-size:clamp(4.2rem,13vw,8.5rem);line-height:1;color:var(--yellow);
+  letter-spacing:.01em;
+}
+.hero h1 .name{display:block;font-size:clamp(2rem,6vw,3.4rem);margin-top:6px}
+.hero .tagline{font-size:clamp(1.25rem,3.4vw,1.7rem);font-weight:900;margin-top:14px}
+.hero .sub{margin-top:10px;color:#f0e7c4;max-width:30em;font-size:1.05rem}
+.countdown{display:flex;gap:10px;margin-top:28px;flex-wrap:wrap}
+.cd-box{
+  min-width:78px;text-align:center;background:rgba(10,12,38,.72);
+  border:2.5px solid var(--yellow);border-radius:16px;padding:10px 8px 8px;
+  backdrop-filter:blur(3px);
+}
+.cd-box b{display:block;font-size:2rem;line-height:1.1;color:var(--yellow);font-variant-numeric:tabular-nums}
+.cd-box span{font-size:.9rem;font-weight:700;color:#fff8dc}
+.cd-label{margin-top:26px;font-weight:900;font-size:1.05rem}
+.cd-done{margin-top:26px;font-size:1.4rem;font-weight:900;color:var(--yellow)}
+.cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:30px}
+.btn{
+  display:inline-flex;align-items:center;gap:8px;min-height:54px;padding:12px 24px;
+  border:3px solid #17150c;border-radius:999px;font-weight:900;text-decoration:none;
+  font-size:1.05rem;cursor:pointer;font-family:inherit;transition:transform .12s ease, box-shadow .12s ease;
+}
+.btn-yellow{background:var(--yellow);color:#17150c;box-shadow:4px 4px 0 rgba(0,0,0,.5)}
+.btn-red{background:var(--red);color:#fff;border-color:#fff8dc;box-shadow:4px 4px 0 rgba(0,0,0,.5)}
+.btn-dark{background:#17150c;color:var(--yellow);box-shadow:4px 4px 0 rgba(23,21,12,.35)}
+.btn-light{background:#fffdf4;color:#17150c;box-shadow:4px 4px 0 #17150c}
+.btn:hover{transform:translate(-1px,-1px)}
+.btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 rgba(0,0,0,.5)}
+@media (max-width:720px){
+  .hero .wrap{padding-top:40px;padding-bottom:48px;min-height:82svh}
+  .hero-bg{object-position:68% 62%}
+  .hero-shade{background:linear-gradient(0deg,rgba(8,10,32,.88) 8%,rgba(8,10,32,.45) 55%,rgba(8,10,32,.25) 100%)}
+  .cd-box{min-width:66px}
+  .cd-box b{font-size:1.6rem}
+}
+
+/* marquee */
+.marquee{background:var(--red);color:#fff;border-bottom:3px solid #17150c;overflow:hidden;padding:10px 0}
+.marquee-track{display:flex;gap:0;width:max-content;animation:scroll-x 26s linear infinite}
+.marquee-track span{font-weight:900;font-size:1.1rem;white-space:nowrap;padding-right:14px}
+@keyframes scroll-x{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+
+/* sections */
+section{padding:64px 0}
+.sec-head{display:flex;align-items:baseline;gap:16px;flex-wrap:wrap;margin-bottom:14px}
+.sec-head h2{font-size:clamp(1.8rem,4.5vw,2.5rem);font-weight:900}
+.sec-head .no{
+  font-weight:900;background:var(--yellow);color:#17150c;border:2.5px solid #17150c;
+  border-radius:10px;padding:2px 12px;transform:rotate(-3deg);box-shadow:3px 3px 0 #17150c;
+}
+.lead{font-size:1.12rem;color:var(--ink-soft);max-width:44em}
+.lead strong{color:var(--ink)}
+
+/* fortune */
+.fortune{background:linear-gradient(165deg,#1a2150 0%,var(--navy) 55%,#0b0f2c 100%);color:#fff8dc;border-bottom:3px solid #17150c}
+.fortune .lead{color:#e8e0bd}
+.fortune .lead strong{color:var(--yellow)}
+.fortune-grid{display:grid;grid-template-columns:1fr 1fr;gap:36px;align-items:center;margin-top:34px}
+.fortune-card{
+  background:#fff8dc;color:#17150c;border:3px solid var(--yellow);border-radius:24px;
+  padding:34px 30px;text-align:center;box-shadow:7px 7px 0 rgba(198,40,40,.85);
+  min-height:300px;display:flex;flex-direction:column;justify-content:center;gap:12px;
+}
+.fortune-card .fc-top{font-weight:900;color:var(--red);letter-spacing:.35em;font-size:.95rem}
+.fortune-card .fc-wish{font-family:"Noto Serif TC",serif;font-weight:900;font-size:clamp(1.7rem,4.6vw,2.4rem);line-height:1.4}
+.fortune-card .fc-note{color:#5c563c;font-size:1rem}
+.fortune-card.pop{animation:pop .45s ease}
+@keyframes pop{0%{transform:scale(.94) rotate(-1.5deg)}60%{transform:scale(1.03) rotate(.6deg)}100%{transform:scale(1)}}
+.fortune-actions{display:grid;gap:16px;justify-items:start}
+.fortune-actions p{color:#e8e0bd;font-size:1.05rem;max-width:26em}
+@media (max-width:820px){.fortune-grid{grid-template-columns:1fr}}
+
+/* pillars */
+.pillars{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:34px}
+.pillar{
+  background:var(--surface);border:3px solid var(--line);border-radius:20px;padding:24px 22px;
+  box-shadow:var(--shadow);
+}
+.pillar .ico{width:54px;height:54px;border-radius:14px;background:var(--yellow);border:2.5px solid #17150c;
+  display:grid;place-items:center;margin-bottom:14px}
+.pillar .ico svg{width:31px;height:31px;stroke:#17150c;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.pillar h3{font-size:1.3rem;margin-bottom:8px}
+.pillar p{color:var(--ink-soft);font-size:1rem}
+@media (max-width:820px){.pillars{grid-template-columns:1fr}}
+
+/* street cats */
+.street{background:#17150c;color:#fff8dc;border-top:3px solid #17150c;border-bottom:3px solid #17150c}
+.street .lead{color:#e8e0bd}
+.street .lead strong{color:var(--yellow)}
+.scenes{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:34px}
+.scene{border:2.5px solid rgba(255,212,0,.65);border-radius:20px;padding:24px 22px;background:rgba(255,212,0,.06)}
+.scene .where{font-family:"Noto Serif TC",serif;font-weight:900;font-size:1.35rem;color:var(--yellow);margin-bottom:8px}
+.scene p{color:#efe8c8;font-size:1rem}
+@media (max-width:820px){.scenes{grid-template-columns:1fr}}
+.street .fb-line{margin-top:30px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+
+/* duo */
+.cat-grid{display:grid;grid-template-columns:.85fr 1.15fr;gap:36px;align-items:center;margin-top:10px}
+.cat-photo{position:relative;margin:0}
+.cat-photo img{
+  border:3px solid var(--line);border-radius:24px;box-shadow:var(--shadow);
+  aspect-ratio:3/4;object-fit:cover;width:100%;
+}
+.cat-photo figcaption{
+  position:absolute;left:16px;bottom:16px;background:var(--yellow);color:#17150c;font-weight:900;
+  border:2.5px solid #17150c;border-radius:999px;padding:5px 16px;transform:rotate(-2deg);
+  box-shadow:3px 3px 0 #17150c;font-size:1rem;
+}
+.duo-cards{display:grid;gap:16px;margin-top:22px}
+.duo-card{
+  background:var(--surface);border:3px solid var(--line);border-radius:20px;
+  padding:20px 22px;box-shadow:var(--shadow);
+}
+.duo-card h3{font-size:1.35rem}
+.duo-card h3 .role{
+  font-family:"Noto Sans TC",sans-serif;font-size:.85rem;font-weight:900;vertical-align:middle;
+  background:var(--red);color:#fff;border:2px solid #17150c;border-radius:999px;
+  padding:2px 12px;margin-left:10px;white-space:nowrap;
+}
+.duo-card p{color:var(--ink-soft);margin-top:8px;font-size:1.02rem}
+@media (max-width:820px){.cat-grid{grid-template-columns:1fr}}
+
+.works{list-style:none;margin:30px 0 0;padding:0;border-top:2.5px solid var(--line)}
+.works li{
+  display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+  padding:16px 4px;border-bottom:2px dashed color-mix(in srgb,var(--line) 45%,transparent);
+}
+.works .title{font-family:"Noto Serif TC",serif;font-weight:900;font-size:1.18rem}
+.works .desc{color:var(--muted);font-size:.98rem}
+.works .tags{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+.tag{font-size:.85rem;font-weight:900;border:2px solid var(--line);border-radius:999px;padding:2px 11px;background:var(--surface)}
+.tag.y{background:var(--yellow);color:#17150c;border-color:#17150c}
+.tag.r{background:var(--red);color:#fff;border-color:#17150c}
+
+/* games */
+.mahjong-card{
+  display:flex;align-items:center;gap:28px;flex-wrap:wrap;margin-top:34px;
+  background:
+    radial-gradient(circle, rgba(255,248,220,.14) 2.5px, transparent 3.5px) 0 0/26px 26px,
+    linear-gradient(150deg,#177245 0%,#0f5132 60%,#0a3d24 100%);
+  color:#fff8dc;border:3px solid #17150c;border-radius:24px;
+  padding:32px 34px;box-shadow:var(--shadow);
+}
+.mahjong-card .mj-text{flex:1 1 340px;min-width:0}
+.mj-badge{
+  display:inline-block;background:var(--red);color:#fff;font-weight:900;font-size:.92rem;
+  border:2.5px solid #17150c;border-radius:999px;padding:3px 14px;
+  transform:rotate(-2deg);box-shadow:3px 3px 0 #17150c;margin-bottom:12px;
+}
+.mahjong-card h3{font-size:clamp(1.7rem,4vw,2.3rem);font-weight:900}
+.game-desc{margin-top:12px;color:var(--ink-soft);font-size:1.05rem;max-width:34em}
+.game-desc strong{color:var(--ink)}
+.mahjong-card .game-desc{color:#f3ecc9}
+.mahjong-card .game-desc strong{color:var(--yellow)}
+.tiles{display:flex;gap:8px;flex:none}
+.tile{
+  width:58px;height:78px;background:#fffdf4;color:#17150c;border:3px solid #17150c;
+  border-radius:10px;display:grid;place-items:center;
+  font-family:"Noto Serif TC",serif;font-weight:900;font-size:1.7rem;
+  box-shadow:4px 4px 0 rgba(0,0,0,.45);
+}
+.tile.red{color:var(--red)}
+.tile.green{color:#177245}
+.tile:nth-child(2){transform:translateY(-8px) rotate(-2deg)}
+.tile:nth-child(3){transform:rotate(2deg)}
+.mahjong-card .btn{margin-top:22px}
+@media (max-width:820px){
+  .mahjong-card{padding:26px 22px}
+  .tile{width:50px;height:68px;font-size:1.45rem}
+}
+
+/* final */
+.final{
+  background:linear-gradient(160deg,#ffe14d,var(--yellow) 60%,#ffc400);color:#17150c;
+  border-top:3px solid #17150c;text-align:center;padding:64px 0 44px;
+}
+.final img{width:170px;margin:0 auto 8px}
+.final h2{font-size:clamp(1.9rem,5vw,2.7rem);font-weight:900}
+.final p{margin:12px auto 0;max-width:34em;font-weight:500;color:#3d380f;font-size:1.05rem}
+.final .cta{justify-content:center}
+.copyrow{margin-top:18px;display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap}
+.domain{
+  font-weight:900;font-size:1.2rem;background:#fffdf4;border:3px solid #17150c;border-radius:14px;
+  padding:9px 20px;box-shadow:4px 4px 0 #17150c;letter-spacing:.02em;
+}
+.copybtn{
+  min-height:52px;padding:10px 22px;border:3px solid #17150c;border-radius:999px;background:#17150c;
+  color:var(--yellow);font-weight:900;font-family:inherit;font-size:1rem;cursor:pointer;
+}
+.copybtn:active{transform:translate(2px,2px)}
+footer{
+  background:#17150c;color:#cfc79e;text-align:center;
+  padding:28px 20px calc(28px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  font-size:.95rem;
+}
+footer .f-brand{color:var(--yellow);font-weight:900;font-size:1.05rem}
+footer a{color:#fff8dc}
+
+
+/* previously published games */
+.mahjong-card + .mahjong-card{margin-top:22px}
+.mahjong-card.g-mahjong{background:linear-gradient(150deg,rgba(23,114,69,.88),rgba(10,61,36,.94)),url("games/cat-mahjong/assets/bg_parlour.webp") center/cover}
+.mahjong-card.g-racing{background:linear-gradient(150deg,rgba(16,23,54,.82),rgba(16,23,54,.95)),url("games/hk-cat-racing/assets/bg_harbour.webp") center/cover}
+.mahjong-card.g-xmas{background:radial-gradient(circle, rgba(255,248,220,.14) 2.5px, transparent 3.5px) 0 0/26px 26px,linear-gradient(150deg,#b3261e 0%,#8e1414 100%)}
+.mahjong-card.g-market{background:radial-gradient(circle, rgba(255,248,220,.12) 2.5px, transparent 3.5px) 0 0/26px 26px,linear-gradient(150deg,#4a2a7a 0%,#2a1650 100%)}
+.game-note{margin-top:22px;color:var(--muted)}
+</style>
 </head>
 <body>
 
 <nav aria-label="主頁導覽">
   <div class="wrap">
-    <a class="brand" href="#top">
-      <picture>
-        <source srcset="assets/chuicat-logo.webp" type="image/webp">
-        <img src="assets/chuicat-logo.png" alt="ChuiCat 黃色水彩貓頭標誌" width="40" height="40">
-      </picture>
-      <span>ChuiCat 隨貓隨影</span>
-    </a>
+    <a class="brand" href="#top"><img src="assets/chuicat-logo-2027.webp" alt="ChuiCat 黃色水彩貓頭標誌"><span>ChuiCat 隨貓隨影</span></a>
+    <span class="year-badge">2027 新年版</span>
     <div class="navlinks">
-      <a href="#about">品牌</a>
-      <a href="#street">街貓攝影</a>
-      <a href="#cat">奶黃包</a>
+      <a href="#fortune">新年籤</a>
+      <a href="#cat" class="hide-m">雙貓</a>
+      <a href="#works">創作</a>
       <a href="#games">遊戲區</a>
       <a href="https://www.facebook.com/catphoto.hk" target="_blank" rel="noopener">Facebook</a>
     </div>
@@ -49,35 +325,58 @@
 </nav>
 
 <header class="hero" id="top">
+  <img class="hero-bg" src="assets/hero-2027-fireworks.webp" alt="奶黃包同隨貓隨影坐喺天台，望住維港上空嘅貓臉煙花迎接新年">
+  <div class="hero-shade" aria-hidden="true"></div>
+  <canvas id="fireworks" aria-hidden="true"></canvas>
   <div class="wrap">
-    <div>
-      <h1><span class="en">ChuiCat</span>隨貓隨影</h1>
-      <p class="tagline">隨貓，隨影——跟住貓嘅腳步，影低香港街頭嘅一瞬間。</p>
-      <p class="sub">ChuiCat 係「隨貓隨影」嘅品牌主頁：多年街貓攝影，加上白貓奶黃包主演嘅電影、Reel 同海報創作，全部由呢度出發。</p>
-      <div class="cta">
-        <a class="btn btn-dark" href="https://www.facebook.com/catphoto.hk" target="_blank" rel="noopener">去 Facebook「隨貓隨影」→</a>
-        <a class="btn btn-light" href="https://chuicat.com" target="_blank" rel="noopener">chuicat.com</a>
-      </div>
-      <div class="chips" aria-label="品牌內容">
-        <span class="chip">街貓攝影</span>
-        <span class="chip">奶黃包電影</span>
-        <span class="chip">Reel</span>
-        <span class="chip">海報創作</span>
-        <span class="chip">奶黃包遊戲</span>
-      </div>
+    <span class="kicker">新年快樂 · Happy New Year</span>
+    <h1><span class="yr">2027</span><span class="name">ChuiCat 隨貓隨影</span></h1>
+    <p class="tagline">新一年，理想達到。</p>
+    <p class="sub">奶黃包同隨貓隨影並排坐喺天台，一齊喺維港貓臉煙花下倒數。2027 年，繼續隨貓、隨影，跟住貓嘅腳步影低香港。</p>
+    <p class="cd-label" id="cdLabel">距離 2027 年仲有</p>
+    <div class="countdown" id="countdown" role="timer" aria-label="2027 年倒數">
+      <div class="cd-box"><b id="cdD">–</b><span>日</span></div>
+      <div class="cd-box"><b id="cdH">–</b><span>小時</span></div>
+      <div class="cd-box"><b id="cdM">–</b><span>分鐘</span></div>
+      <div class="cd-box"><b id="cdS">–</b><span>秒</span></div>
     </div>
-    <picture class="hero-logo-wrap">
-      <source srcset="assets/chuicat-logo.webp" type="image/webp">
-      <img class="hero-logo" src="assets/chuicat-logo.png" alt="ChuiCat 標誌：黃色水彩底上嘅黑色毛筆貓頭，右下角手寫 ChuiCat.com" width="880" height="880" fetchpriority="high">
-    </picture>
+    <p class="cd-done" id="cdDone" hidden>2027 到咗！罐罐常滿，理想達到。</p>
+    <div class="cta">
+      <a class="btn btn-red" href="#fortune">抽枝新年籤</a>
+      <a class="btn btn-yellow" href="#games">入遊戲區開枱</a>
+      <button class="btn btn-light" type="button" id="burstBtn">放煙花</button>
+    </div>
   </div>
 </header>
 
+<div class="marquee" aria-hidden="true">
+  <div class="marquee-track" id="marqueeTrack"></div>
+</div>
+
 <main>
+  <section class="fortune" id="fortune">
+    <div class="wrap">
+      <div class="sec-head"><span class="no">01</span><h2>奶黃包 2027 新年籤</h2></div>
+      <p class="lead">新一年想知運勢？<strong>撳一下抽籤</strong>，奶黃包親自派籤，枝枝都係好籤——唔啱心水可以再抽，抽到啱為止。</p>
+      <div class="fortune-grid">
+        <div class="fortune-card" id="fortuneCard" aria-live="polite">
+          <p class="fc-top">二零二七 · 貓籤</p>
+          <p class="fc-wish" id="fortuneWish">撳掣抽你嘅新年籤</p>
+          <p class="fc-note" id="fortuneNote">奶黃包已經坐定定等你。</p>
+        </div>
+        <div class="fortune-actions">
+          <p>籤文由奶黃包同隨貓隨影聯手寫：有罐罐、有好運，仲有少少貓生哲學。</p>
+          <button class="btn btn-yellow" type="button" id="drawBtn">抽新年籤</button>
+          <button class="btn btn-red" type="button" id="burstBtn2">抽完放煙花慶祝</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <section id="about">
     <div class="wrap">
-      <div class="sec-head"><span class="no">01</span><h2>關於 ChuiCat</h2></div>
-      <p class="lead">「隨」係跟隨，「影」係影相，亦係影子。<strong>ChuiCat 隨貓隨影</strong>由香港街貓攝影開始——喺街市、後巷、士多門口，靜靜跟住一隻貓，等佢回頭嗰一刻。而家品牌再行前一步：主角白貓<strong>奶黃包</strong>走上銀幕，拍成一齣齣短片同電影感故事。</p>
+      <div class="sec-head"><span class="no">02</span><h2>關於 ChuiCat</h2></div>
+      <p class="lead">「隨」係跟隨，「影」係影相，亦係影子。<strong>ChuiCat 隨貓隨影</strong>由香港街貓攝影開始——喺街市、後巷、士多門口，靜靜跟住一隻貓，等佢回頭嗰一刻。而家主角白貓<strong>奶黃包</strong>同拍檔<strong>隨貓隨影</strong>一齊走上銀幕，拍成一齣齣短片同電影感故事。</p>
       <div class="pillars">
         <article class="pillar">
           <div class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></div>
@@ -87,12 +386,12 @@
         <article class="pillar">
           <div class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18M7 5v14M17 5v14M3 15h18"/></svg></div>
           <h3>奶黃包電影</h3>
-          <p>由末日逃生到街市守護戰，奶黃包化身唔同角色，拍出一齣齣有故事、有海報嘅短片同 Reel。</p>
+          <p>由末日逃生到維港煙花倒數，奶黃包化身唔同角色，拍出一齣齣有故事嘅短片同 Reel。</p>
         </article>
         <article class="pillar">
           <div class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 21s-7-4.6-9.3-9A5.4 5.4 0 0 1 12 6.2 5.4 5.4 0 0 1 21.3 12C19 16.4 12 21 12 21z"/></svg></div>
-          <h3>香港貓故事</h3>
-          <p>大澳、街市、維港夜色——故事背景全部嚟自香港。貓係主角，呢座城市係舞台。</p>
+          <h3>雙貓拍檔</h3>
+          <p>白貓奶黃包加黃色毛氈貓隨貓隨影，一個型、一個搞笑。2027 年繼續一齊影相、拍片、開枱打麻雀。</p>
         </article>
       </div>
     </div>
@@ -100,7 +399,7 @@
 
   <section class="street" id="street">
     <div class="wrap">
-      <div class="sec-head"><span class="no">02</span><h2>隨貓隨影・街貓攝影</h2></div>
+      <div class="sec-head"><span class="no">03</span><h2>隨貓隨影・街貓攝影</h2></div>
       <p class="lead">唔追唔趕，<strong>等貓自己行入鏡頭</strong>。多年街貓相，影嘅唔只係貓，仲有佢哋身後嗰條街、嗰間舖、嗰個年代嘅香港。</p>
       <div class="scenes">
         <article class="scene">
@@ -117,7 +416,7 @@
         </article>
       </div>
       <div class="fb-line">
-        <a class="btn btn-dark" href="https://www.facebook.com/catphoto.hk" target="_blank" rel="noopener">喺 Facebook 睇街貓相 →</a>
+        <a class="btn btn-yellow" href="https://www.facebook.com/catphoto.hk" target="_blank" rel="noopener">喺 Facebook 睇街貓相 →</a>
         <span>「隨貓隨影」專頁持續更新街貓日常。</span>
       </div>
     </div>
@@ -125,74 +424,89 @@
 
   <section id="cat">
     <div class="wrap">
-      <div class="sec-head"><span class="no">03</span><h2>認識奶黃包</h2></div>
+      <div class="sec-head"><span class="no">04</span><h2>認識雙貓拍檔</h2></div>
       <div class="cat-grid">
         <figure class="cat-photo">
-          <picture>
-            <source srcset="assets/nai-wong-bao.webp" type="image/webp">
-            <img src="assets/nai-wong-bao.jpg" alt="奶黃包正面相：白貓坐直望住鏡頭" width="750" height="1000" loading="lazy">
-          </picture>
+          <img src="assets/nai-wong-bao-2027.webp" alt="奶黃包正面相：白貓坐直望住鏡頭">
           <figcaption>奶黃包 Nai Wong Bao</figcaption>
         </figure>
         <div>
-          <p class="lead">品牌主角<strong>奶黃包</strong>（Nai Wong Bao，英文名 Custard Bun）係一隻白貓。平時安靜望住你，一開鏡就變身：末日逃生嘅主角、街市嘅守護者、戴住銀色面具嘅「大毀滅者」——全部都係佢。</p>
-          <div class="cat-intro">
-            <p>佢個名聽落甜甜哋，性格就好有主見。唔使大吵大鬧，一個眼神已經話晒事：罐罐要留返畀佢，街市要由佢守護，邊個世界都唔可以少咗佢。</p>
-            <p>由街頭日常行入電影世界，奶黃包將香港嘅街市、後巷同夜色，一一變成自己嘅舞台。跟住佢，就會見到呢座城市另一面——<strong>又型、又搞笑，仲有少少暖</strong>。</p>
+          <p class="lead">2027 年嘅 ChuiCat，係<strong>兩隻貓嘅舞台</strong>。一個係品牌主角，一個係最佳拍檔，缺一不可。</p>
+          <div class="duo-cards">
+            <article class="duo-card">
+              <h3>奶黃包<span class="role">主角</span></h3>
+              <p>白貓，英文名 Nai Wong Bao（Custard Bun）。平時安靜望住你，一開鏡就變身：末日逃生嘅主角、街市嘅守護者、戴住銀色面具嘅「大毀滅者」——全部都係佢。名聽落甜甜哋，性格就好有主見，一個眼神已經話晒事。</p>
+            </article>
+            <article class="duo-card">
+              <h3>隨貓隨影<span class="role">拍檔</span></h3>
+              <p>黃色毛氈貓男仔，粗眉、點眼、ω 嘴，黑耳尖，唔戴帽。拎住相機周圍影，係奶黃包嘅御用攝影師兼腳架。兩個第一次合作嘅短片《我唔同意，但你啱》，已經喺 YouTube Shorts 上架。</p>
+            </article>
           </div>
         </div>
       </div>
     </div>
   </section>
 
+  <section id="works">
+    <div class="wrap">
+      <div class="sec-head"><span class="no">05</span><h2>奶黃包創作</h2></div>
+      <p class="lead">奶黃包同隨貓隨影嘅最新作品。</p>
+      <ul class="works" aria-label="奶黃包作品一覽">
+        <li><span class="title">《奶黃包維港煙花倒數》</span><span class="desc">企上拍檔頭頂，貓臉煙花迎 2027</span><span class="tags"><span class="tag r">2027 新作</span><span class="tag y">短片</span></span></li>
+        <li><span class="title">《隨貓隨影：我唔同意，但你啱》</span><span class="desc">雙貓首度合作，YouTube Shorts 上架</span><span class="tags"><span class="tag r">新作</span><span class="tag">Shorts</span></span></li>
+        <li><span class="title">《奶黃包：末日逃生》</span><span class="desc">被喪屍追殺，型住逃出生天</span><span class="tags"><span class="tag y">電影</span><span class="tag">Reel</span><span class="tag">海報</span></span></li>
+      </ul>
+      <p style="margin-top:22px;color:var(--muted)">作品陸續整理中，最新分享留意 Facebook「隨貓隨影」同 YouTube 頻道「隨貓隨影」。</p>
+    </div>
+  </section>
+
   <section id="games">
     <div class="wrap">
-      <div class="sec-head"><span class="no">04</span><h2>奶黃包遊戲區</h2></div>
-      <p class="lead">認識完奶黃包，入嚟玩一陣。<strong>唔使下載，開連結就玩得</strong>，手機同電腦都啱玩。</p>
-      <article class="xmas-card mahjong-card">
-        <div class="xmas-text">
-          <span class="xmas-badge mahjong-badge">NEW · 街機 1v1 麻雀</span>
-          <h3>🀄 《貓咪麻雀學園》</h3>
+      <div class="sec-head"><span class="no">06</span><h2>奶黃包遊戲區</h2></div>
+      <p class="lead">新年開枱！<strong>唔使下載，開連結就玩得</strong>，手機同電腦都啱玩。</p>
+
+      <article class="mahjong-card g-mahjong">
+        <div class="mj-text">
+          <span class="mj-badge">NEW · 街機 1v1 麻雀</span>
+          <h3>🀄《貓咪麻雀學園》</h3>
           <p class="game-desc">懷舊香港雀館街機對戰！10 位貓咪對手、手指一滑即揀牌、必殺換牌、九龍雀館配樂＋解鎖全套 10 張貓咪寫真 🀄🐱</p>
+          <a class="btn btn-yellow" href="games/cat-mahjong/">即刻開枱打牌 →</a>
         </div>
-        <a class="btn" href="games/cat-mahjong/">即刻開枱打牌 →</a>
       </article>
-      <article class="xmas-card racing-card">
-        <div class="xmas-text">
-          <span class="xmas-badge racing-badge">實景 3D 賽車</span>
-          <h3>🏎️ 《ChuiCat 維港夜飆 3D》</h3>
+      <article class="mahjong-card g-racing">
+        <div class="mj-text">
+          <span class="mj-badge">實景 3D 賽車</span>
+          <h3>🏎️《ChuiCat 維港夜飆 3D》</h3>
           <p class="game-desc">真實香港夜景 × 真實開篷紅的／紅Van／超跑 × 真貓車手（奶黃包、隨貓隨影、上水珍珠）！飄移過彎、氮氣氣流衝刺、飛天 360° 轉圈＋全服前 3 名高分榜 🌃🐱</p>
+          <a class="btn btn-yellow" href="games/hk-cat-racing/">即刻維港夜飆 →</a>
         </div>
-        <a class="btn" href="games/hk-cat-racing/">即刻維港夜飆 →</a>
       </article>
-      <article class="xmas-card">
-        <div class="xmas-text">
-          <span class="xmas-badge">聖誕限定</span>
+      <article class="mahjong-card g-xmas">
+        <div class="mj-text">
+          <span class="mj-badge">聖誕限定</span>
           <h3>🎄 聖誕同奶黃包消磨時間</h3>
           <p class="game-desc">冷衫針織消消樂，50 關慢慢玩，開嚟即玩、附全網前 3 名高分榜 🧶🐱</p>
+          <a class="btn btn-yellow" href="games/xmas-match/">即刻玩消消樂 →</a>
         </div>
-        <a class="btn" href="games/xmas-match/">即刻玩消消樂 →</a>
       </article>
-      <article class="xmas-card market-card">
-        <div class="xmas-text">
-          <span class="xmas-badge market-badge">像素街市</span>
-          <h3>🐾 《奶黃包街市大進擊》</h3>
+      <article class="mahjong-card g-market">
+        <div class="mj-text">
+          <span class="mj-badge">像素街市</span>
+          <h3>🐾《奶黃包街市大進擊》</h3>
           <p class="game-desc">左右滑動帶領奶黃包貓隊衝過 +6／×2 霓虹門，狂射魚骨擊退街市老鼠兵同大老鼠王＋全網前 3 名高分榜 🐟🐱</p>
+          <a class="btn btn-yellow" href="games/market-rush/">即刻出發巡街市 →</a>
         </div>
-        <a class="btn" href="games/market-rush/">即刻出發巡街市 →</a>
       </article>
       <p class="game-note">新遊戲陸續加入遊戲區，敬請留意。</p>
+
     </div>
   </section>
 
   <section class="final">
     <div class="wrap">
-      <picture>
-        <source srcset="assets/chuicat-logo.webp" type="image/webp">
-        <img class="final-logo" src="assets/chuicat-logo.png" alt="" aria-hidden="true" width="170" height="170" loading="lazy">
-      </picture>
-      <h2>記住呢個黃色貓頭</h2>
-      <p>見到黃色水彩貓頭，就係 ChuiCat。打 chuicat.com，或者去 Facebook「隨貓隨影」，跟奶黃包一齊隨貓隨影。</p>
+      <img src="assets/chuicat-logo-2027.webp" alt="" aria-hidden="true">
+      <h2>2027，記住呢個黃色貓頭</h2>
+      <p>見到黃色水彩貓頭，就係 ChuiCat。打 chuicat.com，或者去 Facebook「隨貓隨影」，跟奶黃包同隨貓隨影一齊迎接新一年。</p>
       <div class="cta">
         <a class="btn btn-dark" href="https://www.facebook.com/catphoto.hk" target="_blank" rel="noopener">Facebook「隨貓隨影」→</a>
         <a class="btn btn-light" href="https://chuicat.com" target="_blank" rel="noopener">chuicat.com</a>
@@ -206,14 +520,182 @@
 </main>
 
 <footer>
-  <p class="f-brand">ChuiCat 隨貓隨影</p>
-  <p class="f-links">
+  <p class="f-brand">ChuiCat 隨貓隨影 · 2027</p>
+  <p style="margin-top:6px">
     <a href="https://chuicat.com" target="_blank" rel="noopener">chuicat.com</a>
     · <a href="https://www.facebook.com/catphoto.hk" target="_blank" rel="noopener">facebook.com/catphoto.hk</a>
   </p>
-  <p class="f-meta">chuicat.com 於 2026 年 12 月 20 日註冊 · 到期 2027 年 12 月 20 日</p>
+  <p style="margin-top:6px">新一年，理想達到。罐罐常滿，貓運亨通。</p>
 </footer>
 
-<script src="script.js" defer></script>
+
+<script>
+(function(){
+  "use strict";
+  var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* marquee */
+  var phrases = ["新年快樂","罐罐常滿","理想達到","貓運亨通","隨貓隨影","打麻雀食糊","影多啲靚相","身體健康","笑口常開","2027 好運嚟"];
+  var track = document.getElementById("marqueeTrack");
+  var line = phrases.map(function(p){ return "<span>" + p + " ✦</span>"; }).join("");
+  track.innerHTML = line + line;
+
+  /* countdown to 2027-01-01 00:00 Hong Kong time */
+  var target = new Date("2027-01-01T00:00:00+08:00").getTime();
+  var cdWrap = document.getElementById("countdown"),
+      cdLabel = document.getElementById("cdLabel"),
+      cdDone = document.getElementById("cdDone"),
+      elD = document.getElementById("cdD"), elH = document.getElementById("cdH"),
+      elM = document.getElementById("cdM"), elS = document.getElementById("cdS");
+  function pad(n){ return (n < 10 ? "0" : "") + n; }
+  function tick(){
+    var diff = target - Date.now();
+    if (diff <= 0){
+      cdWrap.hidden = true; cdLabel.hidden = true; cdDone.hidden = false;
+      return;
+    }
+    var s = Math.floor(diff / 1000);
+    elD.textContent = Math.floor(s / 86400);
+    elH.textContent = pad(Math.floor(s % 86400 / 3600));
+    elM.textContent = pad(Math.floor(s % 3600 / 60));
+    elS.textContent = pad(s % 60);
+    setTimeout(tick, 1000);
+  }
+  tick();
+
+  /* fireworks canvas over hero */
+  var canvas = document.getElementById("fireworks"),
+      ctx = canvas.getContext("2d"),
+      hero = canvas.parentElement,
+      particles = [], rockets = [], raf = null, heroVisible = true;
+  var COLORS = ["#ffd400","#ff5252","#fff3b0","#ff8a65","#82b1ff","#ea80fc","#ffffff"];
+  function resize(){
+    canvas.width = hero.clientWidth;
+    canvas.height = hero.clientHeight;
+  }
+  resize();
+  window.addEventListener("resize", resize);
+  function launch(x){
+    rockets.push({
+      x: (typeof x === "number" ? x : Math.random() * canvas.width),
+      y: canvas.height + 6,
+      vy: -(canvas.height * 0.011 + Math.random() * 3),
+      targetY: canvas.height * (0.12 + Math.random() * 0.38),
+      color: COLORS[Math.floor(Math.random() * COLORS.length)]
+    });
+    startLoop();
+  }
+  function explode(r){
+    var n = 70 + Math.floor(Math.random() * 40);
+    for (var i = 0; i < n; i++){
+      var a = Math.random() * Math.PI * 2,
+          sp = 1 + Math.random() * 4.6;
+      particles.push({
+        x: r.x, y: r.y,
+        vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+        life: 1, decay: 0.008 + Math.random() * 0.012,
+        color: Math.random() < 0.75 ? r.color : COLORS[Math.floor(Math.random() * COLORS.length)],
+        size: 1.4 + Math.random() * 2.2
+      });
+    }
+  }
+  function frame(){
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    rockets = rockets.filter(function(r){
+      r.y += r.vy; r.vy += 0.045;
+      ctx.globalAlpha = 0.9; ctx.fillStyle = r.color;
+      ctx.beginPath(); ctx.arc(r.x, r.y, 2.4, 0, Math.PI * 2); ctx.fill();
+      if (r.y <= r.targetY || r.vy >= -0.6){ explode(r); return false; }
+      return true;
+    });
+    particles = particles.filter(function(p){
+      p.x += p.vx; p.y += p.vy; p.vy += 0.035; p.vx *= 0.985; p.life -= p.decay;
+      if (p.life <= 0) return false;
+      ctx.globalAlpha = Math.max(p.life, 0); ctx.fillStyle = p.color;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill();
+      return true;
+    });
+    ctx.globalAlpha = 1;
+    if ((rockets.length || particles.length) && heroVisible){
+      raf = requestAnimationFrame(frame);
+    } else {
+      raf = null; ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+  }
+  function startLoop(){
+    if (!raf && heroVisible) raf = requestAnimationFrame(frame);
+  }
+  function burst(count){
+    if (reduced) return;
+    for (var i = 0; i < count; i++){
+      (function(i){ setTimeout(function(){ launch(); }, i * 260); })(i);
+    }
+  }
+  if ("IntersectionObserver" in window){
+    new IntersectionObserver(function(entries){
+      heroVisible = entries[0].isIntersecting;
+      if (heroVisible) startLoop();
+    }).observe(hero);
+  }
+  document.getElementById("burstBtn").addEventListener("click", function(){ burst(5); });
+  document.getElementById("burstBtn2").addEventListener("click", function(){
+    document.getElementById("top").scrollIntoView({ behavior: reduced ? "auto" : "smooth" });
+    setTimeout(function(){ burst(6); }, reduced ? 0 : 650);
+  });
+  if (!reduced){
+    setTimeout(function(){ burst(3); }, 700);
+    setInterval(function(){ if (heroVisible && !document.hidden) launch(); }, 4200);
+  }
+
+  /* fortune draw */
+  var fortunes = [
+    ["罐罐常滿，食極都有", "奶黃包批示：今年唔使捱餓，仲有得揀味。"],
+    ["理想達到，唔使等出年", "煙花都幫你打氣，行多一步就到。"],
+    ["打麻雀必食糊", "三番起糊都難你唔到，記得叫奶黃包坐你下家。"],
+    ["影乜都靚，貓都望鏡頭", "隨貓隨影親授：等，係最好嘅構圖。"],
+    ["霉運走開，好運入屋", "草去霉運，接晒 2027 嘅好運。"],
+    ["瞓得好，食得好，乜都好", "貓生哲學第一條：休息都係生產力。"],
+    ["貴人係一隻貓", "留意身邊嗰隻望住你嘅貓，佢有嘢想講。"],
+    ["財源滾滾，銀仔跌唔停", "銀仔滾滾嚟，好運停唔到。"],
+    ["心想事成，罐罐我都要", "兩個世界唔使揀，好運全部都要。"],
+    ["出入平安，街市暢通", "今年行邊都順，街市都暢通。"],
+    ["笑口常開，ω 嘴常在", "隨貓隨影話：開心係會傳染嘅。"],
+    ["新一年，新主意，新作品", "靈感好似煙花，一爆就停唔到。"]
+  ];
+  var lastIdx = -1;
+  var card = document.getElementById("fortuneCard"),
+      wishEl = document.getElementById("fortuneWish"),
+      noteEl = document.getElementById("fortuneNote"),
+      drawBtn = document.getElementById("drawBtn");
+  drawBtn.addEventListener("click", function(){
+    var idx;
+    do { idx = Math.floor(Math.random() * fortunes.length); } while (idx === lastIdx);
+    lastIdx = idx;
+    wishEl.textContent = fortunes[idx][0];
+    noteEl.textContent = fortunes[idx][1];
+    drawBtn.textContent = "再抽一枝";
+    card.classList.remove("pop");
+    void card.offsetWidth;
+    card.classList.add("pop");
+  });
+
+  /* copy domain */
+  var copyBtn = document.getElementById("copyBtn");
+  copyBtn.addEventListener("click", function(){
+    var text = "chuicat.com";
+    function done(){ copyBtn.textContent = "已複製 ✓"; setTimeout(function(){ copyBtn.textContent = "複製域名"; }, 1800); }
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(done, fallback);
+    } else { fallback(); }
+    function fallback(){
+      var ta = document.createElement("textarea");
+      ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy"); done(); } catch(e){ copyBtn.textContent = "chuicat.com"; }
+      document.body.removeChild(ta);
+    }
+  });
+})();
+</script>
 </body>
 </html>
