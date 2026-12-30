@@ -757,6 +757,17 @@ section {
   color: #061324;
 }
 
+.mahjong-card {
+  background:
+    linear-gradient(125deg, rgba(6, 36, 18, 0.92) 0%, rgba(11, 61, 29, 0.82) 55%, rgba(18, 82, 38, 0.74) 100%),
+    url('games/cat-mahjong/assets/bg_parlour.webp') center / cover no-repeat;
+}
+
+.mahjong-badge {
+  background: #4ade80;
+  color: #052e16;
+}
+
 .game-card {
   display: grid;
   grid-template-columns: 1.15fr 0.85fr;
