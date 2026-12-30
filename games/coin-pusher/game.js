@@ -114,6 +114,15 @@
   mascotPhoto.src = '../../assets/nai-wong-bao.webp';
   mascotPhoto.onerror = function () { mascotPhoto.src = '../../assets/nai-wong-bao.jpg'; };
 
+  /* Load Photorealistic Unbranded Cat Food Tin Can & Nai Wong Bao JP Plushie */
+  var canImg = new Image();
+  canImg.src = 'assets/cat-can-real.webp';
+  canImg.onerror = function () { canImg.src = 'assets/cat-can-real.png'; };
+
+  var jpPlushImg = new Image();
+  jpPlushImg.src = 'assets/jp-plush-real.webp';
+  jpPlushImg.onerror = function () { jpPlushImg.src = 'assets/jp-plush-real.png'; };
+
   /* ------------------------------------------------------------------------
      Web Audio Arcade Coin Clink & Chime Synthesizer (crash-safe on iOS)
      ------------------------------------------------------------------------ */
@@ -268,7 +277,7 @@
     { key: 'cans3',   label: '🥫 魚罐罐 ×3 空投＋80分！', color: '#ea580c' },
     { key: 'fever',   label: '🌟 FEVER 狂派銀＋金星！', color: '#ca8a04' },
     { key: 'coins25', label: '🪙 免費 +25 銀仔＋120分！', color: '#16a34a' },
-    { key: 'orbs2',   label: '🔮 雙彩虹 JP 球空投！', color: '#9333ea' },
+    { key: 'orbs2',   label: '🧸 雙奶黃包 JP 毛公仔空投！', color: '#9333ea' },
     { key: 'catrain', label: '🐱 奶黃包大金幣雨 ×6！', color: '#0284c7' },
   ];
   var jackpotPool = 500;
@@ -712,8 +721,8 @@
     } else if (prize.key === 'orbs2') {
       score += 100;
       sfxOrbCollect();
-      setStatus('🔮 幸運抽獎空投 2 粒彩虹 JP 球！快啲推跌爆大獎！');
-      spawnFloater(0, 0.48, 0.35, '🔮 雙彩虹 JP 球！', '#f472b6', true);
+      setStatus('🧸 幸運抽獎空投 2 隻奶黃包 JP 毛公仔！快啲推跌爆大獎！');
+      spawnFloater(0, 0.48, 0.35, '🧸 雙奶黃包 JP 公仔！', '#f472b6', true);
       bodies.push(createBody('orb', -0.32, 0.15, 0.64, -0.4));
       bodies.push(createBody('orb', 0.32, 0.15, 0.68, -0.4));
       updateHUD();
@@ -1229,11 +1238,11 @@
           sfxOrbCollect();
           spawnConfetti(item.x, DECK_FRONT_Y, 0.14, 24, ['#f472b6', '#a855f7', '#38bdf8', '#fef08a', '#ffffff']);
           if (jackpotOrbs >= 3) {
-            spawnFloater(item.x, DECK_FRONT_Y, 0.18, '🔮 彩球 3/3 集齊！', '#f9a8d4', true);
-            triggerJackpot('🔮 集齊 3 粒彩虹彩球！');
+            spawnFloater(item.x, DECK_FRONT_Y, 0.18, '🧸 奶黃包公仔 3/3 集齊！', '#f9a8d4', true);
+            triggerJackpot('🧸 集齊 3 隻奶黃包 JP 毛公仔！');
           } else {
-            setStatus('🔮 推跌彩虹彩球（' + jackpotOrbs + '/3）！再推 ' + (3 - jackpotOrbs) + ' 粒必爆 JACKPOT！');
-            spawnFloater(item.x, DECK_FRONT_Y, 0.16, '🔮 彩球 ' + jackpotOrbs + '/3 (+100)', '#f472b6', true);
+            setStatus('🧸 推跌奶黃包 JP 毛公仔（' + jackpotOrbs + '/3）！再推 ' + (3 - jackpotOrbs) + ' 隻必爆 JACKPOT！');
+            spawnFloater(item.x, DECK_FRONT_Y, 0.16, '🧸 JP 公仔 ' + jackpotOrbs + '/3 (+100)', '#f472b6', true);
           }
         }
       }
@@ -1532,30 +1541,46 @@
     ctx.globalAlpha = alpha;
 
     if (b.kind === 'orb') {
-      var ocx = (base.x + top.x) * 0.5;
-      var ocy = (base.y + top.y) * 0.5;
-      var or = Math.max(4, rx * 0.92);
-      var og = ctx.createRadialGradient(ocx, ocy, 1, ocx, ocy, or * 1.6);
-      og.addColorStop(0, '#fef08a');
-      og.addColorStop(0.42, '#f472b6');
-      og.addColorStop(0.75, 'rgba(147, 51, 234, 0.65)');
-      og.addColorStop(1, 'rgba(56, 189, 248, 0)');
-      ctx.fillStyle = og;
-      ctx.beginPath();
-      ctx.arc(ocx, ocy, or * 1.6, 0, Math.PI * 2);
-      ctx.fill();
+      if (jpPlushImg.complete && jpPlushImg.naturalWidth > 0) {
+        var mpW = rx * 2.15;
+        var mpH = mpW * (jpPlushImg.naturalHeight / jpPlushImg.naturalWidth);
+        ctx.save();
+        ctx.translate(base.x, base.y + ry * 0.72);
+        ctx.scale(-1, 1);
+        ctx.drawImage(jpPlushImg, -mpW * 0.5, -mpH, mpW, mpH);
+        ctx.restore();
+      } else {
+        var ocx = (base.x + top.x) * 0.5;
+        var ocy = (base.y + top.y) * 0.5;
+        var or = Math.max(4, rx * 0.92);
+        var og = ctx.createRadialGradient(ocx, ocy, 1, ocx, ocy, or * 1.6);
+        og.addColorStop(0, '#fef08a');
+        og.addColorStop(0.42, '#f472b6');
+        og.addColorStop(0.75, 'rgba(147, 51, 234, 0.65)');
+        og.addColorStop(1, 'rgba(56, 189, 248, 0)');
+        ctx.fillStyle = og;
+        ctx.beginPath();
+        ctx.arc(ocx, ocy, or * 1.6, 0, Math.PI * 2);
+        ctx.fill();
+      }
     } else if (b.kind === 'can') {
-      ctx.fillStyle = '#ea580c';
-      ctx.beginPath();
-      ctx.ellipse(base.x, base.y, rx, ry, 0, 0, Math.PI);
-      ctx.lineTo(top.x - rx, top.y);
-      ctx.ellipse(top.x, top.y, rx, ry, 0, Math.PI, 0, true);
-      ctx.closePath();
-      ctx.fill();
-      ctx.fillStyle = '#e2e8f0';
-      ctx.beginPath();
-      ctx.ellipse(top.x, top.y, rx, ry, 0, 0, Math.PI * 2);
-      ctx.fill();
+      if (canImg.complete && canImg.naturalWidth > 0) {
+        var mcW = rx * 2.25;
+        var mcH = mcW * (canImg.naturalHeight / canImg.naturalWidth);
+        ctx.drawImage(canImg, base.x - mcW * 0.5, base.y + ry * 0.85 - mcH, mcW, mcH);
+      } else {
+        ctx.fillStyle = '#ea580c';
+        ctx.beginPath();
+        ctx.ellipse(base.x, base.y, rx, ry, 0, 0, Math.PI);
+        ctx.lineTo(top.x - rx, top.y);
+        ctx.ellipse(top.x, top.y, rx, ry, 0, Math.PI, 0, true);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#e2e8f0';
+        ctx.beginPath();
+        ctx.ellipse(top.x, top.y, rx, ry, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
     } else if (b.kind === 'catcoin' || b.kind === 'star') {
       ctx.fillStyle = '#b45309';
       ctx.beginPath();
@@ -2470,60 +2495,49 @@
         ctx.stroke();
       }
     } else if (b.kind === 'can') {
-      var bodyGrad = ctx.createLinearGradient(base.x - rx, 0, base.x + rx, 0);
-      bodyGrad.addColorStop(0, '#c2410c');
-      bodyGrad.addColorStop(0.35, '#fb923c');
-      bodyGrad.addColorStop(0.7, '#ea580c');
-      bodyGrad.addColorStop(1, '#7c2d12');
+      if (canImg.complete && canImg.naturalWidth > 0) {
+        var canW = rx * 2.26;
+        var canH = canW * (canImg.naturalHeight / canImg.naturalWidth);
+        ctx.drawImage(canImg, base.x - canW * 0.5, base.y + ry * 0.90 - canH, canW, canH);
+      } else {
+        var bodyGrad = ctx.createLinearGradient(base.x - rx, 0, base.x + rx, 0);
+        bodyGrad.addColorStop(0, '#c2410c');
+        bodyGrad.addColorStop(0.35, '#fb923c');
+        bodyGrad.addColorStop(0.7, '#ea580c');
+        bodyGrad.addColorStop(1, '#7c2d12');
 
-      ctx.fillStyle = bodyGrad;
-      ctx.beginPath();
-      ctx.ellipse(base.x, base.y, rx, ry, 0, 0, Math.PI);
-      ctx.lineTo(top.x - rx, top.y);
-      ctx.ellipse(top.x, top.y, rx, ry, 0, Math.PI, 0, true);
-      ctx.closePath();
-      ctx.fill();
-      ctx.strokeStyle = '#17150c';
-      ctx.lineWidth = 1.6;
-      ctx.stroke();
+        ctx.fillStyle = bodyGrad;
+        ctx.beginPath();
+        ctx.ellipse(base.x, base.y, rx, ry, 0, 0, Math.PI);
+        ctx.lineTo(top.x - rx, top.y);
+        ctx.ellipse(top.x, top.y, rx, ry, 0, Math.PI, 0, true);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = '#17150c';
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
 
-      var midY = (base.y + top.y) * 0.52;
-      ctx.fillStyle = '#fff8dc';
-      ctx.beginPath();
-      ctx.ellipse(base.x, midY + 5, rx * 0.96, Math.max(1.5, ry * 0.88), 0, 0, Math.PI);
-      ctx.lineTo(base.x - rx * 0.96, midY - 6);
-      ctx.ellipse(base.x, midY - 6, rx * 0.96, Math.max(1.5, ry * 0.88), 0, Math.PI, 0, true);
-      ctx.closePath();
-      ctx.fill();
+        var midY = (base.y + top.y) * 0.52;
+        ctx.fillStyle = '#fff8dc';
+        ctx.beginPath();
+        ctx.ellipse(base.x, midY + 5, rx * 0.96, Math.max(1.5, ry * 0.88), 0, 0, Math.PI);
+        ctx.lineTo(base.x - rx * 0.96, midY - 6);
+        ctx.ellipse(base.x, midY - 6, rx * 0.96, Math.max(1.5, ry * 0.88), 0, Math.PI, 0, true);
+        ctx.closePath();
+        ctx.fill();
 
-      ctx.fillStyle = '#0284c7';
-      ctx.beginPath();
-      ctx.ellipse(base.x - 2, midY + 3, Math.max(2, rx * 0.28), 3.4, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.beginPath();
-      ctx.moveTo(base.x + rx * 0.22, midY + 3);
-      ctx.lineTo(base.x + rx * 0.42, midY - 1);
-      ctx.lineTo(base.x + rx * 0.42, midY + 7);
-      ctx.closePath();
-      ctx.fill();
-
-      var lidGrad = ctx.createRadialGradient(top.x - rx * 0.25, top.y - ry * 0.25, innerR, top.x, top.y, rx);
-      lidGrad.addColorStop(0, '#ffffff');
-      lidGrad.addColorStop(0.6, '#e5e7eb');
-      lidGrad.addColorStop(1, '#9ca3af');
-      ctx.fillStyle = lidGrad;
-      ctx.beginPath();
-      ctx.ellipse(top.x, top.y, rx, ry, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = '#17150c';
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
-
-      ctx.strokeStyle = '#4b5563';
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.ellipse(top.x + rx * 0.2, top.y, Math.max(1.5, rx * 0.26), Math.max(1.5, ry * 0.28), 0.2, 0, Math.PI * 2);
-      ctx.stroke();
+        var lidGrad = ctx.createRadialGradient(top.x - rx * 0.25, top.y - ry * 0.25, innerR, top.x, top.y, rx);
+        lidGrad.addColorStop(0, '#ffffff');
+        lidGrad.addColorStop(0.6, '#e5e7eb');
+        lidGrad.addColorStop(1, '#9ca3af');
+        ctx.fillStyle = lidGrad;
+        ctx.beginPath();
+        ctx.ellipse(top.x, top.y, rx, ry, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#17150c';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      }
     } else if (b.kind === 'star') {
       drawStarPath(base.x, base.y, 5, rx * 1.15, ry * 1.18, rx * 0.52, ry * 0.55, b.rot * 0.15);
       ctx.fillStyle = '#b45309';
@@ -2544,62 +2558,80 @@
       ctx.lineWidth = 1.5;
       ctx.stroke();
     } else if (b.kind === 'orb') {
-      var orbCx = (base.x + top.x) * 0.5;
-      var orbCy = (base.y + top.y) * 0.5;
-      var orbR = Math.max(6, rx * 0.96);
-      var orbPulse = 0.85 + 0.15 * Math.sin(clock * 6 + b.id);
+      // Photorealistic Nai Wong Bao JP Plushie (🧸 奶黃包毛公仔!)
+      var orbPulse = 0.88 + 0.12 * Math.sin(clock * 5.2 + b.id);
+      if (jpPlushImg.complete && jpPlushImg.naturalWidth > 0) {
+        var plushW = rx * 2.25;
+        var plushH = plushW * (jpPlushImg.naturalHeight / jpPlushImg.naturalWidth);
+        var plushCx = base.x;
+        var plushBottomY = base.y + ry * 0.78;
+        var plushCy = plushBottomY - plushH * 0.48;
 
-      ctx.save();
-      var aura = ctx.createRadialGradient(orbCx, orbCy, orbR * 0.3, orbCx, orbCy, orbR * 1.65 * orbPulse);
-      aura.addColorStop(0, 'rgba(244, 114, 182, 0.58)');
-      aura.addColorStop(0.55, 'rgba(168, 85, 247, 0.28)');
-      aura.addColorStop(1, 'rgba(56, 189, 248, 0)');
-      ctx.fillStyle = aura;
-      ctx.beginPath();
-      ctx.arc(orbCx, orbCy, orbR * 1.65 * orbPulse, 0, Math.PI * 2);
-      ctx.fill();
+        ctx.save();
+        // Soft shimmering VIP gold-pink jackpot halo behind the plushie
+        var pAura = ctx.createRadialGradient(plushCx, plushCy, plushW * 0.18, plushCx, plushCy, plushW * 0.92 * orbPulse);
+        pAura.addColorStop(0, 'rgba(254, 240, 138, 0.55)');
+        pAura.addColorStop(0.55, 'rgba(244, 114, 182, 0.30)');
+        pAura.addColorStop(1, 'rgba(56, 189, 248, 0)');
+        ctx.fillStyle = pAura;
+        ctx.beginPath();
+        ctx.arc(plushCx, plushCy, plushW * 0.92 * orbPulse, 0, Math.PI * 2);
+        ctx.fill();
 
-      var orbGrad = ctx.createRadialGradient(
-        orbCx - orbR * 0.34,
-        orbCy - orbR * 0.36,
-        Math.max(1, orbR * 0.12),
-        orbCx,
-        orbCy,
-        orbR
-      );
-      orbGrad.addColorStop(0, '#ffffff');
-      orbGrad.addColorStop(0.24, '#fef08a');
-      orbGrad.addColorStop(0.52, '#f472b6');
-      orbGrad.addColorStop(0.8, '#9333ea');
-      orbGrad.addColorStop(1, '#1d4ed8');
-      ctx.fillStyle = orbGrad;
-      ctx.beginPath();
-      ctx.arc(orbCx, orbCy, orbR, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = '#fef08a';
-      ctx.lineWidth = 1.6;
-      ctx.stroke();
+        ctx.drawImage(jpPlushImg, plushCx - plushW * 0.5, plushBottomY - plushH, plushW, plushH);
+        ctx.restore();
+      } else {
+        var orbCx = (base.x + top.x) * 0.5;
+        var orbCy = (base.y + top.y) * 0.5;
+        var orbR = Math.max(6, rx * 0.96);
 
-      if (orbR >= 8) {
-        ctx.fillStyle = '#fffbeb';
-        ctx.font = '900 ' + Math.max(8, Math.round(orbR * 0.72)) + 'px "Noto Sans TC", sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText('JP', orbCx, orbCy + 0.5);
+        ctx.save();
+        var aura = ctx.createRadialGradient(orbCx, orbCy, orbR * 0.3, orbCx, orbCy, orbR * 1.65 * orbPulse);
+        aura.addColorStop(0, 'rgba(244, 114, 182, 0.58)');
+        aura.addColorStop(0.55, 'rgba(168, 85, 247, 0.28)');
+        aura.addColorStop(1, 'rgba(56, 189, 248, 0)');
+        ctx.fillStyle = aura;
+        ctx.beginPath();
+        ctx.arc(orbCx, orbCy, orbR * 1.65 * orbPulse, 0, Math.PI * 2);
+        ctx.fill();
+
+        var orbGrad = ctx.createRadialGradient(
+          orbCx - orbR * 0.34,
+          orbCy - orbR * 0.36,
+          Math.max(1, orbR * 0.12),
+          orbCx,
+          orbCy,
+          orbR
+        );
+        orbGrad.addColorStop(0, '#ffffff');
+        orbGrad.addColorStop(0.24, '#fef08a');
+        orbGrad.addColorStop(0.52, '#f472b6');
+        orbGrad.addColorStop(0.8, '#9333ea');
+        orbGrad.addColorStop(1, '#1d4ed8');
+        ctx.fillStyle = orbGrad;
+        ctx.beginPath();
+        ctx.arc(orbCx, orbCy, orbR, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#fef08a';
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+
+        if (orbR >= 8) {
+          ctx.fillStyle = '#fffbeb';
+          ctx.font = '900 ' + Math.max(8, Math.round(orbR * 0.72)) + 'px "Noto Sans TC", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('JP', orbCx, orbCy + 0.5);
+        }
+        ctx.restore();
       }
-
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
-      ctx.beginPath();
-      ctx.ellipse(orbCx - orbR * 0.28, orbCy - orbR * 0.36, orbR * 0.3, orbR * 0.15, -0.5, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
     }
 
-    // Sleek glowing edge-tension countdown ring when a prize or JP orb is clinging on the front lip!
+    // Sleek glowing edge-tension countdown ring when a prize or Nai Wong Bao JP plushie is clinging on the front lip!
     if (b.lipClinging && holdTarget >= 0.8 && !b.fallingOff) {
-      var ringCx = top.x;
-      var ringCy = b.kind === 'orb' ? (base.y + top.y) * 0.5 : top.y;
-      var ringRad = b.kind === 'orb' ? Math.max(8, rx * 1.16) : Math.max(8, rx * 1.06);
+      var ringCx = base.x;
+      var ringCy = b.kind === 'orb' ? base.y - rx * 0.65 : top.y;
+      var ringRad = b.kind === 'orb' ? Math.max(9, rx * 1.24) : Math.max(8, rx * 1.08);
       ctx.save();
       ctx.strokeStyle = 'rgba(15, 23, 42, 0.65)';
       ctx.lineWidth = 3.2;
