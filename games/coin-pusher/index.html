@@ -127,9 +127,12 @@
               <source srcset="../../assets/nai-wong-bao.webp" type="image/webp">
               <img src="../../assets/nai-wong-bao.jpg" alt="奶黃包" width="72" height="72">
             </picture>
-            <h2>冇幣唔使驚！🐱</h2>
-            <p>奶黃包話罐罐仲喺台上等緊你，即刻免費補 20 個銀仔繼續推！</p>
-            <button type="button" class="arcade-btn arcade-btn--refill" id="modalRefillBtn" style="width:100%">🪙 免費領取 +20 銀仔</button>
+            <h2 id="refillTitle">冇幣唔使驚！🐱</h2>
+            <p id="refillDesc">奶黃包話罐罐仲喺台上等緊你，免費補 20 個銀仔繼續推！（本局剩餘 30 / 30 次）</p>
+            <div class="refill-actions">
+              <button type="button" class="arcade-btn arcade-btn--refill" id="modalRefillBtn" style="width:100%">🪙 免費領取 +20 銀仔（剩 30 次）</button>
+              <button type="button" class="arcade-btn arcade-btn--drop" id="modalLbBtn" style="width:100%" hidden>🏆 查看／登記前 3 名</button>
+            </div>
           </div>
         </div>
       </div>
@@ -137,7 +140,7 @@
       <div class="controls">
         <button type="button" class="arcade-btn arcade-btn--drop" id="dropCenterBtn">🪙 投幣 ×1</button>
         <button type="button" class="arcade-btn arcade-btn--burst" id="dropBurstBtn">🔥 連投 ×3</button>
-        <button type="button" class="arcade-btn arcade-btn--refill" id="refillBtn">🎁 免費補幣</button>
+        <button type="button" class="arcade-btn arcade-btn--refill" id="refillBtn">🎁 補幣 (30/30)</button>
       </div>
     </section>
   </main>

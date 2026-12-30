@@ -79,6 +79,11 @@
   var statusLine = document.getElementById('statusLine');
   var tapHint = document.getElementById('tapHint');
   var refillBanner = document.getElementById('refillBanner');
+  var refillBtn = document.getElementById('refillBtn');
+  var modalRefillBtn = document.getElementById('modalRefillBtn');
+  var modalLbBtn = document.getElementById('modalLbBtn');
+  var refillTitle = document.getElementById('refillTitle');
+  var refillDesc = document.getElementById('refillDesc');
   var soundBtn = document.getElementById('soundBtn');
   var jackpotStrip = document.getElementById('jackpotStrip');
   var jpPoolVal = document.getElementById('jpPoolVal');
@@ -244,6 +249,8 @@
   var particles = [];
   var floaters = [];
 
+  var MAX_FREE_REFILLS = 30;
+  var freeRefillsUsed = 0;
   var coinsLeft = 30;
   var score = 0;
   var bestScore = 0;
@@ -376,6 +383,29 @@
       jackpotBanner.setAttribute('aria-hidden', String(!showJp));
     }
 
+    var refillsLeft = Math.max(0, MAX_FREE_REFILLS - freeRefillsUsed);
+    if (refillBtn) {
+      refillBtn.textContent = refillsLeft > 0
+        ? '🎁 補幣 (' + refillsLeft + '/' + MAX_FREE_REFILLS + ')'
+        : '🚫 補幣已滿 (0/' + MAX_FREE_REFILLS + ')';
+      refillBtn.classList.toggle('is-exhausted', refillsLeft <= 0);
+    }
+    if (refillTitle && refillDesc && modalRefillBtn) {
+      if (refillsLeft > 0) {
+        refillTitle.textContent = '冇幣唔使驚！🐱';
+        refillDesc.textContent = '奶黃包話罐罐仲喺台上等緊你，免費補 20 個銀仔繼續推！（本局剩餘 ' + refillsLeft + ' / ' + MAX_FREE_REFILLS + ' 次）';
+        modalRefillBtn.textContent = '🪙 免費領取 +20 銀仔（剩 ' + refillsLeft + ' 次）';
+        modalRefillBtn.classList.remove('is-exhausted');
+        if (modalLbBtn) modalLbBtn.hidden = true;
+      } else {
+        refillTitle.textContent = '免費補幣 30 次已用完！🏁';
+        refillDesc.textContent = '今局共獲得 ' + score.toLocaleString() + ' 分！可以去前 3 名排行榜登榜，或者重新開局再挑戰！';
+        modalRefillBtn.textContent = '🔄 重新開局（重設 30 次補幣）';
+        modalRefillBtn.classList.remove('is-exhausted');
+        if (modalLbBtn) modalLbBtn.hidden = false;
+      }
+    }
+
     var showEmpty = coinsLeft <= 0 && feverTimer <= 0 && jackpotTimer <= 0;
     refillBanner.classList.toggle('is-open', showEmpty);
     refillBanner.setAttribute('aria-hidden', String(!showEmpty));
@@ -418,6 +448,7 @@
     bodies = [];
     particles = [];
     floaters = [];
+    freeRefillsUsed = 0;
     coinsLeft = 30;
     score = 0;
     cansWon = 0;
@@ -2880,17 +2911,35 @@
     });
   });
 
-  function doFreeRefill() {
+  function doFreeRefill(fromModal) {
     ensureAudio();
+    if (freeRefillsUsed >= MAX_FREE_REFILLS) {
+      if (fromModal) {
+        initMachine();
+        return;
+      }
+      playTone(210, 0.14, 'sawtooth', 0.06, 0);
+      setStatus('⚠️ 本局免費補幣上限 ' + MAX_FREE_REFILLS + ' 次已用完！冇幣後可重新開局。');
+      spawnFloater(0, 0.55, 0.28, '⚠️ 免費補幣上限已滿 (0/30)', '#f87171', true);
+      updateHUD();
+      return;
+    }
+    freeRefillsUsed++;
     coinsLeft += 20;
+    var left = MAX_FREE_REFILLS - freeRefillsUsed;
     sfxWinCoin();
-    setStatus('🎁 奶黃包免費請你 +20 銀仔，繼續推冧銀山！');
-    spawnFloater(0, 0.55, 0.28, '🎁 +20 免費銀仔！', '#4ade80', true);
+    setStatus('🎁 奶黃包免費請你 +20 銀仔！（本局剩餘 ' + left + ' / ' + MAX_FREE_REFILLS + ' 次）');
+    spawnFloater(0, 0.55, 0.28, '🎁 +20 銀仔（剩 ' + left + ' 次）', '#4ade80', true);
     updateHUD();
   }
 
-  bindArcadeTap(document.getElementById('refillBtn'), doFreeRefill);
-  bindArcadeTap(document.getElementById('modalRefillBtn'), doFreeRefill);
+  bindArcadeTap(refillBtn, function () { doFreeRefill(false); });
+  bindArcadeTap(modalRefillBtn, function () { doFreeRefill(true); });
+  if (modalLbBtn) {
+    modalLbBtn.addEventListener('click', function () {
+      if (typeof openLeaderboardModal === 'function') openLeaderboardModal();
+    });
+  }
 
   document.getElementById('resetBtn').addEventListener('click', function () {
     initMachine();
