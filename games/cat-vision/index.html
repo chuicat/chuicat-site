@@ -744,7 +744,7 @@
         });
       });
 
-      document.getElementById('btnLockUI').addEventListener('click', () => {
+      document.getElementById('btnLockUI').addEventListener('click', () => { try{document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen()}catch(e){}
         Sound.init();
         state.locked = true;
         elControlBar.classList.add('hidden');
