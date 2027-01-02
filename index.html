@@ -576,6 +576,17 @@ footer{
 footer .f-brand{color:var(--yellow);font-weight:900;font-size:1.05rem}
 footer a{color:#fff8dc}
 
+
+.game-tile{min-width:0}
+.game-tile-link{display:block;text-decoration:none;color:inherit;-webkit-tap-highlight-color:transparent}
+.game-tile-img{position:relative;display:block;aspect-ratio:1/1;border-radius:20px;overflow:hidden;box-shadow:5px 5px 0 var(--ink);border:2px solid var(--ink)}
+.game-tile-img img{width:100%;height:100%;object-fit:cover;display:block}
+.game-tile-overlay{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;gap:10px;padding:16px;background:linear-gradient(transparent 20%,rgba(10,10,20,.88));color:#fff;opacity:0;transition:opacity .25s}
+.game-tile-desc{font-size:.98rem;line-height:1.55;font-weight:600}
+.game-tile-play{align-self:flex-start;background:#ffd23f;color:#111;font-weight:900;padding:9px 16px;border-radius:999px;font-size:1rem}
+.game-tile-name{display:block;text-align:center;font-size:1.22rem;font-weight:900;margin-top:12px;line-height:1.35}
+@media(hover:hover){.game-tile:hover .game-tile-overlay,.game-tile:focus-within .game-tile-overlay{opacity:1}}
+.game-tile.show .game-tile-overlay{opacity:1}
 </style>
 </head>
 <body>
@@ -742,55 +753,13 @@ footer a{color:#fff8dc}
       <div class="sec-head"><span class="no">06</span><h2>奶黃包遊戲區</h2></div>
       <p class="lead">認識完奶黃包，入嚟玩一陣。<strong>唔使下載，開連結就玩得</strong>，手機同電腦都啱玩。</p>
       <div class="games-grid">
-      <article class="xmas-card mahjong-card">
-        <div class="xmas-text">
-          <span class="xmas-badge mahjong-badge">NEW · 街機 1v1 麻雀</span>
-          <h3>🀄 《貓咪麻雀學園》</h3>
-          <p class="game-desc">懷舊香港雀館街機對戰！10 位貓咪對手、手指一滑即揀牌、必殺換牌、九龍雀館配樂＋解鎖全套 10 張貓咪寫真 🀄🐱</p>
-        </div>
-        <a class="btn" href="games/cat-mahjong/">即刻開枱打牌 →</a>
-      </article>
-      <article class="xmas-card racing-card">
-        <div class="xmas-text">
-          <span class="xmas-badge racing-badge">實景 3D 賽車</span>
-          <h3>🏎️ 《ChuiCat 維港夜飆 3D》</h3>
-          <p class="game-desc">真實香港夜景 × 真實開篷紅的／紅Van／超跑 × 真貓車手（奶黃包、隨貓隨影、上水珍珠）！飄移過彎、氮氣氣流衝刺、飛天 360° 轉圈＋全服前 3 名高分榜 🌃🐱</p>
-        </div>
-        <a class="btn" href="games/hk-cat-racing/">即刻維港夜飆 →</a>
-      </article>
-      <article class="xmas-card">
-        <div class="xmas-text">
-          <span class="xmas-badge">聖誕限定</span>
-          <h3>🎄 聖誕同奶黃包消磨時間</h3>
-          <p class="game-desc">冷衫針織消消樂，50 關慢慢玩，開嚟即玩、附全網前 3 名高分榜 🧶🐱</p>
-        </div>
-        <a class="btn" href="games/xmas-match/">即刻玩消消樂 →</a>
-      </article>
-      <article class="xmas-card pusher-card">
-        <div class="xmas-text">
-          <span class="xmas-badge pusher-badge">3D 立體版</span>
-          <h3>🪙 《奶黃包推銀機》</h3>
-          <p class="game-desc">奶黃包坐鎮推銀機！撳平台投幣推跌魚罐罐同奶黃包 JP 毛公仔大獎，冇幣免費補幣＋全網前 3 名高分榜 🪙🐱</p>
-        </div>
-        <a class="btn" href="games/coin-pusher/">即刻玩推銀機 →</a>
-      </article>
-      <article class="xmas-card market-card">
-        <div class="xmas-text">
-          <span class="xmas-badge market-badge">像素街市</span>
-          <h3>🐾 《奶黃包街市大進擊》</h3>
-          <p class="game-desc">左右滑動帶領奶黃包貓隊衝過 +6／×2 霓虹門，狂射魚骨擊退街市老鼠兵同大老鼠王＋全網前 3 名高分榜 🐟🐱</p>
-        </div>
-        <a class="btn" href="games/market-rush/">即刻出發巡街市 →</a>
-      </article>
-      <article class="xmas-card">
-        <div class="xmas-text">
-          <span class="xmas-badge">新遊戲</span>
-          <h3>🐲 《隨貓隨影：騎龍大突擊》</h3>
-          <p class="game-desc">1945風街機射擊！騎龍衝雲層打復古戰機，執P升五連龍焰，核爆清場＋全網前 3 名高分榜 🐱🔥</p>
-        </div>
-        <a class="btn" href="games/dragon-striker/">即刻試飛 →</a>
-      </article>
-      </div>
+<article class="game-tile"><a class="game-tile-link" href="games/cat-mahjong/" aria-label="貓咪麻雀學園"><span class="game-tile-img"><img src="games/cat-mahjong/apple-touch-icon.png" alt="貓咪麻雀學園" loading="lazy"><span class="game-tile-overlay"><span class="game-tile-desc">懷舊香港雀館街機對戰！10位貓咪對手、必殺換牌、解鎖10張貓咪寫真</span><span class="game-tile-play">即刻開枱打牌 →</span></span></span><span class="game-tile-name">貓咪麻雀學園</span></a></article>
+<article class="game-tile"><a class="game-tile-link" href="games/hk-cat-racing/" aria-label="ChuiCat 維港夜飆 3D"><span class="game-tile-img"><img src="games/hk-cat-racing/apple-touch-icon.png" alt="ChuiCat 維港夜飆 3D" loading="lazy"><span class="game-tile-overlay"><span class="game-tile-desc">真實香港夜景 × 真貓車手，飄移、氮氣衝刺＋前3名高分榜</span><span class="game-tile-play">即刻維港夜飆 →</span></span></span><span class="game-tile-name">ChuiCat 維港夜飆 3D</span></a></article>
+<article class="game-tile"><a class="game-tile-link" href="games/xmas-match/" aria-label="聖誕消消樂"><span class="game-tile-img"><img src="games/xmas-match/apple-touch-icon.png" alt="聖誕消消樂" loading="lazy"><span class="game-tile-overlay"><span class="game-tile-desc">冷衫針織消消樂，50關慢慢玩＋前3名高分榜</span><span class="game-tile-play">即刻玩消消樂 →</span></span></span><span class="game-tile-name">聖誕消消樂</span></a></article>
+<article class="game-tile"><a class="game-tile-link" href="games/coin-pusher/" aria-label="奶黃包推銀機"><span class="game-tile-img"><img src="games/coin-pusher/apple-touch-icon.png" alt="奶黃包推銀機" loading="lazy"><span class="game-tile-overlay"><span class="game-tile-desc">投幣推跌魚罐罐同JP大獎，冇幣免費補＋前3名高分榜</span><span class="game-tile-play">即刻玩推銀機 →</span></span></span><span class="game-tile-name">奶黃包推銀機</span></a></article>
+<article class="game-tile"><a class="game-tile-link" href="games/market-rush/" aria-label="奶黃包街市大進擊"><span class="game-tile-img"><img src="games/market-rush/apple-touch-icon.png" alt="奶黃包街市大進擊" loading="lazy"><span class="game-tile-overlay"><span class="game-tile-desc">帶領貓隊衝過霓虹門，狂射魚骨擊退老鼠兵＋前3名高分榜</span><span class="game-tile-play">即刻出發巡街市 →</span></span></span><span class="game-tile-name">奶黃包街市大進擊</span></a></article>
+<article class="game-tile"><a class="game-tile-link" href="games/dragon-striker/" aria-label="隨貓隨影：騎龍大突擊"><span class="game-tile-img"><img src="games/dragon-striker/icon.png" alt="隨貓隨影：騎龍大突擊" loading="lazy"><span class="game-tile-overlay"><span class="game-tile-desc">1945風射擊，騎龍打機械龍Boss，核爆清場＋前3名高分榜</span><span class="game-tile-play">即刻試飛 →</span></span></span><span class="game-tile-name">隨貓隨影：騎龍大突擊</span></a></article>
+</div>
       <p class="game-note">新遊戲陸續加入遊戲區，敬請留意。</p>
     </div>
   </section>
@@ -966,5 +935,17 @@ footer a{color:#fff8dc}
   });
 })();
 </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a737e3d15d2fdce5',t:'MTc5ODg3MzI1OQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a737e3d15d2fdce5',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a7384e9be87c4113',t:'MTc5ODg3NzYzMw=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a7384e9be87c4113',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a737e3d15d2fdce5',t:'MTc5ODg3MzI1OQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a737e3d15d2fdce5',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a7384e9be87c4113',t:'MTc5ODg3NzYzMw=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a7384e9be87c4113',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a73884373bc5e64d',t:'MTc5ODg3OTgyOQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a73884373bc5e64d',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script>
+<script>
+document.querySelectorAll('.game-tile').forEach(function(t){
+  t.querySelector('.game-tile-link').addEventListener('click',function(e){
+    if(window.matchMedia('(hover: none)').matches && !t.classList.contains('show')){
+      e.preventDefault();
+      document.querySelectorAll('.game-tile.show').forEach(function(o){o.classList.remove('show')});
+      t.classList.add('show');
+    }
+  });
+});
+</script>
+</body>
 </html>
