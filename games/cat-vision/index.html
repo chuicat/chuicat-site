@@ -400,10 +400,10 @@
           p.y += Math.sin(p.angle) * p.speed * dt;
 
           // Bounce cleanly off screen edges
-          if (p.x < pad) { p.x = pad; p.angle = Math.PI - p.angle; p.targetAngle = p.angle; }
-          if (p.x > state.width - pad) { p.x = state.width - pad; p.angle = Math.PI - p.angle; p.targetAngle = p.angle; }
-          if (p.y < pad) { p.y = pad; p.angle = -p.angle; p.targetAngle = p.angle; }
-          if (p.y > state.height - pad) { p.y = state.height - pad; p.angle = -p.angle; p.targetAngle = p.angle; }
+          if (p.x < -pad) { p.x = state.width + pad; p.trail = []; }
+          if (p.x > state.width + pad) { p.x = -pad; p.trail = []; }
+          if (p.y < -pad) { p.y = state.height + pad; p.trail = []; }
+          if (p.y > state.height + pad) { p.y = -pad; p.trail = []; }
 
           // Motion trail (enhances feline motion tracking!)
           p.trail.push({ x: p.x, y: p.y });
