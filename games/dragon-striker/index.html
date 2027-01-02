@@ -701,9 +701,9 @@
             hitFlash: 0,
             tier: tier
           };
-          bossName.textContent = '⚠️ 鋼鐵空中要塞 MK-' + tier;
+          bossName.textContent = '⚠️ 機械龍母艦 MK-' + tier;
           bossBarWrap.classList.remove('hidden');
-          showWaveBanner('BOSS WAVE', '鋼鐵空中要塞 MK-' + tier + ' 逼近！');
+          showWaveBanner('BOSS WAVE', '機械龍母艦 MK-' + tier + ' 逼近！');
           sfx.bossWarn();
         } else {
           waveEnemiesToSpawn = 7 + w * 3;
@@ -1832,177 +1832,55 @@
         ctx.stroke();
       }
 
+
+      // ---------- Enemy Sprites (mech dragon set) ----------
+      const SPRITES = {};
+      ['boss-mech-dragon','enemy-biplane','enemy-gunship','enemy-drone'].forEach(function (name) {
+        const img = new Image();
+        img.onload = function () {
+          const c = document.createElement('canvas');
+          c.width = img.naturalWidth; c.height = img.naturalHeight;
+          const g = c.getContext('2d');
+          g.drawImage(img, 0, 0);
+          g.globalCompositeOperation = 'source-in';
+          g.fillStyle = '#ffffff';
+          g.fillRect(0, 0, c.width, c.height);
+          SPRITES[name] = { img: img, flash: c };
+        };
+        img.src = name + '.png';
+      });
+
+      function drawSprite(name, w, flash) {
+        const sp = SPRITES[name];
+        if (!sp) return false;
+        const h = w * sp.img.naturalHeight / sp.img.naturalWidth;
+        ctx.drawImage(flash ? sp.flash : sp.img, -w / 2, -h / 2, w, h);
+        return true;
+      }
+
       function drawEnemy(e) {
         ctx.save();
         ctx.translate(e.x, e.y);
-
         const flash = e.hitFlash > 0;
-
-        if (e.kind === 'scout') {
-          // 1945 Classic Silver-White Fighter + Drop Shadow
-          ctx.save();
-          ctx.translate(14, 16);
-          ctx.fillStyle = 'rgba(4, 20, 48, 0.32)';
-          ctx.beginPath();
-          ctx.ellipse(0, 2, 18, 5, 0, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.beginPath();
-          ctx.ellipse(0, 0, 4, 15, 0, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.restore();
-
-          // Main wings
-          ctx.fillStyle = flash ? '#ffffff' : '#e2e8f0';
-          ctx.strokeStyle = '#475569';
-          ctx.lineWidth = 1.2;
-          ctx.beginPath();
-          ctx.moveTo(-19, 1);
-          ctx.quadraticCurveTo(-18, -5, -4, -5);
-          ctx.lineTo(4, -5);
-          ctx.quadraticCurveTo(18, -5, 19, 1);
-          ctx.quadraticCurveTo(16, 6, 4, 5);
-          ctx.lineTo(-4, 5);
-          ctx.quadraticCurveTo(-16, 6, -19, 1);
-          ctx.closePath();
-          ctx.fill();
-          ctx.stroke();
-
-          // Tail stabilizer
-          ctx.beginPath();
-          ctx.ellipse(0, -13, 8, 3, 0, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.stroke();
-
-          // Fuselage
-          ctx.fillStyle = flash ? '#ffffff' : '#f8fafc';
-          ctx.beginPath();
-          ctx.ellipse(0, 0, 4, 16, 0, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.stroke();
-
-          // Red Wing Emblems (classic 1945 look)
-          ctx.fillStyle = '#dc2626';
-          ctx.beginPath();
-          ctx.arc(-11, 0, 2.7, 0, Math.PI * 2);
-          ctx.arc(11, 0, 2.7, 0, Math.PI * 2);
-          ctx.fill();
-
-          // Blue Cockpit Canopy
-          ctx.fillStyle = '#1d4ed8';
-          ctx.beginPath();
-          ctx.ellipse(0, -1, 2, 5, 0, 0, Math.PI * 2);
-          ctx.fill();
-
-          // Spinning Nose Propeller
-          drawPropeller(0, 16, 7);
-        } else if (e.kind === 'shooter') {
-          // Olive-Gold Twin-Engine Fighter Bomber
-          ctx.save();
-          ctx.translate(16, 18);
-          ctx.fillStyle = 'rgba(4, 20, 48, 0.34)';
-          ctx.beginPath();
-          ctx.ellipse(0, 0, 22, 6, 0, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.beginPath();
-          ctx.ellipse(0, 0, 5, 17, 0, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.restore();
-
-          ctx.fillStyle = flash ? '#ffffff' : '#4d7c0f';
-          ctx.strokeStyle = '#1a2e05';
-          ctx.lineWidth = 1.4;
-          ctx.beginPath();
-          ctx.moveTo(-23, 2);
-          ctx.lineTo(-19, -5);
-          ctx.lineTo(19, -5);
-          ctx.lineTo(23, 2);
-          ctx.lineTo(17, 6);
-          ctx.lineTo(-17, 6);
-          ctx.closePath();
-          ctx.fill();
-          ctx.stroke();
-
-          // Twin engine nacelles
-          ctx.fillStyle = flash ? '#ffffff' : '#65a30d';
-          ctx.fillRect(-13, -3, 5, 13);
-          ctx.fillRect(8, -3, 5, 13);
-
-          // Tail & Fuselage
-          ctx.fillRect(-9, -17, 18, 4);
-          ctx.beginPath();
-          ctx.ellipse(0, -1, 4.5, 17, 0, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.stroke();
-
-          // Amber stripe & canopy
-          ctx.fillStyle = '#f59e0b';
-          ctx.fillRect(-18, -1, 4, 4);
-          ctx.fillRect(14, -1, 4, 4);
-          ctx.fillStyle = '#bae6fd';
-          ctx.beginPath();
-          ctx.ellipse(0, 2, 2.5, 5, 0, 0, Math.PI * 2);
-          ctx.fill();
-
-          drawPropeller(-10.5, 11, 6);
-          drawPropeller(10.5, 11, 6);
-        } else {
-          // Heavy Armored 4-Engine Bomber (Tank)
-          ctx.save();
-          ctx.translate(18, 22);
-          ctx.fillStyle = 'rgba(4, 20, 48, 0.36)';
-          ctx.beginPath();
-          ctx.ellipse(0, 0, 28, 8, 0, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.beginPath();
-          ctx.ellipse(0, -2, 7, 22, 0, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.restore();
-
+        const conf = e.kind === 'scout' ? ['enemy-drone', 46]
+          : e.kind === 'shooter' ? ['enemy-biplane', 62]
+          : ['enemy-gunship', 78];
+        // drop shadow
+        ctx.fillStyle = 'rgba(4, 20, 48, 0.30)';
+        ctx.beginPath();
+        ctx.ellipse(10, 14, conf[1] * 0.42, conf[1] * 0.14, 0, 0, Math.PI * 2);
+        ctx.fill();
+        if (!drawSprite(conf[0], conf[1], flash)) {
           ctx.fillStyle = flash ? '#ffffff' : '#334155';
-          ctx.strokeStyle = '#94a3b8';
-          ctx.lineWidth = 1.6;
-          // Swept heavy wings
           ctx.beginPath();
-          ctx.moveTo(-29, 3);
-          ctx.lineTo(-24, -7);
-          ctx.lineTo(24, -7);
-          ctx.lineTo(29, 3);
-          ctx.lineTo(20, 8);
-          ctx.lineTo(-20, 8);
-          ctx.closePath();
+          ctx.ellipse(0, 0, e.r, e.r * 1.15, 0, 0, Math.PI * 2);
           ctx.fill();
-          ctx.stroke();
-
-          // Twin tail booms
-          ctx.fillRect(-13, -22, 26, 5);
-          ctx.beginPath();
-          ctx.ellipse(0, 0, 6.5, 22, 0, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.stroke();
-
-          // Red/Orange armored markings
-          ctx.fillStyle = '#ef4444';
-          ctx.beginPath();
-          ctx.arc(-18, 0, 3.2, 0, Math.PI * 2);
-          ctx.arc(18, 0, 3.2, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = '#38bdf8';
-          ctx.beginPath();
-          ctx.ellipse(0, 6, 3.5, 6, 0, 0, Math.PI * 2);
-          ctx.fill();
-
-          drawPropeller(-19, 10, 5);
-          drawPropeller(-9, 11, 5);
-          drawPropeller(9, 11, 5);
-          drawPropeller(19, 10, 5);
-
-          // Mini HP Bar
-          if (e.hp < e.maxHp) {
-            ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
-            ctx.fillRect(-20, -31, 40, 4.5);
-            ctx.fillStyle = '#fb923c';
-            ctx.fillRect(-20, -31, 40 * Math.max(0, e.hp / e.maxHp), 4.5);
-          }
+        }
+        if (e.kind === 'tank' && e.hp < e.maxHp) {
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+          ctx.fillRect(-20, -46, 40, 4.5);
+          ctx.fillStyle = '#fb923c';
+          ctx.fillRect(-20, -46, 40 * Math.max(0, e.hp / e.maxHp), 4.5);
         }
         ctx.restore();
       }
@@ -2011,65 +1889,17 @@
         ctx.save();
         ctx.translate(b.x, b.y);
         const flash = b.hitFlash > 0;
-
-        // Massive Ocean Shadow
-        ctx.save();
-        ctx.translate(22, 28);
-        ctx.fillStyle = 'rgba(4, 20, 48, 0.36)';
+        const w = Math.min(215, width * 0.58);
+        ctx.fillStyle = 'rgba(4, 20, 48, 0.34)';
         ctx.beginPath();
-        ctx.ellipse(0, 0, 56, 18, 0, 0, Math.PI * 2);
+        ctx.ellipse(16, 22, w * 0.44, w * 0.13, 0, 0, Math.PI * 2);
         ctx.fill();
-        ctx.beginPath();
-        ctx.ellipse(0, 0, 18, 30, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-
-        // Heavy Steel Sky Fortress Wings
-        ctx.fillStyle = flash ? '#ffffff' : '#334155';
-        ctx.strokeStyle = '#cbd5e1';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(-58, 6);
-        ctx.lineTo(-48, -14);
-        ctx.lineTo(48, -14);
-        ctx.lineTo(58, 6);
-        ctx.lineTo(44, 18);
-        ctx.lineTo(-44, 18);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-
-        // Central Hull & Twin Tail
-        ctx.fillStyle = flash ? '#ffffff' : '#1e293b';
-        ctx.fillRect(-24, -28, 48, 8);
-        ctx.beginPath();
-        ctx.roundRect(-16, -24, 32, 54, 10);
-        ctx.fill();
-        ctx.stroke();
-
-        // Crimson Armor Plates
-        ctx.fillStyle = flash ? '#ffffff' : '#b91c1c';
-        ctx.fillRect(-42, -6, 16, 14);
-        ctx.fillRect(26, -6, 16, 14);
-
-        // Glowing Reactor Core
-        ctx.shadowBlur = 16;
-        ctx.shadowColor = '#facc15';
-        ctx.fillStyle = '#facc15';
-        ctx.beginPath();
-        ctx.arc(0, 4, 10, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.shadowBlur = 0;
-
-        // Twin Front Cannon Turrets & 4 Giant Propellers
-        ctx.fillStyle = '#94a3b8';
-        ctx.fillRect(-36, 14, 8, 12);
-        ctx.fillRect(28, 14, 8, 12);
-        drawPropeller(-42, 20, 9);
-        drawPropeller(-22, 22, 9);
-        drawPropeller(22, 22, 9);
-        drawPropeller(42, 20, 9);
-
+        if (!drawSprite('boss-mech-dragon', w, flash)) {
+          ctx.fillStyle = flash ? '#ffffff' : '#1e293b';
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 56, 30, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
         ctx.restore();
       }
 
