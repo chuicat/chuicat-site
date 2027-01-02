@@ -4,6 +4,17 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>隨貓隨影：騎龍大突擊 — 街機射擊遊戲</title>
+  <meta name="description" content="1945風格街機小遊戲：騎龍迎戰復古戰機，執P升五連龍焰，核爆掣全屏清場。手機手指拖住就玩得，唔使下載。" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="隨貓隨影：騎龍大突擊" />
+  <meta property="og:description" content="1945風格街機小遊戲，五連龍焰加核爆清場，手指拖住就玩得。" />
+  <meta property="og:url" content="https://chuicat.com/games/dragon-striker/" />
+  <meta property="og:image" content="https://chuicat.com/games/dragon-striker/og.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" type="image/png" href="icon.png" />
+  <link rel="apple-touch-icon" href="icon.png" />
+  <meta name="apple-mobile-web-app-title" content="騎龍大突擊" />
+  <meta name="theme-color" content="#050612" />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@500;700;900&display=swap');
@@ -255,6 +266,19 @@
           </div>
         </div>
 
+        <div id="lbBox" class="mb-5 text-left bg-slate-900/90 border border-amber-400/40 rounded-xl p-3">
+          <div class="text-sm font-black text-amber-300 mb-2">🏆 前3名排行榜</div>
+          <div id="lbList" class="text-sm text-slate-200">載入中…</div>
+          <div id="lbSubmit" class="hidden mt-3">
+            <div class="text-xs text-amber-200 font-bold mb-1.5">你入到前3名！留個名上榜：</div>
+            <div class="flex gap-2">
+              <input id="lbName" maxlength="12" placeholder="你個名" class="flex-1 min-w-0 rounded-lg bg-slate-800 border border-slate-600 px-3 py-2 text-base text-white">
+              <button id="lbSend" type="button" class="px-4 py-2 rounded-lg bg-amber-500 text-slate-900 font-black">上榜</button>
+            </div>
+          </div>
+          <div id="lbMsg" class="text-xs text-cyan-300 mt-2"></div>
+        </div>
+
         <div class="space-y-2.5">
           <button id="btnPlayAgain" type="button" class="btn-neon w-full py-3.5 rounded-xl text-base font-black text-white">
             🔄 再玩一次
@@ -267,6 +291,7 @@
     </section>
   </main>
 
+  <script src="../shared/leaderboard.js"></script>
   <script>
     (function () {
       'use strict';
@@ -1046,6 +1071,26 @@
         }
 
         overScore.textContent = Math.floor(score).toLocaleString();
+        if (window.ChuiCatLeaderboard) {
+          var lbList=document.getElementById('lbList'), lbSubmit=document.getElementById('lbSubmit'),
+              lbName=document.getElementById('lbName'), lbSend=document.getElementById('lbSend'), lbMsg=document.getElementById('lbMsg');
+          lbMsg.textContent=''; lbSubmit.classList.add('hidden');
+          lbName.value=ChuiCatLeaderboard.getSavedName()||'';
+          ChuiCatLeaderboard.fetchTop3('dragon-striker').then(function(r){
+            lbList.innerHTML=ChuiCatLeaderboard.renderTop3Html(r.top3);
+            if (ChuiCatLeaderboard.qualifiesForTop3(Math.floor(score), r.top3)) lbSubmit.classList.remove('hidden');
+          });
+          lbSend.onclick=function(){
+            var nm=lbName.value.trim(); if(!nm){lbMsg.textContent='入咗名先啦';return;}
+            lbSend.disabled=true;
+            ChuiCatLeaderboard.submitScore('dragon-striker', nm, Math.floor(score), '波次'+wave).then(function(r){
+              lbSend.disabled=false;
+              if(r.ok){ lbList.innerHTML=ChuiCatLeaderboard.renderTop3Html(r.top3); lbSubmit.classList.add('hidden');
+                lbMsg.textContent=r.madeTop3?('🎉 上榜成功，第'+r.rank+'名！'):'已提交'; }
+              else lbMsg.textContent='提交唔到，遲啲再試';
+            });
+          };
+        }
         overWave.textContent = String(wave);
         overCombo.textContent = 'x' + maxCombo;
         gameOverOverlay.classList.remove('hidden');
