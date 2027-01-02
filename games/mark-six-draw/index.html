@@ -1,0 +1,1492 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>香港六合彩抽獎機</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-deep: #071917;
+      --bg-panel: #0d2622;
+      --gold-light: #fde68a;
+      --gold-main: #eab308;
+      --gold-dark: #a16207;
+    }
+
+    body {
+      font-family: 'Inter', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: radial-gradient(circle at 20% 0%, #113830 0%, #071917 55%, #040f0e 100%);
+      color: #f8fafc;
+      min-height: 100vh;
+    }
+
+    /* Realistic 3D Glossy Resin/Acrylic Mark Six Balls */
+    .m6-ball {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 9999px;
+      font-weight: 800;
+      user-select: none;
+      overflow: hidden;
+      box-shadow:
+        inset -5px -7px 13px rgba(0, 0, 0, 0.52),
+        inset 3px 4px 8px rgba(255, 255, 255, 0.42),
+        inset 0 -3px 6px rgba(255, 255, 255, 0.22),
+        0 8px 16px rgba(0, 0, 0, 0.55),
+        0 2px 4px rgba(0, 0, 0, 0.4);
+      transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s ease;
+    }
+
+    /* Curved studio specular highlight overlay */
+    .m6-ball::before {
+      content: '';
+      position: absolute;
+      top: 7%;
+      left: 16%;
+      width: 48%;
+      height: 28%;
+      border-radius: 50%;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.92) 0%, rgba(255, 255, 255, 0.28) 65%, rgba(255, 255, 255, 0) 100%);
+      transform: rotate(-28deg);
+      filter: blur(0.4px);
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    /* White printed number disc inside the ball */
+    .m6-ball::after {
+      content: '';
+      position: absolute;
+      inset: 19%;
+      border-radius: 9999px;
+      background: radial-gradient(circle at 38% 32%, #ffffff 0%, #f8fafc 58%, #cbd5e1 100%);
+      box-shadow:
+        0 1px 2px rgba(0, 0, 0, 0.22),
+        inset -2px -2px 4px rgba(0, 0, 0, 0.16),
+        inset 1px 1px 2px rgba(255, 255, 255, 0.9);
+      z-index: 0;
+    }
+
+    .m6-ball span {
+      position: relative;
+      z-index: 1;
+      color: #0b1120;
+      letter-spacing: -0.04em;
+      text-shadow: 0 0.5px 0 rgba(255, 255, 255, 0.7);
+    }
+
+    .m6-red {
+      background: radial-gradient(circle at 30% 24%, #ff99ab 0%, #f43f5e 26%, #c8102e 58%, #6b081a 88%, #41030f 100%);
+    }
+
+    .m6-blue {
+      background: radial-gradient(circle at 30% 24%, #93c5fd 0%, #3b82f6 28%, #1d4ed8 60%, #172554 88%, #0c1430 100%);
+    }
+
+    .m6-green {
+      background: radial-gradient(circle at 30% 24%, #86efac 0%, #22c55e 28%, #15803d 60%, #0d3d20 88%, #062111 100%);
+    }
+
+    .m6-empty {
+      background: rgba(255, 255, 255, 0.05);
+      border: 2px dashed rgba(253, 230, 138, 0.28);
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.4);
+    }
+    .m6-empty::before,
+    .m6-empty::after {
+      display: none;
+    }
+    .m6-empty span {
+      color: rgba(253, 230, 138, 0.55);
+    }
+
+    @keyframes ballPopIn {
+      0% {
+        transform: scale(0.2) translateY(-28px) rotate(-120deg);
+        opacity: 0;
+      }
+      65% {
+        transform: scale(1.14) translateY(2px) rotate(12deg);
+        opacity: 1;
+      }
+      100% {
+        transform: scale(1) translateY(0) rotate(0deg);
+        opacity: 1;
+      }
+    }
+
+    .animate-ball-pop {
+      animation: ballPopIn 0.48s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .extra-ring {
+      box-shadow:
+        0 0 0 3px #facc15,
+        0 0 18px rgba(250, 204, 21, 0.55),
+        inset -4px -5px 10px rgba(0, 0, 0, 0.38),
+        inset 3px 3px 8px rgba(255, 255, 255, 0.45);
+    }
+
+    .glass-card {
+      background: linear-gradient(180deg, rgba(16, 46, 40, 0.85) 0%, rgba(10, 31, 27, 0.92) 100%);
+      border: 1px solid rgba(250, 204, 21, 0.2);
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.35);
+    }
+
+    .gold-gradient-text {
+      background: linear-gradient(135deg, #fef08a 0%, #f59e0b 55%, #fde047 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .num-btn {
+      transition: transform 0.14s ease, background-color 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+    }
+    .num-btn:active {
+      transform: scale(0.92);
+    }
+
+    .toast-enter {
+      animation: toastSlide 0.25s ease-out forwards;
+    }
+    @keyframes toastSlide {
+      from { transform: translate(-50%, 16px); opacity: 0; }
+      to { transform: translate(-50%, 0); opacity: 1; }
+    }
+
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: rgba(255,255,255,0.03); }
+    ::-webkit-scrollbar-thumb { background: rgba(250,204,21,0.28); border-radius: 999px; }
+  </style>
+</head>
+<body class="antialiased selection:bg-amber-400 selection:text-slate-950">
+
+  <!-- Toast notification -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-full bg-amber-400 text-slate-950 font-semibold text-sm shadow-xl pointer-events-none"></div>
+
+  <div class="max-w-5xl mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-5">
+
+    <!-- Header -->
+    <header class="flex flex-wrap items-center justify-between gap-3 pb-2 border-b border-amber-400/15">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-300 via-amber-500 to-yellow-700 flex items-center justify-center shadow-lg shadow-amber-500/20 text-slate-950 font-black text-xl">
+          六
+        </div>
+        <div>
+          <h1 class="text-xl sm:text-2xl font-black tracking-tight gold-gradient-text leading-tight">
+            香港六合彩抽獎機
+          </h1>
+          <p class="text-xs sm:text-sm text-emerald-200/75">
+            1–49 物理攪珠模擬 · 6個攪出號碼 + 特別號碼 · 即時對獎
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="soundToggleBtn" type="button"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-950/80 hover:bg-emerald-900/90 border border-amber-400/25 text-xs sm:text-sm font-medium text-amber-100 transition"
+          aria-pressed="true">
+          <span id="soundIcon">🔊</span>
+          <span id="soundLabel">音效：開</span>
+        </button>
+        <button id="copyResultBtn" type="button"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-950/80 hover:bg-emerald-900/90 border border-amber-400/25 text-xs sm:text-sm font-medium text-amber-100 transition disabled:opacity-40"
+          disabled>
+          <span>📋</span>
+          <span>複製結果</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Stage Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+      <!-- Left / Top: Lottery Drum & Draw Controls -->
+      <section class="lg:col-span-7 glass-card rounded-2xl p-4 sm:p-5 flex flex-col gap-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span id="statusDot" class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+            <span id="statusText" class="text-sm font-semibold text-emerald-100">準備就緒，隨時可以開始攪珠</span>
+          </div>
+          <span id="drawCounterBadge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-400/15 text-amber-200 border border-amber-400/25">
+            第 1 次模擬攪珠
+          </span>
+        </div>
+
+        <!-- Physics Drum Canvas -->
+        <div class="relative w-full flex flex-col items-center justify-center py-1">
+          <div id="drumContainer" class="relative w-full max-w-[300px] sm:max-w-[320px] aspect-square mx-auto">
+            <canvas id="drumCanvas" class="w-full h-full block"></canvas>
+            <!-- Latest popped ball floating badge -->
+            <div id="spotlightWrap" class="pointer-events-none absolute inset-0 flex items-center justify-center opacity-0 transition-opacity duration-300">
+              <div id="spotlightBall" class="m6-ball m6-red w-20 h-20 text-3xl shadow-2xl">
+                <span>--</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Drawn Result Tray -->
+        <div class="rounded-xl bg-black/30 border border-emerald-400/15 p-3 sm:p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-bold uppercase tracking-wider text-amber-300/90">今期攪出號碼</span>
+            <button id="sortToggleBtn" type="button"
+              class="text-xs px-2.5 py-1 rounded-md bg-white/5 hover:bg-white/10 border border-white/10 text-emerald-100 transition">
+              排序：開出次序
+            </button>
+          </div>
+
+          <div id="resultTray" class="flex flex-wrap items-center justify-center gap-2 sm:gap-2.5 py-1">
+            <!-- 6 regular slots + '+' + 1 extra slot rendered by JS -->
+          </div>
+
+          <!-- Prize Banner (shows after draw if user picked numbers) -->
+          <div id="prizeBanner" class="hidden rounded-xl px-3.5 py-2.5 text-center text-sm font-bold border"></div>
+        </div>
+
+        <!-- Primary Action Controls -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <button id="startDrawBtn" type="button"
+            class="col-span-2 px-4 py-3 rounded-xl bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 font-extrabold text-base shadow-lg shadow-amber-500/25 transition active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed">
+            🎰 開始攪珠
+          </button>
+          <button id="instantDrawBtn" type="button"
+            class="px-3 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow-md transition active:scale-[0.98] disabled:opacity-50">
+            ⚡ 一鍵即開
+          </button>
+          <button id="resetDrawBtn" type="button"
+            class="px-3 py-3 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-100 font-semibold text-sm border border-white/10 transition active:scale-[0.98]">
+            🔄 重設
+          </button>
+        </div>
+
+        <!-- Speed Control -->
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-emerald-200/80 pt-1 border-t border-white/10">
+          <div class="flex items-center gap-2">
+            <span>攪珠節奏：</span>
+            <div class="inline-flex rounded-lg bg-black/30 p-0.5 border border-white/10">
+              <button type="button" data-speed="normal" class="speed-btn px-2.5 py-1 rounded-md font-semibold bg-amber-400 text-slate-950 transition">標準 (直播感)</button>
+              <button type="button" data-speed="fast" class="speed-btn px-2.5 py-1 rounded-md font-semibold text-emerald-100 hover:text-white transition">快速</button>
+            </div>
+          </div>
+          <div class="flex items-center gap-3">
+            <span class="inline-flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block"></i>紅波</span>
+            <span class="inline-flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full bg-blue-500 inline-block"></i>藍波</span>
+            <span class="inline-flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full bg-green-500 inline-block"></i>綠波</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right / Bottom: Tabs for My Ticket (自選對獎) & History (攪珠紀錄) -->
+      <section class="lg:col-span-5 glass-card rounded-2xl p-4 sm:p-5 flex flex-col gap-4">
+        <!-- Tab Switcher -->
+        <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-black/35 border border-white/10">
+          <button id="tabTicketBtn" type="button"
+            class="py-2 px-3 rounded-lg text-sm font-bold bg-amber-400 text-slate-950 shadow transition">
+            🎟️ 心水飛對獎
+          </button>
+          <button id="tabHistoryBtn" type="button"
+            class="py-2 px-3 rounded-lg text-sm font-bold text-emerald-100 hover:bg-white/5 transition">
+            📜 開獎紀錄 (<span id="historyCount">0</span>)
+          </button>
+        </div>
+
+        <!-- TAB 1: My Ticket Picker -->
+        <div id="ticketPanel" class="space-y-3.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-bold text-amber-200">揀選 6 個心水號碼</h2>
+              <p class="text-xs text-emerald-200/70">已選 <span id="selectedCount" class="font-bold text-amber-300">0</span> / 6 個，開獎後自動核對獎項</p>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button id="quickPickBtn" type="button"
+                class="px-2.5 py-1.5 rounded-lg bg-emerald-700/80 hover:bg-emerald-600 text-white text-xs font-bold transition">
+                🎲 電腦飛
+              </button>
+              <button id="clearTicketBtn" type="button"
+                class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/15 text-emerald-100 text-xs font-semibold transition">
+                清除
+              </button>
+            </div>
+          </div>
+
+          <!-- Selected Ticket Preview -->
+          <div id="ticketPreview" class="flex items-center justify-center gap-2 min-h-[46px] p-2 rounded-xl bg-black/30 border border-white/10">
+            <span class="text-xs text-emerald-200/50">按下面號碼或「電腦飛」揀選 6 個號碼</span>
+          </div>
+
+          <!-- 1-49 Grid -->
+          <div id="numberGrid" class="grid grid-cols-7 gap-1.5">
+            <!-- 49 buttons rendered by JS -->
+          </div>
+
+          <!-- Prize Rules Legend -->
+          <div class="rounded-xl bg-black/25 border border-white/10 p-3 text-xs text-emerald-100/80 space-y-1">
+            <div class="font-bold text-amber-300 mb-1">獎項對照表</div>
+            <div class="grid grid-cols-2 gap-x-3 gap-y-0.5">
+              <span>頭獎：中 6 個正碼</span>
+              <span>二獎：中 5 正碼 + 特碼</span>
+              <span>三獎：中 5 個正碼</span>
+              <span>四獎：中 4 正碼 + 特碼</span>
+              <span>五獎：中 4 個正碼</span>
+              <span>六獎：中 3 正碼 + 特碼</span>
+              <span class="col-span-2">七獎：中 3 個正碼</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: History Panel -->
+        <div id="historyPanel" class="hidden space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold text-amber-200">過往模擬開獎紀錄</h2>
+            <button id="clearHistoryBtn" type="button"
+              class="text-xs px-2.5 py-1 rounded-md bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 border border-rose-400/25 transition">
+              清空紀錄
+            </button>
+          </div>
+          <div id="historyList" class="space-y-2 max-h-[420px] overflow-y-auto pr-1">
+            <div class="text-center py-10 text-xs text-emerald-200/50">暫時未有開獎紀錄，快啲撳「開始攪珠」試下運氣！</div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      // Official HKJC Mark Six ball colors (波色)
+      const RED_NUMS = new Set([1,2,7,8,12,13,18,19,23,24,29,30,34,35,40,45,46]);
+      const BLUE_NUMS = new Set([3,4,9,10,14,15,20,25,26,31,36,37,41,42,47,48]);
+      const GREEN_NUMS = new Set([5,6,11,16,17,21,22,27,28,32,33,38,39,43,44,49]);
+
+      function getBallColor(n) {
+        if (RED_NUMS.has(n)) return 'red';
+        if (BLUE_NUMS.has(n)) return 'blue';
+        return 'green';
+      }
+
+      const COLOR_HEX = {
+        red: { spec: '#ffc2cc', light: '#f43f5e', main: '#be123c', dark: '#5e0619', rim: '#ff8da1' },
+        blue: { spec: '#bfdbfe', light: '#3b82f6', main: '#1d4ed8', dark: '#0f1f4d', rim: '#93c5fd' },
+        green: { spec: '#bbf7d0', light: '#22c55e', main: '#15803d', dark: '#072a15', rim: '#86efac' }
+      };
+
+      const STORAGE_KEY = 'hk_marksix_history_v1';
+
+      // App State
+      const state = {
+        isDrawing: false,
+        drawnRegular: [],       // up to 6 numbers in draw order
+        drawnExtra: null,       // 1 extra number
+        sortAsc: false,
+        speed: 'normal',        // 'normal' | 'fast'
+        soundEnabled: true,
+        selectedTicket: [],     // up to 6 user-chosen numbers
+        history: [],            // [{ id, time, regular: [...], extra, prize }]
+        drawCount: 1,
+        activeTab: 'ticket'     // 'ticket' | 'history'
+      };
+
+      let drawTimers = [];
+      let audioCtx = null;
+
+      // DOM refs
+      const drumCanvas = document.getElementById('drumCanvas');
+      const drumContainer = document.getElementById('drumContainer');
+      const ctx = drumCanvas.getContext('2d');
+      const spotlightWrap = document.getElementById('spotlightWrap');
+      const spotlightBall = document.getElementById('spotlightBall');
+      const statusDot = document.getElementById('statusDot');
+      const statusText = document.getElementById('statusText');
+      const drawCounterBadge = document.getElementById('drawCounterBadge');
+      const resultTray = document.getElementById('resultTray');
+      const prizeBanner = document.getElementById('prizeBanner');
+      const startDrawBtn = document.getElementById('startDrawBtn');
+      const instantDrawBtn = document.getElementById('instantDrawBtn');
+      const resetDrawBtn = document.getElementById('resetDrawBtn');
+      const sortToggleBtn = document.getElementById('sortToggleBtn');
+      const soundToggleBtn = document.getElementById('soundToggleBtn');
+      const soundIcon = document.getElementById('soundIcon');
+      const soundLabel = document.getElementById('soundLabel');
+      const copyResultBtn = document.getElementById('copyResultBtn');
+      const tabTicketBtn = document.getElementById('tabTicketBtn');
+      const tabHistoryBtn = document.getElementById('tabHistoryBtn');
+      const ticketPanel = document.getElementById('ticketPanel');
+      const historyPanel = document.getElementById('historyPanel');
+      const numberGrid = document.getElementById('numberGrid');
+      const ticketPreview = document.getElementById('ticketPreview');
+      const selectedCount = document.getElementById('selectedCount');
+      const quickPickBtn = document.getElementById('quickPickBtn');
+      const clearTicketBtn = document.getElementById('clearTicketBtn');
+      const historyList = document.getElementById('historyList');
+      const historyCount = document.getElementById('historyCount');
+      const clearHistoryBtn = document.getElementById('clearHistoryBtn');
+      const toastEl = document.getElementById('toast');
+
+      // Toast helper
+      let toastTimer = null;
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.remove('hidden', 'toast-enter');
+        void toastEl.offsetWidth;
+        toastEl.classList.add('toast-enter');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toastEl.classList.add('hidden');
+        }, 2400);
+      }
+
+      // Web Audio synthesized SFX
+      function ensureAudio() {
+        if (!state.soundEnabled) return null;
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) audioCtx = new AC();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+        return audioCtx;
+      }
+
+      function playTone(freq, duration, type = 'sine', gainVal = 0.08, delay = 0) {
+        const ac = ensureAudio();
+        if (!ac) return;
+        const now = ac.currentTime + delay;
+        const osc = ac.createOscillator();
+        const gain = ac.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(gainVal, now + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+        osc.connect(gain);
+        gain.connect(ac.destination);
+        osc.start(now);
+        osc.stop(now + duration + 0.02);
+      }
+
+      function playBallDrop(isExtra = false) {
+        if (!state.soundEnabled) return;
+        if (isExtra) {
+          playTone(587.33, 0.14, 'triangle', 0.11, 0);
+          playTone(783.99, 0.16, 'triangle', 0.12, 0.1);
+          playTone(1046.5, 0.35, 'triangle', 0.14, 0.2);
+        } else {
+          playTone(523.25, 0.12, 'sine', 0.09, 0);
+          playTone(783.99, 0.18, 'triangle', 0.09, 0.06);
+        }
+      }
+
+      function playWinFanfare() {
+        if (!state.soundEnabled) return;
+        const notes = [523.25, 659.25, 783.99, 1046.5, 1318.5];
+        notes.forEach((n, idx) => playTone(n, 0.28, 'triangle', 0.11, idx * 0.09));
+      }
+
+      function playTick() {
+        if (!state.soundEnabled) return;
+        playTone(320 + Math.random() * 180, 0.04, 'sine', 0.03, 0);
+      }
+
+      // Physics Drum Simulation
+      let drumBalls = [];
+      let drumRadius = 120;
+      let drumCenter = { x: 150, y: 150 };
+      let canvasSize = 300;
+      let spinEnergy = 0.18; // idle gentle float vs high spin during draw
+      let rafId = null;
+
+      function initDrumBalls() {
+        drumBalls = [];
+        const drawnSet = new Set([...state.drawnRegular, ...(state.drawnExtra ? [state.drawnExtra] : [])]);
+        for (let n = 1; n <= 49; n++) {
+          if (drawnSet.has(n)) continue;
+          const angle = Math.random() * Math.PI * 2;
+          const dist = Math.random() * (drumRadius * 0.72);
+          drumBalls.push({
+            num: n,
+            color: getBallColor(n),
+            x: drumCenter.x + Math.cos(angle) * dist,
+            y: drumCenter.y + Math.sin(angle) * dist,
+            vx: (Math.random() - 0.5) * 2.2,
+            vy: (Math.random() - 0.5) * 2.2,
+            rot: (Math.random() - 0.5) * 0.9,
+            vrot: (Math.random() - 0.5) * 0.04,
+            depth: 0.94 + Math.random() * 0.12,
+            r: Math.max(10, Math.round(drumRadius * 0.105))
+          });
+        }
+      }
+
+      function resizeDrumCanvas() {
+        const rect = drumContainer.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvasSize = Math.max(220, Math.floor(rect.width));
+        drumCanvas.width = canvasSize * dpr;
+        drumCanvas.height = canvasSize * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const prevCenter = { ...drumCenter };
+        const prevRadius = drumRadius;
+        drumCenter = { x: canvasSize / 2, y: canvasSize / 2 };
+        drumRadius = canvasSize * 0.44;
+
+        if (drumBalls.length === 0) {
+          initDrumBalls();
+        } else {
+          const scale = drumRadius / prevRadius;
+          drumBalls.forEach(b => {
+            b.x = drumCenter.x + (b.x - prevCenter.x) * scale;
+            b.y = drumCenter.y + (b.y - prevCenter.y) * scale;
+            b.r = Math.max(10, Math.round(drumRadius * 0.105));
+          });
+        }
+      }
+
+      function stepPhysics() {
+        const cx = drumCenter.x;
+        const cy = drumCenter.y;
+        const innerR = drumRadius - 6;
+        const gravity = state.isDrawing ? 0.16 : 0.22;
+
+        for (let i = 0; i < drumBalls.length; i++) {
+          const b = drumBalls[i];
+          b.vy += gravity;
+
+          // Swirling air-jet agitation when drawing
+          if (state.isDrawing) {
+            const dx = b.x - cx;
+            const dy = b.y - cy;
+            const dist = Math.hypot(dx, dy) || 1;
+            // Tangential swirl
+            b.vx += (-dy / dist) * 0.36;
+            b.vy += (dx / dist) * 0.36;
+            // Upward central air blower near bottom
+            if (b.y > cy + innerR * 0.25 && Math.abs(b.x - cx) < innerR * 0.55) {
+              b.vy -= 1.35 + Math.random() * 0.7;
+              b.vx += (Math.random() - 0.5) * 1.4;
+            }
+          } else {
+            // Subtle breathing jitter while idle
+            b.vx *= 0.985;
+            b.vy *= 0.985;
+          }
+
+          // Speed cap
+          const maxSpd = state.isDrawing ? 9.5 : 3.2;
+          const spd = Math.hypot(b.vx, b.vy);
+          if (spd > maxSpd) {
+            b.vx = (b.vx / spd) * maxSpd;
+            b.vy = (b.vy / spd) * maxSpd;
+          }
+
+          b.x += b.vx;
+          b.y += b.vy;
+          b.rot += b.vrot + (b.vx * 0.015);
+          if (!state.isDrawing) b.vrot *= 0.97;
+
+          // Boundary collision with circular drum wall
+          const dx = b.x - cx;
+          const dy = b.y - cy;
+          const dist = Math.hypot(dx, dy);
+          const maxDist = innerR - b.r;
+          if (dist > maxDist && dist > 0) {
+            const nx = dx / dist;
+            const ny = dy / dist;
+            b.x = cx + nx * maxDist;
+            b.y = cy + ny * maxDist;
+            const dot = b.vx * nx + b.vy * ny;
+            const bounce = state.isDrawing ? 0.88 : 0.65;
+            b.vx -= (1 + bounce) * dot * nx;
+            b.vy -= (1 + bounce) * dot * ny;
+          }
+        }
+
+        // Light pairwise ball separation
+        for (let i = 0; i < drumBalls.length; i++) {
+          for (let j = i + 1; j < drumBalls.length; j++) {
+            const a = drumBalls[i];
+            const b = drumBalls[j];
+            const dx = b.x - a.x;
+            const dy = b.y - a.y;
+            const minD = a.r + b.r;
+            const distSq = dx * dx + dy * dy;
+            if (distSq < minD * minD && distSq > 0.01) {
+              const dist = Math.sqrt(distSq);
+              const nx = dx / dist;
+              const ny = dy / dist;
+              const overlap = (minD - dist) * 0.5;
+              a.x -= nx * overlap;
+              a.y -= ny * overlap;
+              b.x += nx * overlap;
+              b.y += ny * overlap;
+
+              const dvx = b.vx - a.vx;
+              const dvy = b.vy - a.vy;
+              const rel = dvx * nx + dvy * ny;
+              if (rel < 0) {
+                const imp = -rel * 0.45;
+                a.vx -= imp * nx;
+                a.vy -= imp * ny;
+                b.vx += imp * nx;
+                b.vy += imp * ny;
+              }
+            }
+          }
+        }
+      }
+
+      let bladeAngle = 0;
+      function drawRealisticBall(b, cx, cy, R) {
+        const pal = COLOR_HEX[b.color];
+        const r = b.r;
+
+        // Soft cast shadow / ambient occlusion relative to light from top-left
+        const aoGrad = ctx.createRadialGradient(b.x + r * 0.28, b.y + r * 0.34, r * 0.1, b.x + r * 0.22, b.y + r * 0.28, r * 1.18);
+        aoGrad.addColorStop(0, 'rgba(0, 0, 0, 0.55)');
+        aoGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = aoGrad;
+        ctx.beginPath();
+        ctx.arc(b.x + r * 0.22, b.y + r * 0.28, r * 1.18, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Main glossy resin sphere body
+        const bodyGrad = ctx.createRadialGradient(b.x - r * 0.36, b.y - r * 0.38, r * 0.06, b.x, b.y, r * 1.04);
+        bodyGrad.addColorStop(0, pal.spec);
+        bodyGrad.addColorStop(0.22, pal.light);
+        bodyGrad.addColorStop(0.62, pal.main);
+        bodyGrad.addColorStop(0.92, pal.dark);
+        bodyGrad.addColorStop(1, '#09090b');
+        ctx.fillStyle = bodyGrad;
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, r, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Subtle colored bounce light on bottom-right edge
+        const bounceGrad = ctx.createRadialGradient(b.x + r * 0.42, b.y + r * 0.48, 0, b.x + r * 0.42, b.y + r * 0.48, r * 0.65);
+        bounceGrad.addColorStop(0, pal.rim + '55');
+        bounceGrad.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = bounceGrad;
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, r, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Rotated inner white printed number disc
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, r - 0.5, 0, Math.PI * 2);
+        ctx.clip();
+
+        ctx.translate(b.x, b.y);
+        ctx.rotate(b.rot * 0.32);
+
+        const discR = r * 0.58;
+        const discGrad = ctx.createRadialGradient(-discR * 0.32, -discR * 0.32, discR * 0.1, 0, 0, discR * 1.1);
+        discGrad.addColorStop(0, '#ffffff');
+        discGrad.addColorStop(0.65, '#f1f5f9');
+        discGrad.addColorStop(1, '#cbd5e1');
+        ctx.fillStyle = discGrad;
+        ctx.beginPath();
+        ctx.arc(0, 0, discR, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Crisp subtle rim around white disc
+        ctx.strokeStyle = 'rgba(0, 0, 0, 0.16)';
+        ctx.lineWidth = 0.8;
+        ctx.stroke();
+
+        // Printed ball number
+        ctx.fillStyle = '#0b1120';
+        ctx.font = `800 ${Math.max(8, Math.round(r * 0.78))}px Inter, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(String(b.num), 0, 0.6);
+        ctx.restore();
+
+        // Sharp curved primary specular gloss highlight (studio softbox reflection)
+        ctx.save();
+        ctx.translate(b.x - r * 0.34, b.y - r * 0.36);
+        ctx.rotate(-0.62);
+        const specGrad = ctx.createLinearGradient(0, -r * 0.22, 0, r * 0.22);
+        specGrad.addColorStop(0, 'rgba(255, 255, 255, 0.94)');
+        specGrad.addColorStop(0.65, 'rgba(255, 255, 255, 0.35)');
+        specGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        ctx.fillStyle = specGrad;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, r * 0.34, r * 0.17, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // Tiny secondary pinpoint highlight
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+        ctx.beginPath();
+        ctx.arc(b.x + r * 0.36, b.y + r * 0.42, Math.max(1.2, r * 0.08), 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      function drawDrum() {
+        ctx.clearRect(0, 0, canvasSize, canvasSize);
+        const cx = drumCenter.x;
+        const cy = drumCenter.y;
+        const R = drumRadius;
+
+        // Ambient caustic glow beneath the glass sphere
+        const floorGlow = ctx.createRadialGradient(cx, cy + R * 0.95, R * 0.08, cx, cy + R * 0.95, R * 0.78);
+        floorGlow.addColorStop(0, state.isDrawing ? 'rgba(250, 204, 21, 0.32)' : 'rgba(56, 189, 248, 0.18)');
+        floorGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = floorGlow;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy + R * 0.96, R * 0.78, R * 0.16, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Outer soft halo behind glass globe
+        const outerGlow = ctx.createRadialGradient(cx, cy, R * 0.78, cx, cy, R * 1.16);
+        outerGlow.addColorStop(0, state.isDrawing ? 'rgba(253, 224, 71, 0.22)' : 'rgba(186, 230, 253, 0.14)');
+        outerGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = outerGlow;
+        ctx.beginPath();
+        ctx.arc(cx, cy, R * 1.16, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Clip everything inside the glass sphere cavity
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(cx, cy, R - 2, 0, Math.PI * 2);
+        ctx.clip();
+
+        // Deep smoked glass back-wall interior with subtle teal-blue refraction tint
+        const backGlass = ctx.createRadialGradient(cx - R * 0.32, cy - R * 0.34, R * 0.05, cx, cy, R * 1.05);
+        backGlass.addColorStop(0, 'rgba(186, 230, 253, 0.26)');
+        backGlass.addColorStop(0.28, 'rgba(15, 58, 56, 0.56)');
+        backGlass.addColorStop(0.76, 'rgba(5, 24, 24, 0.84)');
+        backGlass.addColorStop(1, 'rgba(2, 10, 12, 0.96)');
+        ctx.fillStyle = backGlass;
+        ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
+
+        // Subtle curved latitude refraction lines on back glass
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy + R * 0.08, R * 0.88, R * 0.34, 0, Math.PI, Math.PI * 2);
+        ctx.stroke();
+
+        // Rotating acrylic/brass mixer blades behind balls
+        bladeAngle += state.isDrawing ? 0.12 : 0.006;
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(bladeAngle);
+        for (let k = 0; k < 3; k++) {
+          ctx.rotate((Math.PI * 2) / 3);
+          const bladeGrad = ctx.createLinearGradient(-4, 0, 4, -R * 0.82);
+          bladeGrad.addColorStop(0, 'rgba(253, 224, 71, 0.28)');
+          bladeGrad.addColorStop(1, 'rgba(255, 255, 255, 0.06)');
+          ctx.strokeStyle = bladeGrad;
+          ctx.lineWidth = 6;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.lineTo(0, -R * 0.82);
+          ctx.stroke();
+        }
+        // Center hub
+        ctx.fillStyle = 'rgba(250, 204, 21, 0.26)';
+        ctx.beginPath();
+        ctx.arc(0, 0, 8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // Render all realistic 3D balls inside the sphere (sorted slightly by depth/y for layering)
+        const sortedBalls = [...drumBalls].sort((a, b) => a.depth - b.depth);
+        for (let i = 0; i < sortedBalls.length; i++) {
+          drawRealisticBall(sortedBalls[i], cx, cy, R);
+        }
+
+        // Front glass dome Fresnel rim darkening & cyan edge refraction
+        const fresnel = ctx.createRadialGradient(cx, cy, R * 0.62, cx, cy, R);
+        fresnel.addColorStop(0, 'rgba(255, 255, 255, 0)');
+        fresnel.addColorStop(0.76, 'rgba(125, 211, 252, 0.05)');
+        fresnel.addColorStop(0.91, 'rgba(224, 242, 254, 0.26)');
+        fresnel.addColorStop(0.98, 'rgba(255, 255, 255, 0.42)');
+        fresnel.addColorStop(1, 'rgba(15, 23, 42, 0.65)');
+        ctx.fillStyle = fresnel;
+        ctx.beginPath();
+        ctx.arc(cx, cy, R, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Soft curved bottom-right internal caustic reflection
+        const botRef = ctx.createRadialGradient(cx + R * 0.34, cy + R * 0.56, R * 0.04, cx + R * 0.28, cy + R * 0.48, R * 0.55);
+        botRef.addColorStop(0, 'rgba(186, 230, 253, 0.24)');
+        botRef.addColorStop(0.55, 'rgba(186, 230, 253, 0.06)');
+        botRef.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        ctx.fillStyle = botRef;
+        ctx.beginPath();
+        ctx.arc(cx, cy, R, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Large curved studio window reflection on upper-left glass dome
+        ctx.save();
+        ctx.translate(cx - R * 0.34, cy - R * 0.38);
+        ctx.rotate(-0.68);
+        const winGrad = ctx.createLinearGradient(0, -R * 0.18, 0, R * 0.24);
+        winGrad.addColorStop(0, 'rgba(255, 255, 255, 0.68)');
+        winGrad.addColorStop(0.45, 'rgba(240, 249, 255, 0.24)');
+        winGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        ctx.fillStyle = winGrad;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, R * 0.42, R * 0.18, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // Secondary sharp arc glare along upper-left glass contour
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.62)';
+        ctx.lineWidth = 3.2;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.arc(cx, cy, R * 0.87, Math.PI * 1.12, Math.PI * 1.38);
+        ctx.stroke();
+
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.26)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(cx, cy, R * 0.88, Math.PI * 0.12, Math.PI * 0.36);
+        ctx.stroke();
+        ctx.restore();
+
+        // Small crisp pinpoint lens highlight
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
+        ctx.beginPath();
+        ctx.ellipse(cx - R * 0.18, cy - R * 0.62, R * 0.045, R * 0.025, -0.35, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore(); // end glass sphere clip
+
+        // Outer glass thickness rim (subtle double ring)
+        ctx.strokeStyle = 'rgba(224, 242, 254, 0.55)';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(cx, cy, R, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Delicate gold bezel accent ring outside glass
+        const ringGrad = ctx.createLinearGradient(cx - R, cy - R, cx + R, cy + R);
+        ringGrad.addColorStop(0, '#fef9c3');
+        ringGrad.addColorStop(0.28, '#facc15');
+        ringGrad.addColorStop(0.55, '#ca8a04');
+        ringGrad.addColorStop(0.82, '#fef08a');
+        ringGrad.addColorStop(1, '#854d0e');
+        ctx.strokeStyle = ringGrad;
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.arc(cx, cy, R + 2.5, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Polished metallic top chute collar
+        const capGrad = ctx.createLinearGradient(cx - 20, cy - R - 10, cx + 20, cy - R - 10);
+        capGrad.addColorStop(0, '#a16207');
+        capGrad.addColorStop(0.35, '#fef08a');
+        capGrad.addColorStop(0.65, '#facc15');
+        capGrad.addColorStop(1, '#713f12');
+        ctx.fillStyle = capGrad;
+        ctx.beginPath();
+        ctx.roundRect(cx - 20, cy - R - 10, 40, 12, 5);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+
+      function animateDrum() {
+        stepPhysics();
+        drawDrum();
+        rafId = requestAnimationFrame(animateDrum);
+      }
+
+      // Render Result Tray (6 regular + '+' + 1 extra)
+      function renderResultTray(animateIndex = -1) {
+        const displayRegular = state.sortAsc && state.drawnRegular.length > 0
+          ? [...state.drawnRegular].sort((a, b) => a - b)
+          : [...state.drawnRegular];
+
+        const ticketSet = new Set(state.selectedTicket);
+        let html = '';
+
+        for (let i = 0; i < 6; i++) {
+          const n = displayRegular[i];
+          if (n !== undefined) {
+            const col = getBallColor(n);
+            const isHit = ticketSet.has(n);
+            const popClass = (!state.sortAsc && i === animateIndex) ? 'animate-ball-pop' : '';
+            const hitRing = isHit ? 'ring-2 ring-emerald-300 ring-offset-2 ring-offset-emerald-950' : '';
+            html += `
+              <div class="flex flex-col items-center gap-1">
+                <div class="m6-ball m6-${col} ${popClass} ${hitRing} w-11 h-11 sm:w-12 sm:h-12 text-base sm:text-lg">
+                  <span>${String(n).padStart(2, '0')}</span>
+                </div>
+                <span class="text-[10px] ${isHit ? 'text-emerald-300 font-bold' : 'text-emerald-200/50'}">${isHit ? '中!' : `第${i + 1}球`}</span>
+              </div>
+            `;
+          } else {
+            html += `
+              <div class="flex flex-col items-center gap-1">
+                <div class="m6-ball m6-empty w-11 h-11 sm:w-12 sm:h-12 text-sm text-amber-200/35">
+                  <span>?</span>
+                </div>
+                <span class="text-[10px] text-emerald-200/40">第${i + 1}球</span>
+              </div>
+            `;
+          }
+        }
+
+        // Plus separator
+        html += `<div class="text-xl sm:text-2xl font-black text-amber-400 px-0.5 -mt-4">+</div>`;
+
+        // Extra ball
+        if (state.drawnExtra !== null) {
+          const n = state.drawnExtra;
+          const col = getBallColor(n);
+          const isHit = ticketSet.has(n);
+          const popClass = animateIndex === 6 ? 'animate-ball-pop' : '';
+          html += `
+            <div class="flex flex-col items-center gap-1">
+              <div class="m6-ball m6-${col} extra-ring ${popClass} w-11 h-11 sm:w-12 sm:h-12 text-base sm:text-lg">
+                <span>${String(n).padStart(2, '0')}</span>
+              </div>
+              <span class="text-[10px] font-bold ${isHit ? 'text-amber-300' : 'text-amber-200/80'}">${isHit ? '中特碼!' : '特別號碼'}</span>
+            </div>
+          `;
+        } else {
+          html += `
+            <div class="flex flex-col items-center gap-1">
+              <div class="m6-ball m6-empty border-amber-400/50 w-11 h-11 sm:w-12 sm:h-12 text-sm text-amber-300/50">
+                <span>特</span>
+              </div>
+              <span class="text-[10px] text-amber-300/70 font-semibold">特別號碼</span>
+            </div>
+          `;
+        }
+
+        resultTray.innerHTML = html;
+        copyResultBtn.disabled = state.drawnRegular.length < 6 || state.drawnExtra === null;
+      }
+
+      // Evaluate Prize against user's 6-number ticket
+      function evaluatePrize(regular, extra, ticket) {
+        if (!ticket || ticket.length !== 6 || regular.length !== 6 || extra === null) {
+          return null;
+        }
+        const regSet = new Set(regular);
+        let mainHits = 0;
+        ticket.forEach(n => { if (regSet.has(n)) mainHits++; });
+        const extraHit = ticket.includes(extra);
+
+        if (mainHits === 6) return { tier: '頭獎', desc: '中晒 6 個攪出號碼！發達啦！', win: true, major: true };
+        if (mainHits === 5 && extraHit) return { tier: '二獎', desc: '中 5 個正碼 + 特別號碼！超勁！', win: true, major: true };
+        if (mainHits === 5) return { tier: '三獎', desc: '中 5 個攪出號碼！好運當頭！', win: true, major: true };
+        if (mainHits === 4 && extraHit) return { tier: '四獎', desc: '中 4 個正碼 + 特別號碼！', win: true, major: false };
+        if (mainHits === 4) return { tier: '五獎', desc: '中 4 個攪出號碼！', win: true, major: false };
+        if (mainHits === 3 && extraHit) return { tier: '六獎', desc: '中 3 個正碼 + 特別號碼！', win: true, major: false };
+        if (mainHits === 3) return { tier: '七獎', desc: '中 3 個攪出號碼！有獎拎！', win: true, major: false };
+        return {
+          tier: '未中獎',
+          desc: `今期中咗 ${mainHits} 個正碼${extraHit ? ' + 特別號碼' : ''}，下次再接再厲！`,
+          win: false,
+          major: false
+        };
+      }
+
+      function renderPrizeBanner() {
+        const res = evaluatePrize(state.drawnRegular, state.drawnExtra, state.selectedTicket);
+        if (!res) {
+          prizeBanner.classList.add('hidden');
+          return;
+        }
+        prizeBanner.classList.remove('hidden', 'bg-amber-400/20', 'border-amber-400/60', 'text-amber-200', 'bg-emerald-500/20', 'border-emerald-400/50', 'text-emerald-200', 'bg-white/5', 'border-white/15', 'text-slate-300');
+        if (res.win) {
+          prizeBanner.classList.add(
+            res.major ? 'bg-amber-400/20' : 'bg-emerald-500/20',
+            res.major ? 'border-amber-400/60' : 'border-emerald-400/50',
+            res.major ? 'text-amber-200' : 'text-emerald-200'
+          );
+          prizeBanner.innerHTML = `🎉 恭喜中咗 <span class="text-base underline decoration-amber-400">${res.tier}</span>！${res.desc}`;
+        } else {
+          prizeBanner.classList.add('bg-white/5', 'border-white/15', 'text-slate-300');
+          prizeBanner.textContent = `🍀 ${res.desc}`;
+        }
+      }
+
+      // Draw Logic
+      function clearDrawTimers() {
+        drawTimers.forEach(t => clearTimeout(t));
+        drawTimers = [];
+      }
+
+      function generateUniqueSeven() {
+        const pool = Array.from({ length: 49 }, (_, i) => i + 1);
+        for (let i = pool.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [pool[i], pool[j]] = [pool[j], pool[i]];
+        }
+        return {
+          regular: pool.slice(0, 6),
+          extra: pool[6]
+        };
+      }
+
+      function showSpotlight(num, isExtra) {
+        const col = getBallColor(num);
+        spotlightBall.className = `m6-ball m6-${col} ${isExtra ? 'extra-ring' : ''} w-20 h-20 text-3xl shadow-2xl animate-ball-pop`;
+        spotlightBall.innerHTML = `<span>${String(num).padStart(2, '0')}</span>`;
+        spotlightWrap.classList.remove('opacity-0');
+        spotlightWrap.classList.add('opacity-100');
+      }
+
+      function hideSpotlight() {
+        spotlightWrap.classList.remove('opacity-100');
+        spotlightWrap.classList.add('opacity-0');
+      }
+
+      function setStatus(text, active = false) {
+        statusText.textContent = text;
+        statusDot.className = active
+          ? 'w-2.5 h-2.5 rounded-full bg-amber-400 animate-ping'
+          : 'w-2.5 h-2.5 rounded-full bg-emerald-400';
+      }
+
+      function finishDraw(regular, extra) {
+        state.isDrawing = false;
+        hideSpotlight();
+        startDrawBtn.disabled = false;
+        instantDrawBtn.disabled = false;
+        setStatus('攪珠完成！可以再抽一次或對獎', false);
+
+        renderResultTray(-1);
+        renderNumberGrid();
+        renderTicketPreview();
+        renderPrizeBanner();
+
+        const prize = evaluatePrize(regular, extra, state.selectedTicket);
+        if (prize && prize.win) {
+          playWinFanfare();
+          if (typeof confetti === 'function') {
+            confetti({
+              particleCount: prize.major ? 140 : 75,
+              spread: 75,
+              origin: { y: 0.6 },
+              colors: ['#facc15', '#fb7185', '#60a5fa', '#4ade80']
+            });
+          }
+        } else if (typeof confetti === 'function') {
+          confetti({
+            particleCount: 35,
+            spread: 55,
+            origin: { y: 0.65 },
+            colors: ['#facc15', '#fde047', '#34d399']
+          });
+        }
+
+        // Save to history
+        const now = new Date();
+        const timeStr = now.toLocaleTimeString('zh-HK', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        state.history.unshift({
+          id: state.drawCount,
+          time: timeStr,
+          regular: [...regular],
+          extra,
+          prizeTier: prize ? prize.tier : null,
+          prizeWin: prize ? prize.win : false
+        });
+        if (state.history.length > 30) state.history.pop();
+        state.drawCount += 1;
+        drawCounterBadge.textContent = `第 ${state.drawCount} 次模擬攪珠`;
+        saveHistory();
+        renderHistory();
+      }
+
+      function startAnimatedDraw() {
+        if (state.isDrawing) return;
+        ensureAudio();
+        clearDrawTimers();
+
+        state.isDrawing = true;
+        state.drawnRegular = [];
+        state.drawnExtra = null;
+        prizeBanner.classList.add('hidden');
+        initDrumBalls();
+        renderResultTray(-1);
+        renderNumberGrid();
+        renderTicketPreview();
+
+        startDrawBtn.disabled = true;
+        instantDrawBtn.disabled = true;
+        setStatus('攪珠機轉動緊，準備開出第一個號碼...', true);
+
+        // Give balls an energetic kickoff impulse
+        drumBalls.forEach(b => {
+          b.vx = (Math.random() - 0.5) * 9;
+          b.vy = -Math.random() * 8 - 2;
+        });
+
+        const { regular, extra } = generateUniqueSeven();
+        const stepMs = state.speed === 'fast' ? 420 : 1050;
+        const initialSpinMs = state.speed === 'fast' ? 500 : 1100;
+
+        // Subtle tumbling ticks
+        const totalDuration = initialSpinMs + stepMs * 7;
+        for (let t = 150; t < totalDuration; t += 240) {
+          drawTimers.push(setTimeout(() => {
+            if (state.isDrawing) playTick();
+          }, t));
+        }
+
+        // Reveal 6 regular balls
+        regular.forEach((num, idx) => {
+          const t = setTimeout(() => {
+            drumBalls = drumBalls.filter(b => b.num !== num);
+            state.drawnRegular.push(num);
+            setStatus(`開出第 ${idx + 1} 個號碼：${String(num).padStart(2, '0')}！`, true);
+            showSpotlight(num, false);
+            playBallDrop(false);
+            renderResultTray(idx);
+            renderNumberGrid();
+            renderTicketPreview();
+          }, initialSpinMs + idx * stepMs);
+          drawTimers.push(t);
+        });
+
+        // Reveal extra ball
+        const extraTime = initialSpinMs + 6 * stepMs + (state.speed === 'fast' ? 200 : 450);
+        drawTimers.push(setTimeout(() => {
+          drumBalls = drumBalls.filter(b => b.num !== extra);
+          state.drawnExtra = extra;
+          setStatus(`特別號碼開出：${String(extra).padStart(2, '0')}！`, true);
+          showSpotlight(extra, true);
+          playBallDrop(true);
+          renderResultTray(6);
+          renderNumberGrid();
+          renderTicketPreview();
+        }, extraTime));
+
+        // Complete
+        drawTimers.push(setTimeout(() => {
+          finishDraw(regular, extra);
+        }, extraTime + (state.speed === 'fast' ? 450 : 900)));
+      }
+
+      function runInstantDraw() {
+        if (state.isDrawing) return;
+        ensureAudio();
+        clearDrawTimers();
+
+        const { regular, extra } = generateUniqueSeven();
+        state.drawnRegular = [...regular];
+        state.drawnExtra = extra;
+        initDrumBalls(); // removes the 7 drawn balls from drum
+        playBallDrop(true);
+        finishDraw(regular, extra);
+      }
+
+      function resetDraw() {
+        clearDrawTimers();
+        state.isDrawing = false;
+        state.drawnRegular = [];
+        state.drawnExtra = null;
+        hideSpotlight();
+        startDrawBtn.disabled = false;
+        instantDrawBtn.disabled = false;
+        prizeBanner.classList.add('hidden');
+        initDrumBalls();
+        setStatus('已重設攪珠機，隨時可以再抽', false);
+        renderResultTray(-1);
+        renderNumberGrid();
+        renderTicketPreview();
+      }
+
+      // Ticket Picker (1-49 Grid)
+      function renderNumberGrid() {
+        const ticketSet = new Set(state.selectedTicket);
+        const drawnRegSet = new Set(state.drawnRegular);
+        const extraNum = state.drawnExtra;
+
+        let html = '';
+        for (let n = 1; n <= 49; n++) {
+          const col = getBallColor(n);
+          const isSelected = ticketSet.has(n);
+          const isDrawnReg = drawnRegSet.has(n);
+          const isDrawnExtra = extraNum === n;
+
+          let bgClass = 'bg-white/5 hover:bg-white/15 border-white/10 text-slate-100';
+          if (isSelected) {
+            if (col === 'red') bgClass = 'bg-rose-600 border-rose-300 text-white shadow-md shadow-rose-600/40';
+            else if (col === 'blue') bgClass = 'bg-blue-600 border-blue-300 text-white shadow-md shadow-blue-600/40';
+            else bgClass = 'bg-green-600 border-green-300 text-white shadow-md shadow-green-600/40';
+          }
+
+          let dotColor = col === 'red' ? 'bg-rose-500' : (col === 'blue' ? 'bg-blue-500' : 'bg-green-500');
+          let hitBadge = '';
+          if (isDrawnReg || isDrawnExtra) {
+            hitBadge = `<span class="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full ${isDrawnExtra ? 'bg-amber-400' : 'bg-emerald-300'} ring-2 ring-emerald-950"></span>`;
+          }
+
+          html += `
+            <button type="button" data-num="${n}"
+              class="num-btn relative h-9 sm:h-10 rounded-lg border font-bold text-xs sm:text-sm flex flex-col items-center justify-center ${bgClass}">
+              <span>${String(n).padStart(2, '0')}</span>
+              ${!isSelected ? `<span class="w-3 h-0.5 rounded-full mt-0.5 ${dotColor} opacity-80"></span>` : ''}
+              ${hitBadge}
+            </button>
+          `;
+        }
+        numberGrid.innerHTML = html;
+      }
+
+      function renderTicketPreview() {
+        selectedCount.textContent = String(state.selectedTicket.length);
+        if (state.selectedTicket.length === 0) {
+          ticketPreview.innerHTML = `<span class="text-xs text-emerald-200/50">按下面號碼或「電腦飛」揀選 6 個號碼</span>`;
+          return;
+        }
+        const drawnRegSet = new Set(state.drawnRegular);
+        const sorted = [...state.selectedTicket].sort((a, b) => a - b);
+        ticketPreview.innerHTML = sorted.map(n => {
+          const col = getBallColor(n);
+          const isMainHit = drawnRegSet.has(n);
+          const isExtraHit = state.drawnExtra === n;
+          const ring = isMainHit
+            ? 'ring-2 ring-emerald-300 ring-offset-2 ring-offset-slate-950'
+            : (isExtraHit ? 'ring-2 ring-amber-400 ring-offset-2 ring-offset-slate-950' : '');
+          return `
+            <button type="button" data-remove="${n}" title="撳一下移除"
+              class="m6-ball m6-${col} ${ring} w-9 h-9 text-xs hover:scale-105 cursor-pointer">
+              <span>${String(n).padStart(2, '0')}</span>
+            </button>
+          `;
+        }).join('');
+      }
+
+      function toggleTicketNumber(num) {
+        const idx = state.selectedTicket.indexOf(num);
+        if (idx >= 0) {
+          state.selectedTicket.splice(idx, 1);
+        } else {
+          if (state.selectedTicket.length >= 6) {
+            showToast('最多只可以揀 6 個號碼，請先取消一個再揀');
+            return;
+          }
+          state.selectedTicket.push(num);
+        }
+        renderNumberGrid();
+        renderTicketPreview();
+        renderResultTray(-1);
+        renderPrizeBanner();
+      }
+
+      function quickPickTicket() {
+        ensureAudio();
+        const pool = Array.from({ length: 49 }, (_, i) => i + 1);
+        for (let i = pool.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [pool[i], pool[j]] = [pool[j], pool[i]];
+        }
+        state.selectedTicket = pool.slice(0, 6).sort((a, b) => a - b);
+        playTone(660, 0.09, 'sine', 0.06, 0);
+        renderNumberGrid();
+        renderTicketPreview();
+        renderResultTray(-1);
+        renderPrizeBanner();
+        showToast('已隨機揀選一注電腦飛！');
+      }
+
+      function clearTicket() {
+        state.selectedTicket = [];
+        renderNumberGrid();
+        renderTicketPreview();
+        renderResultTray(-1);
+        renderPrizeBanner();
+      }
+
+      // History Persistence & Render
+      function loadHistory() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed)) {
+              state.history = parsed;
+              state.drawCount = parsed.length > 0 ? (parsed[0].id + 1) : 1;
+            }
+          }
+        } catch (e) {
+          // ignore storage errors in restricted environments
+        }
+        drawCounterBadge.textContent = `第 ${state.drawCount} 次模擬攪珠`;
+      }
+
+      function saveHistory() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state.history));
+        } catch (e) {
+          // ignore
+        }
+      }
+
+      function renderHistory() {
+        historyCount.textContent = String(state.history.length);
+        if (state.history.length === 0) {
+          historyList.innerHTML = `<div class="text-center py-10 text-xs text-emerald-200/50">暫時未有開獎紀錄，快啲撳「開始攪珠」試下運氣！</div>`;
+          return;
+        }
+        historyList.innerHTML = state.history.map(item => {
+          const sortedReg = [...item.regular].sort((a, b) => a - b);
+          const ballsHtml = sortedReg.map(n => `
+            <span class="m6-ball m6-${getBallColor(n)} w-7 h-7 text-[11px]"><span>${String(n).padStart(2, '0')}</span></span>
+          `).join('');
+          const extraHtml = `<span class="m6-ball m6-${getBallColor(item.extra)} extra-ring w-7 h-7 text-[11px]"><span>${String(item.extra).padStart(2, '0')}</span></span>`;
+          const badge = item.prizeTier
+            ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${item.prizeWin ? 'bg-amber-400/20 text-amber-200 border border-amber-400/40' : 'bg-white/5 text-slate-400'}">${item.prizeTier}</span>`
+            : '';
+          return `
+            <div class="rounded-xl bg-black/30 border border-white/10 p-2.5 space-y-2">
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-bold text-amber-200">第 ${item.id} 次 <span class="font-normal text-emerald-200/50 ml-1">${item.time}</span></span>
+                ${badge}
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5">
+                ${ballsHtml}
+                <span class="text-amber-400 font-black text-xs px-0.5">+</span>
+                ${extraHtml}
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // Copy to clipboard with fallback
+      function copyCurrentResult() {
+        if (state.drawnRegular.length < 6 || state.drawnExtra === null) return;
+        const nums = [...state.drawnRegular].sort((a, b) => a - b).map(n => String(n).padStart(2, '0')).join(', ');
+        const ext = String(state.drawnExtra).padStart(2, '0');
+        const text = `🎱 六合彩模擬攪珠結果：${nums} + 特別號碼 ${ext}`;
+
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => {
+            showToast('已複製今期攪珠號碼！');
+          }).catch(() => fallbackCopy(text));
+        } else {
+          fallbackCopy(text);
+        }
+      }
+
+      function fallbackCopy(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast('已複製今期攪珠號碼！');
+        } catch (e) {
+          showToast('無法自動複製，請手動記下號碼');
+        }
+        document.body.removeChild(ta);
+      }
+
+      // Event Listeners
+      startDrawBtn.addEventListener('click', startAnimatedDraw);
+      instantDrawBtn.addEventListener('click', runInstantDraw);
+      resetDrawBtn.addEventListener('click', resetDraw);
+      copyResultBtn.addEventListener('click', copyCurrentResult);
+
+      sortToggleBtn.addEventListener('click', () => {
+        state.sortAsc = !state.sortAsc;
+        sortToggleBtn.textContent = state.sortAsc ? '排序：由細至大' : '排序：開出次序';
+        renderResultTray(-1);
+      });
+
+      soundToggleBtn.addEventListener('click', () => {
+        state.soundEnabled = !state.soundEnabled;
+        soundIcon.textContent = state.soundEnabled ? '🔊' : '🔇';
+        soundLabel.textContent = state.soundEnabled ? '音效：開' : '音效：關';
+        soundToggleBtn.setAttribute('aria-pressed', String(state.soundEnabled));
+      });
+
+      document.querySelectorAll('.speed-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.speed = btn.dataset.speed;
+          document.querySelectorAll('.speed-btn').forEach(b => {
+            const active = b.dataset.speed === state.speed;
+            b.className = active
+              ? 'speed-btn px-2.5 py-1 rounded-md font-semibold bg-amber-400 text-slate-950 transition'
+              : 'speed-btn px-2.5 py-1 rounded-md font-semibold text-emerald-100 hover:text-white transition';
+          });
+        });
+      });
+
+      tabTicketBtn.addEventListener('click', () => {
+        state.activeTab = 'ticket';
+        tabTicketBtn.className = 'py-2 px-3 rounded-lg text-sm font-bold bg-amber-400 text-slate-950 shadow transition';
+        tabHistoryBtn.className = 'py-2 px-3 rounded-lg text-sm font-bold text-emerald-100 hover:bg-white/5 transition';
+        ticketPanel.classList.remove('hidden');
+        historyPanel.classList.add('hidden');
+      });
+
+      tabHistoryBtn.addEventListener('click', () => {
+        state.activeTab = 'history';
+        tabHistoryBtn.className = 'py-2 px-3 rounded-lg text-sm font-bold bg-amber-400 text-slate-950 shadow transition';
+        tabTicketBtn.className = 'py-2 px-3 rounded-lg text-sm font-bold text-emerald-100 hover:bg-white/5 transition';
+        historyPanel.classList.remove('hidden');
+        ticketPanel.classList.add('hidden');
+      });
+
+      numberGrid.addEventListener('click', e => {
+        const btn = e.target.closest('button[data-num]');
+        if (!btn) return;
+        toggleTicketNumber(Number(btn.dataset.num));
+      });
+
+      ticketPreview.addEventListener('click', e => {
+        const btn = e.target.closest('button[data-remove]');
+        if (!btn) return;
+        toggleTicketNumber(Number(btn.dataset.remove));
+      });
+
+      quickPickBtn.addEventListener('click', quickPickTicket);
+      clearTicketBtn.addEventListener('click', clearTicket);
+
+      clearHistoryBtn.addEventListener('click', () => {
+        state.history = [];
+        saveHistory();
+        renderHistory();
+        showToast('已清空過往紀錄');
+      });
+
+      window.addEventListener('resize', () => {
+        resizeDrumCanvas();
+      });
+
+      // Init on load
+      window.addEventListener('load', () => {
+        loadHistory();
+        resizeDrumCanvas();
+        renderResultTray(-1);
+        renderNumberGrid();
+        renderTicketPreview();
+        renderHistory();
+        if (rafId) cancelAnimationFrame(rafId);
+        animateDrum();
+      });
+    })();
+  </script>
+</body>
+</html>
