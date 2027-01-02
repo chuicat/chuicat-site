@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>貓咪視覺互動遊戲 | Cat Vision Toy</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Noto+Sans+TC:wght@500;700;900&display=swap');
+
+    * {
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #060b18;
+      font-family: 'Noto Sans TC', 'Inter', system-ui, sans-serif;
+      touch-action: none;
+    }
+
+    #gameContainer {
+      position: relative;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    #catCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    .glass-panel {
+      background: rgba(10, 18, 36, 0.84);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+    }
+
+    .lock-ring {
+      transition: stroke-dashoffset 0.05s linear;
+    }
+
+    .pill-active {
+      background: linear-gradient(135deg, #facc15, #eab308) !important;
+      color: #0f172a !important;
+      border-color: #fef08a !important;
+      font-weight: 900 !important;
+      box-shadow: 0 0 14px rgba(250, 204, 21, 0.45);
+    }
+  </style>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><link rel="apple-touch-icon" href="icon.png"><meta name="apple-mobile-web-app-title" content="貓咪視覺"><style>*{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:none;overscroll-behavior:none}</style></head>
+<body><a href="../../#games" style="position:fixed;top:calc(env(safe-area-inset-top) + 10px);left:10px;z-index:9999;background:#0008;color:#fff;padding:10px 16px;border-radius:999px;text-decoration:none;font-weight:700">← 主頁</a><script>document.addEventListener("dblclick",e=>e.preventDefault());document.addEventListener("gesturestart",e=>e.preventDefault());</script>
+  <div id="gameContainer">
+    <canvas id="catCanvas"></canvas>
+
+    <!-- Top Score Pill (Always subtle, non-intrusive) -->
+    <div id="scoreHud" class="fixed top-3 left-3 z-20 pointer-events-none flex items-center gap-2">
+      <div class="px-3 py-1.5 rounded-full glass-panel text-xs font-extrabold text-yellow-300 shadow-lg flex items-center gap-1.5">
+        <span>🐾</span>
+        <span>捉到 <span id="catchCount" class="text-white text-sm">0</span> 次</span>
+      </div>
+      <div id="visionBadge" class="px-2.5 py-1.5 rounded-full glass-panel text-[11px] font-bold text-sky-300 shadow-lg">
+        🐱 貓視覺：藍黃高對比
+      </div>
+    </div>
+
+    <!-- Cat-Proof Unlock Button (Visible when UI is locked for cat play) -->
+    <button id="btnUnlock" type="button" class="hidden fixed top-3 right-3 z-30 px-3 py-1.5 rounded-full glass-panel text-[11px] font-bold text-slate-200 flex items-center gap-1.5 shadow-lg active:scale-95">
+      <svg class="w-4 h-4 -rotate-90" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="9" fill="none" stroke="rgba(255,255,255,0.2)" stroke-width="3"></circle>
+        <circle id="unlockRing" class="lock-ring" cx="12" cy="12" r="9" fill="none" stroke="#facc15" stroke-width="3" stroke-dasharray="56.55" stroke-dashoffset="56.55" stroke-linecap="round"></circle>
+      </svg>
+      <span>🔒 長按解鎖選單</span>
+    </button>
+
+    <!-- Bottom Floating Control Bar (Can be locked/hidden for cat play) -->
+    <div id="controlBar" class="fixed bottom-3 left-1/2 -translate-x-1/2 z-30 w-[94%] max-w-md glass-panel rounded-2xl p-3 shadow-2xl space-y-2.5 transition-all duration-300">
+      <!-- Row 1: Prey Selector -->
+      <div class="grid grid-cols-4 gap-1.5">
+        <button type="button" data-prey="mouse" class="prey-btn pill-active py-2 rounded-xl bg-slate-800/90 border border-slate-700 text-xs font-bold text-slate-200 transition">🐭 老鼠</button>
+        <button type="button" data-prey="fish" class="prey-btn py-2 rounded-xl bg-slate-800/90 border border-slate-700 text-xs font-bold text-slate-200 transition">🐟 金魚</button>
+        <button type="button" data-prey="laser" class="prey-btn py-2 rounded-xl bg-slate-800/90 border border-slate-700 text-xs font-bold text-slate-200 transition">✨ 光點</button>
+        <button type="button" data-prey="moth" class="prey-btn py-2 rounded-xl bg-slate-800/90 border border-slate-700 text-xs font-bold text-slate-200 transition">🦋 飛蛾</button>
+      </div>
+
+      <!-- Row 2: Vision Mode + Speed + Count -->
+      <div class="grid grid-cols-3 gap-1.5 text-[11px]">
+        <button id="btnVision" type="button" class="py-1.5 px-2 rounded-xl bg-sky-950/90 hover:bg-sky-900 border border-sky-500/40 text-sky-200 font-bold truncate transition">
+          👁️ 貓視覺
+        </button>
+        <button id="btnSpeed" type="button" class="py-1.5 px-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-600 text-slate-200 font-bold truncate transition">
+          ⚡ 速度：中
+        </button>
+        <button id="btnCount" type="button" class="py-1.5 px-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-600 text-slate-200 font-bold truncate transition">
+          🎯 數量：2 隻
+        </button>
+      </div>
+
+      <!-- Row 3: Sound + Sound Attract + Cat-Proof Lock -->
+      <div class="flex items-center gap-1.5">
+        <button id="btnMute" type="button" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold text-slate-200 shrink-0 transition" title="開關音效">
+          🔊 音效
+        </button>
+        <button id="btnCallCat" type="button" class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-extrabold text-white shrink-0 shadow transition">
+          🔔 吸引主子
+        </button>
+        <button id="btnLockUI" type="button" class="flex-1 py-2 rounded-xl bg-gradient-to-r from-yellow-400 to-amber-500 hover:from-yellow-300 hover:to-amber-400 text-slate-950 text-xs font-black shadow transition">
+          🔒 鎖定選單俾貓玩
+        </button>
+      </div>
+    </div>
+
+    <!-- Intro Info Toast (Dismisses automatically or on first tap) -->
+    <div id="introHint" class="fixed top-14 left-1/2 -translate-x-1/2 z-20 pointer-events-none px-4 py-2 rounded-xl glass-panel text-center max-w-[90%] shadow-xl transition-opacity duration-500">
+      <div class="text-xs font-extrabold text-yellow-300">🐾 專為貓咪雙色視覺調校（藍／黃高對比）</div>
+      <div class="text-[11px] text-slate-300 mt-0.5">撳獵物測試反應，鎖定選單後將手機平放即可俾主子玩！</div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      // ==========================================
+      // 1. SYNTHESIZED CAT-ATTRACTING AUDIO ENGINE
+      // (High-frequency chirps, squeaks & splashes)
+      // ==========================================
+      const Sound = {
+        ctx: null,
+        muted: false,
+        init() {
+          if (!this.ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) this.ctx = new AC();
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+        },
+        squeak() {
+          if (this.muted) return;
+          this.init();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(1950, now);
+          osc.frequency.exponentialRampToValueAtTime(2850, now + 0.06);
+          osc.frequency.exponentialRampToValueAtTime(1600, now + 0.14);
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(0.14, now + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.16);
+        },
+        chirp() {
+          if (this.muted) return;
+          this.init();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          [0, 0.11].forEach(offset => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(1500, now + offset);
+            osc.frequency.exponentialRampToValueAtTime(2600, now + offset + 0.07);
+            gain.gain.setValueAtTime(0.001, now + offset);
+            gain.gain.linearRampToValueAtTime(0.12, now + offset + 0.015);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.09);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now + offset);
+            osc.stop(now + offset + 0.095);
+          });
+        },
+        splash() {
+          if (this.muted) return;
+          this.init();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(520, now);
+          osc.frequency.exponentialRampToValueAtTime(1180, now + 0.09);
+          gain.gain.setValueAtTime(0.13, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.12);
+        },
+        bellCall() {
+          if (this.muted) return;
+          this.init();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          [2200, 2800, 2400].forEach((f, i) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(f, now + i * 0.09);
+            gain.gain.setValueAtTime(0.13, now + i * 0.09);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.09 + 0.18);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now + i * 0.09);
+            osc.stop(now + i * 0.09 + 0.19);
+          });
+        }
+      };
+
+      // ==========================================
+      // 2. VISION PALETTES & GAME CONFIG
+      // ==========================================
+      const VISION_MODES = [
+        {
+          id: 'cat',
+          label: '👁️ 貓視覺',
+          badge: '🐱 貓視覺：藍黃高對比',
+          bgTop: '#040a1a',
+          bgBot: '#091836',
+          grid: 'rgba(56, 189, 248, 0.07)',
+          primary: '#ffe600',   // Peak feline yellow sensitivity
+          secondary: '#00d8ff', // Peak feline blue sensitivity
+          accent: '#ffffff',
+          ripple: 'rgba(0, 216, 255, 0.55)'
+        },
+        {
+          id: 'day',
+          label: '☀️ 日間對比',
+          badge: '☀️ 日間藍黃高對比',
+          bgTop: '#e0f2fe',
+          bgBot: '#bae6fd',
+          grid: 'rgba(12, 74, 110, 0.08)',
+          primary: '#0c2340',
+          secondary: '#eab308',
+          accent: '#0284c7',
+          ripple: 'rgba(12, 35, 64, 0.35)'
+        },
+        {
+          id: 'human',
+          label: '🌈 人眼彩色',
+          badge: '🌈 標準彩色模式',
+          bgTop: '#0f172a',
+          bgBot: '#1e1b4b',
+          grid: 'rgba(255, 255, 255, 0.05)',
+          primary: '#ff3b30',
+          secondary: '#fb923c',
+          accent: '#fef08a',
+          ripple: 'rgba(251, 146, 60, 0.5)'
+        }
+      ];
+
+      const SPEED_LEVELS = [
+        { label: '⚡ 速度：慢', mult: 0.68 },
+        { label: '⚡ 速度：中', mult: 1.0 },
+        { label: '⚡ 速度：快', mult: 1.48 }
+      ];
+
+      const state = {
+        preyType: 'mouse', // mouse | fish | laser | moth
+        visionIdx: 0,
+        speedIdx: 1,
+        preyCount: 2,
+        catches: 0,
+        locked: false,
+        width: 360,
+        height: 640
+      };
+
+      const canvas = document.getElementById('catCanvas');
+      const ctx = canvas.getContext('2d');
+      const elCatchCount = document.getElementById('catchCount');
+      const elVisionBadge = document.getElementById('visionBadge');
+      const elControlBar = document.getElementById('controlBar');
+      const elBtnUnlock = document.getElementById('btnUnlock');
+      const elUnlockRing = document.getElementById('unlockRing');
+      const elIntroHint = document.getElementById('introHint');
+
+      let preys = [];
+      let particles = [];
+      let ripples = [];
+      let animFrameId = null;
+      let lastTime = 0;
+
+      // ==========================================
+      // 3. PREY ENTITY (Biologically Realistic Stop-Start Motion)
+      // ==========================================
+      function createPrey(index = 0) {
+        const margin = 60;
+        const x = margin + Math.random() * Math.max(40, state.width - margin * 2);
+        const y = margin + Math.random() * Math.max(40, state.height - margin * 2);
+        const angle = Math.random() * Math.PI * 2;
+        return {
+          x,
+          y,
+          angle,
+          targetAngle: angle,
+          speed: 0,
+          baseSpeed: 195 + Math.random() * 85,
+          state: 'dart', // dart | pause | wiggle
+          timer: 0.6 + Math.random() * 1.1,
+          phase: Math.random() * Math.PI * 2,
+          size: state.preyType === 'laser' ? 18 : 30,
+          trail: [],
+          altColor: index % 2 === 1,
+          respawnAlpha: 0
+        };
+      }
+
+      function resetPreys() {
+        preys = [];
+        for (let i = 0; i < state.preyCount; i++) {
+          preys.push(createPrey(i));
+        }
+      }
+
+      function spawnBurst(x, y, color1, color2) {
+        for (let i = 0; i < 20; i++) {
+          const a = (Math.PI * 2 * i) / 20 + Math.random() * 0.3;
+          const spd = 80 + Math.random() * 210;
+          particles.push({
+            x, y,
+            vx: Math.cos(a) * spd,
+            vy: Math.sin(a) * spd,
+            r: 3.5 + Math.random() * 5,
+            color: i % 2 === 0 ? color1 : color2,
+            life: 1
+          });
+        }
+      }
+
+      function spawnRipple(x, y, isHit = false) {
+        ripples.push({
+          x, y,
+          r: isHit ? 14 : 8,
+          maxR: isHit ? 82 : 48,
+          life: 1,
+          isHit
+        });
+      }
+
+      // ==========================================
+      // 4. UPDATE & DRAWING
+      // ==========================================
+      function update(dt) {
+        const speedMult = SPEED_LEVELS[state.speedIdx].mult;
+        const pad = 34;
+
+        preys.forEach(p => {
+          p.phase += dt * (p.state === 'pause' ? 7 : 18) * speedMult;
+          p.respawnAlpha = Math.min(1, p.respawnAlpha + dt * 3.5);
+          p.timer -= dt;
+
+          // Natural prey state machine: dart -> pause/tease -> sudden turn!
+          if (p.timer <= 0) {
+            if (p.state === 'dart') {
+              p.state = (state.preyType === 'fish') ? 'dart' : (Math.random() < 0.45 ? 'pause' : 'dart');
+              p.timer = p.state === 'pause' ? (0.35 + Math.random() * 0.65) : (0.5 + Math.random() * 1.0);
+              p.targetAngle = p.angle + (Math.random() - 0.5) * 2.4;
+            } else {
+              p.state = 'dart';
+              p.timer = 0.65 + Math.random() * 1.25;
+              p.targetAngle = p.angle + (Math.random() - 0.5) * 2.8;
+            }
+          }
+
+          // Smooth steering
+          let diff = p.targetAngle - p.angle;
+          while (diff > Math.PI) diff -= Math.PI * 2;
+          while (diff < -Math.PI) diff += Math.PI * 2;
+          p.angle += diff * Math.min(1, dt * (state.preyType === 'moth' ? 8 : 5.5));
+
+          // Extra moth flutter
+          if (state.preyType === 'moth' && p.state === 'dart') {
+            p.angle += Math.sin(p.phase * 1.3) * dt * 4.2;
+          }
+
+          const targetSpd = p.state === 'pause'
+            ? (state.preyType === 'laser' ? 18 : 0)
+            : p.baseSpeed * speedMult * (state.preyType === 'laser' ? 1.35 : 1);
+
+          p.speed += (targetSpd - p.speed) * Math.min(1, dt * 8);
+
+          p.x += Math.cos(p.angle) * p.speed * dt;
+          p.y += Math.sin(p.angle) * p.speed * dt;
+
+          // Bounce cleanly off screen edges
+          if (p.x < pad) { p.x = pad; p.angle = Math.PI - p.angle; p.targetAngle = p.angle; }
+          if (p.x > state.width - pad) { p.x = state.width - pad; p.angle = Math.PI - p.angle; p.targetAngle = p.angle; }
+          if (p.y < pad) { p.y = pad; p.angle = -p.angle; p.targetAngle = p.angle; }
+          if (p.y > state.height - pad) { p.y = state.height - pad; p.angle = -p.angle; p.targetAngle = p.angle; }
+
+          // Motion trail (enhances feline motion tracking!)
+          p.trail.push({ x: p.x, y: p.y });
+          const maxTrail = state.preyType === 'laser' ? 16 : 9;
+          if (p.trail.length > maxTrail) p.trail.shift();
+
+          // Fish subtle water ripples while swimming
+          if (state.preyType === 'fish' && Math.random() < dt * 2.6) {
+            ripples.push({ x: p.x, y: p.y, r: 8, maxR: 36, life: 0.65, isHit: false });
+          }
+        });
+
+        // Update particles
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const pt = particles[i];
+          pt.x += pt.vx * dt;
+          pt.y += pt.vy * dt;
+          pt.vx *= 0.94;
+          pt.vy *= 0.94;
+          pt.life -= dt * 1.9;
+          if (pt.life <= 0) particles.splice(i, 1);
+        }
+
+        // Update ripples
+        for (let i = ripples.length - 1; i >= 0; i--) {
+          const rp = ripples[i];
+          rp.r += (rp.maxR - rp.r) * Math.min(1, dt * 6);
+          rp.life -= dt * 1.8;
+          if (rp.life <= 0) ripples.splice(i, 1);
+        }
+      }
+
+      function drawBackground(pal) {
+        const grad = ctx.createLinearGradient(0, 0, 0, state.height);
+        grad.addColorStop(0, pal.bgTop);
+        grad.addColorStop(1, pal.bgBot);
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, state.width, state.height);
+
+        // Subtle high-contrast floor grid / pond shimmer
+        ctx.strokeStyle = pal.grid;
+        ctx.lineWidth = 1;
+        const step = 48;
+        ctx.beginPath();
+        for (let x = 0; x < state.width; x += step) {
+          ctx.moveTo(x, 0); ctx.lineTo(x, state.height);
+        }
+        for (let y = 0; y < state.height; y += step) {
+          ctx.moveTo(0, y); ctx.lineTo(state.width, y);
+        }
+        ctx.stroke();
+      }
+
+      function drawPrey(p, pal) {
+        const mainCol = p.altColor ? pal.secondary : pal.primary;
+        const subCol = p.altColor ? pal.primary : pal.secondary;
+
+        ctx.save();
+        ctx.globalAlpha = p.respawnAlpha;
+
+        // Motion trail
+        if (p.trail.length > 2) {
+          for (let i = 0; i < p.trail.length - 1; i++) {
+            const frac = i / p.trail.length;
+            ctx.beginPath();
+            ctx.arc(p.trail[i].x, p.trail[i].y, (state.preyType === 'laser' ? 10 : 7) * frac, 0, Math.PI * 2);
+            ctx.fillStyle = mainCol;
+            ctx.globalAlpha = frac * (state.preyType === 'laser' ? 0.35 : 0.14) * p.respawnAlpha;
+            ctx.fill();
+          }
+        }
+
+        ctx.globalAlpha = p.respawnAlpha;
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.angle);
+
+        if (state.preyType === 'laser') {
+          // Glowing pulsating laser dot
+          const pulse = 1 + Math.sin(p.phase * 1.6) * 0.16;
+          const glow = ctx.createRadialGradient(0, 0, 2, 0, 0, 34 * pulse);
+          glow.addColorStop(0, pal.accent);
+          glow.addColorStop(0.35, mainCol);
+          glow.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = glow;
+          ctx.beginPath();
+          ctx.arc(0, 0, 34 * pulse, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(0, 0, 9 * pulse, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (state.preyType === 'mouse') {
+          // Wiggling tail
+          const tailWag = Math.sin(p.phase) * 10;
+          ctx.strokeStyle = subCol;
+          ctx.lineWidth = 4;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(-22, 0);
+          ctx.quadraticCurveTo(-36, tailWag, -50, -tailWag * 0.7);
+          ctx.stroke();
+
+          // Body
+          ctx.fillStyle = mainCol;
+          ctx.shadowColor = mainCol;
+          ctx.shadowBlur = 12;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 24, 15, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.shadowBlur = 0;
+
+          // Ears
+          ctx.fillStyle = subCol;
+          ctx.beginPath();
+          ctx.arc(10, -13, 8, 0, Math.PI * 2);
+          ctx.arc(10, 13, 8, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Eyes & Nose
+          ctx.fillStyle = '#0f172a';
+          ctx.beginPath();
+          ctx.arc(16, -5, 2.8, 0, Math.PI * 2);
+          ctx.arc(16, 5, 2.8, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = pal.accent;
+          ctx.beginPath();
+          ctx.arc(24, 0, 3.5, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (state.preyType === 'fish') {
+          const finWag = Math.sin(p.phase) * 11;
+          // Flowing Koi Tail
+          ctx.fillStyle = subCol;
+          ctx.beginPath();
+          ctx.moveTo(-20, 0);
+          ctx.lineTo(-42, -14 + finWag);
+          ctx.quadraticCurveTo(-34, finWag * 0.4, -42, 14 + finWag);
+          ctx.closePath();
+          ctx.fill();
+
+          // Side Fins
+          ctx.beginPath();
+          ctx.ellipse(2, -16, 10, 5, -0.5, 0, Math.PI * 2);
+          ctx.ellipse(2, 16, 10, 5, 0.5, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Koi Body
+          ctx.fillStyle = mainCol;
+          ctx.shadowColor = mainCol;
+          ctx.shadowBlur = 14;
+          ctx.beginPath();
+          ctx.ellipse(4, 0, 26, 13, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.shadowBlur = 0;
+
+          // High-contrast dorsal stripe & eyes
+          ctx.fillStyle = pal.accent;
+          ctx.beginPath();
+          ctx.ellipse(2, 0, 12, 5, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#0f172a';
+          ctx.beginPath();
+          ctx.arc(20, -5, 2.6, 0, Math.PI * 2);
+          ctx.arc(20, 5, 2.6, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (state.preyType === 'moth') {
+          const flap = 0.55 + Math.abs(Math.sin(p.phase * 1.4)) * 0.65;
+          // Wings
+          ctx.fillStyle = mainCol;
+          ctx.shadowColor = mainCol;
+          ctx.shadowBlur = 12;
+          ctx.beginPath();
+          ctx.ellipse(-2, -16 * flap, 15, 20 * flap, -0.35, 0, Math.PI * 2);
+          ctx.ellipse(-2, 16 * flap, 15, 20 * flap, 0.35, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.shadowBlur = 0;
+
+          // Wing spots
+          ctx.fillStyle = subCol;
+          ctx.beginPath();
+          ctx.arc(-2, -16 * flap, 6 * flap, 0, Math.PI * 2);
+          ctx.arc(-2, 16 * flap, 6 * flap, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Body & Antennae
+          ctx.fillStyle = pal.accent;
+          ctx.beginPath();
+          ctx.ellipse(2, 0, 16, 5, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.restore();
+      }
+
+      function render() {
+        const pal = VISION_MODES[state.visionIdx];
+        drawBackground(pal);
+
+        // Ripples
+        ripples.forEach(rp => {
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
+          ctx.strokeStyle = rp.isHit ? pal.primary : pal.ripple;
+          ctx.globalAlpha = Math.max(0, rp.life);
+          ctx.lineWidth = rp.isHit ? 4 : 2;
+          ctx.stroke();
+          ctx.restore();
+        });
+
+        // Preys
+        preys.forEach(p => drawPrey(p, pal));
+
+        // Sparkle burst particles
+        particles.forEach(pt => {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, pt.life);
+          ctx.fillStyle = pt.color;
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, pt.r * pt.life, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        });
+      }
+
+      function loop(now) {
+        if (!lastTime) lastTime = now;
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+        update(dt);
+        render();
+        animFrameId = requestAnimationFrame(loop);
+      }
+
+      // ==========================================
+      // 5. PAW / MULTI-TOUCH INTERACTION
+      // ==========================================
+      function handleTapAt(x, y) {
+        Sound.init();
+        elIntroHint.style.opacity = '0';
+        const pal = VISION_MODES[state.visionIdx];
+        let caughtAny = false;
+
+        preys.forEach((p, idx) => {
+          const dx = x - p.x;
+          const dy = y - p.y;
+          const dist = Math.hypot(dx, dy);
+          const hitRadius = 56; // Generous cat-paw hit zone!
+          if (dist <= hitRadius) {
+            caughtAny = true;
+            state.catches++;
+            elCatchCount.textContent = state.catches;
+            spawnBurst(p.x, p.y, pal.primary, pal.secondary);
+            spawnRipple(p.x, p.y, true);
+
+            if (state.preyType === 'fish') Sound.splash();
+            else if (state.preyType === 'moth') Sound.chirp();
+            else Sound.squeak();
+
+            // Respawn from a fresh edge so cat chases across the screen
+            const fresh = createPrey(idx);
+            const edge = Math.floor(Math.random() * 4);
+            if (edge === 0) { fresh.x = 30; fresh.y = Math.random() * state.height; fresh.angle = 0; }
+            else if (edge === 1) { fresh.x = state.width - 30; fresh.y = Math.random() * state.height; fresh.angle = Math.PI; }
+            else if (edge === 2) { fresh.x = Math.random() * state.width; fresh.y = 30; fresh.angle = Math.PI / 2; }
+            else { fresh.x = Math.random() * state.width; fresh.y = state.height - 30; fresh.angle = -Math.PI / 2; }
+            fresh.targetAngle = fresh.angle;
+            preys[idx] = fresh;
+          } else if (dist < 140) {
+            // Near miss: prey gets startled and darts away!
+            p.angle = Math.atan2(p.y - y, p.x - x);
+            p.targetAngle = p.angle;
+            p.state = 'dart';
+            p.timer = 0.8;
+            p.speed = p.baseSpeed * 1.45;
+          }
+        });
+
+        if (!caughtAny) {
+          spawnRipple(x, y, false);
+        }
+      }
+
+      canvas.addEventListener('pointerdown', (e) => {
+        const rect = canvas.getBoundingClientRect();
+        handleTapAt(e.clientX - rect.left, e.clientY - rect.top);
+      });
+
+      // ==========================================
+      // 6. CONTROLS & CAT-PROOF LONG-PRESS LOCK
+      // ==========================================
+      document.querySelectorAll('.prey-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          Sound.init();
+          state.preyType = btn.dataset.prey;
+          document.querySelectorAll('.prey-btn').forEach(b => b.classList.remove('pill-active'));
+          btn.classList.add('pill-active');
+          resetPreys();
+        });
+      });
+
+      document.getElementById('btnVision').addEventListener('click', (e) => {
+        state.visionIdx = (state.visionIdx + 1) % VISION_MODES.length;
+        const pal = VISION_MODES[state.visionIdx];
+        e.currentTarget.textContent = pal.label;
+        elVisionBadge.textContent = pal.badge;
+      });
+
+      document.getElementById('btnSpeed').addEventListener('click', (e) => {
+        state.speedIdx = (state.speedIdx + 1) % SPEED_LEVELS.length;
+        e.currentTarget.textContent = SPEED_LEVELS[state.speedIdx].label;
+      });
+
+      document.getElementById('btnCount').addEventListener('click', (e) => {
+        state.preyCount = (state.preyCount % 3) + 1;
+        e.currentTarget.textContent = `🎯 數量：${state.preyCount} 隻`;
+        resetPreys();
+      });
+
+      document.getElementById('btnMute').addEventListener('click', (e) => {
+        Sound.muted = !Sound.muted;
+        e.currentTarget.textContent = Sound.muted ? '🔇 靜音' : '🔊 音效';
+      });
+
+      document.getElementById('btnCallCat').addEventListener('click', () => {
+        Sound.bellCall();
+        preys.forEach(p => {
+          p.state = 'dart';
+          p.timer = 0.9;
+          spawnRipple(p.x, p.y, true);
+        });
+      });
+
+      document.getElementById('btnLockUI').addEventListener('click', () => {
+        Sound.init();
+        state.locked = true;
+        elControlBar.classList.add('hidden');
+        elBtnUnlock.classList.remove('hidden');
+        elIntroHint.style.opacity = '0';
+      });
+
+      // Long-press 1.2s to unlock UI (prevents accidental cat-paw taps)
+      let unlockTimer = null;
+      let unlockStart = 0;
+      const HOLD_MS = 1100;
+      const CIRC = 56.55;
+
+      function startUnlockHold(e) {
+        e.preventDefault();
+        unlockStart = performance.now();
+        clearInterval(unlockTimer);
+        unlockTimer = setInterval(() => {
+          const pct = Math.min(1, (performance.now() - unlockStart) / HOLD_MS);
+          elUnlockRing.style.strokeDashoffset = (CIRC * (1 - pct)).toFixed(2);
+          if (pct >= 1) {
+            clearInterval(unlockTimer);
+            elUnlockRing.style.strokeDashoffset = CIRC;
+            state.locked = false;
+            elBtnUnlock.classList.add('hidden');
+            elControlBar.classList.remove('hidden');
+          }
+        }, 30);
+      }
+
+      function cancelUnlockHold() {
+        clearInterval(unlockTimer);
+        elUnlockRing.style.strokeDashoffset = CIRC;
+      }
+
+      elBtnUnlock.addEventListener('pointerdown', startUnlockHold);
+      elBtnUnlock.addEventListener('pointerup', cancelUnlockHold);
+      elBtnUnlock.addEventListener('pointerleave', cancelUnlockHold);
+      elBtnUnlock.addEventListener('pointercancel', cancelUnlockHold);
+
+      // Resize & Boot
+      function resizeCanvas() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        state.width = window.innerWidth;
+        state.height = window.innerHeight;
+        canvas.width = Math.floor(state.width * dpr);
+        canvas.height = Math.floor(state.height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        if (!preys.length) resetPreys();
+      }
+
+      window.addEventListener('resize', resizeCanvas);
+      window.addEventListener('load', () => {
+        resizeCanvas();
+        if (animFrameId) cancelAnimationFrame(animFrameId);
+        lastTime = 0;
+        animFrameId = requestAnimationFrame(loop);
+        setTimeout(() => { elIntroHint.style.opacity = '0'; }, 4800);
+      });
+    })();
+  </script>
+</body>
+</html>
