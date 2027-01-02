@@ -92,7 +92,7 @@
         <button type="button" data-prey="mouse" class="prey-btn pill-active py-2 rounded-xl bg-slate-800/90 border border-slate-700 text-xs font-bold text-slate-200 transition">🐭 老鼠</button>
         <button type="button" data-prey="fish" class="prey-btn py-2 rounded-xl bg-slate-800/90 border border-slate-700 text-xs font-bold text-slate-200 transition">🐟 金魚</button>
         <button type="button" data-prey="laser" class="prey-btn py-2 rounded-xl bg-slate-800/90 border border-slate-700 text-xs font-bold text-slate-200 transition">✨ 光點</button>
-        <button type="button" data-prey="moth" class="prey-btn py-2 rounded-xl bg-slate-800/90 border border-slate-700 text-xs font-bold text-slate-200 transition">🦋 飛蛾</button><button type="button" data-prey="rope" class="prey-btn py-2 rounded-xl bg-slate-800/90 border border-slate-700 text-xs font-bold text-slate-200 transition">🪢 繩</button>
+        <button type="button" data-prey="moth" class="prey-btn py-2 rounded-xl bg-slate-800/90 border border-slate-700 text-xs font-bold text-slate-200 transition">🦋 飛蛾</button><button type="button" data-prey="rope" class="prey-btn py-2 rounded-xl bg-slate-800/90 border border-slate-700 text-xs font-bold text-slate-200 transition">🪢 繩</button><button type="button" data-prey="ribbon" class="prey-btn py-2 rounded-xl bg-slate-800/90 border border-slate-700 text-xs font-bold text-slate-200 transition">🎀 絲帶</button><button type="button" data-prey="feather" class="prey-btn py-2 rounded-xl bg-slate-800/90 border border-slate-700 text-xs font-bold text-slate-200 transition">🪶 羽毛</button>
       </div>
 
       <!-- Row 2: Vision Mode + Speed + Count -->
@@ -605,6 +605,15 @@
         } else if (state.preyType === 'feather') {
           ctx.rotate(Math.sin(p.phase)*0.5);
           ctx.fillStyle=mainCol; ctx.shadowColor=mainCol; ctx.shadowBlur=12;
+          ctx.beginPath(); ctx.ellipse(0,0,42,15,0,0,Math.PI*2); ctx.fill(); ctx.shadowBlur=0;
+          ctx.strokeStyle=subCol; ctx.lineWidth=4; ctx.beginPath(); ctx.moveTo(-44,8); ctx.lineTo(42,-4); ctx.stroke();
+        }
+        } else if (state.preyType === 'ribbon') {
+          ctx.strokeStyle = mainCol; ctx.lineWidth = 14; ctx.lineCap='round'; ctx.shadowColor=mainCol; ctx.shadowBlur=12;
+          ctx.beginPath(); for(let i=0;i<=24;i++){const x=38-i*3.4,y=Math.sin(p.phase*1.4+i*0.55)*18*(i/24); i?ctx.lineTo(x,y):ctx.moveTo(x,y);} ctx.stroke(); ctx.shadowBlur=0;
+          ctx.fillStyle=subCol; ctx.beginPath(); ctx.ellipse(40,-9,13,8,-0.6,0,Math.PI*2); ctx.ellipse(40,9,13,8,0.6,0,Math.PI*2); ctx.fill();
+        } else if (state.preyType === 'feather') {
+          ctx.rotate(Math.sin(p.phase)*0.5); ctx.fillStyle=mainCol; ctx.shadowColor=mainCol; ctx.shadowBlur=12;
           ctx.beginPath(); ctx.ellipse(0,0,42,15,0,0,Math.PI*2); ctx.fill(); ctx.shadowBlur=0;
           ctx.strokeStyle=subCol; ctx.lineWidth=4; ctx.beginPath(); ctx.moveTo(-44,8); ctx.lineTo(42,-4); ctx.stroke();
         }
