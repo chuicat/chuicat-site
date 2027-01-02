@@ -127,9 +127,9 @@
       list
         .slice(0, 3)
         .map(function (item, idx) {
-          var meta = item.note ? '<span class="lb-note">' + escapeHtml(item.note) + '</span>' : '';
+          var meta = item.note ? '<span class="lb-note" style="display:block;font-size:.8em;opacity:.75">' + escapeHtml(item.note) + '</span>' : '';
           return (
-            '<li class="lb-row lb-rank-' + (idx + 1) + '">' +
+            '<li class="lb-row lb-rank-' + (idx + 1) + '" style="display:flex;align-items:center;gap:.5em">' +
             '<span class="lb-medal" aria-hidden="true">' + medals[idx] + '</span>' +
             '<div class="lb-who"><span class="lb-name">' + escapeHtml(item.name) + '</span>' + meta + '</div>' +
             '<span class="lb-score">' + Number(item.score).toLocaleString() + '</span>' +
